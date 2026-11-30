@@ -6826,6 +6826,8 @@ export type MessageDirection = "outbound" | "inbound";
 export type SmsMessageCategory =
   "transactional" | "marketing" | "authentication" | "service";
 
+export type SmsMessagingProfileId = string;
+
 export type SmsMessageId = string;
 
 /**
@@ -6882,8 +6884,6 @@ export type SmsTemplateVersionId = string;
  *
  */
 export type SmsTemplateContentHash = string;
-
-export type SmsMessagingProfileId = string;
 
 /**
  * Billable SMS segments, or one unit for MMS.
@@ -8760,7 +8760,7 @@ export type Attachment = Timestamps & {
    */
   readonly download_url: string;
   /**
-   * Optional signed URL for inline viewing on an isolated storage origin. Valid for one hour; fetch the attachment again to refresh it.
+   * Optional signed URL for inline viewing on an isolated storage origin, for a PDF or MP4. Upload responses and Apple Messages for Business evidence and submission responses may include it; other responses, such as the compliance attachment list, do not. Valid for up to one hour, and never past an unused attachment's expiry; an unused attachment close to expiry may come back without one. For a new link, repeat the Apple Messages for Business evidence or submission read, or upload the same file again without reusing an earlier idempotency key.
    */
   readonly preview_url?: string;
   /**
@@ -8866,7 +8866,7 @@ export type AttachmentList = {
  */
 export type AttachmentUpload = {
   /**
-   * The file to attach. PNG, JPEG, or PDF, up to 10 MB. The file's contents determine its type; a declared content type is ignored.
+   * The file to attach. PNG, JPEG, or PDF, up to 10 MiB (10,485,760 bytes), or an MP4 recording up to 25,000,000 bytes. The file's contents determine its type; a declared content type is ignored.
    */
   file: Blob | File;
   /**
@@ -15451,7 +15451,7 @@ export type AmbBusinessAccountSubmissionCreate = {
 
 export type AmbBusinessAccountAttachmentUpload = {
   /**
-   * A PDF up to 10 MiB or an MP4 video up to 25,000,000 bytes. Bird determines the type from the file contents.
+   * A PDF up to 10 MiB (10,485,760 bytes) or an MP4 video up to 25,000,000 bytes. Bird determines the type from the file contents.
    */
   file: Blob | File;
 };
@@ -47839,6 +47839,10 @@ export type ListSmsMessagesData = {
      * Filter by sender (E.164, alphanumeric, or short code; exact match).
      */
     from?: string;
+    /**
+     * Filter by the messaging profile a message was sent or received under.
+     */
+    messaging_profile_id?: SmsMessagingProfileId;
     /**
      * Filter by destination country, as an ISO 3166-1 alpha-2 code. An outbound message's country is the recipient's; a received message's is the country of the Bird number it arrived on.
      *

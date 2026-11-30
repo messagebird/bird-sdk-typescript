@@ -12157,6 +12157,13 @@ export const SMSMessageCategorySchema = {
     "Content classification: why you are sending. Carriers see it, and where a destination country requires the sender to be registered, that registration is approved for a category: a send outside what it covers returns a `422` `SenderCategoryNotPermitted`. A registration approved for `marketing` covers all four values; one approved for `transactional`, `authentication`, or `service` covers those three and not `marketing`. Use `authentication` for a one-time passcode and `marketing` for a promotion; otherwise pick the value matching the message's purpose.",
 } as const;
 
+export const SMSMessagingProfileIDSchema = {
+  type: "string",
+  minLength: 1,
+  pattern: "^mpr_[0-9a-hjkmnp-tv-z]{26}$",
+  example: "mpr_01krdgeqcxet5s7t44vh8rt9mg",
+} as const;
+
 export const SMSMessageIDSchema = {
   type: "string",
   minLength: 1,
@@ -12233,13 +12240,6 @@ export const SMSTemplateContentHashSchema = {
     "A fingerprint of SMS template text, prefixed with its algorithm. Compare it within this API version to identify the exact source without transferring it.\n",
   example:
     "sha256:9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
-} as const;
-
-export const SMSMessagingProfileIDSchema = {
-  type: "string",
-  minLength: 1,
-  pattern: "^mpr_[0-9a-hjkmnp-tv-z]{26}$",
-  example: "mpr_01krdgeqcxet5s7t44vh8rt9mg",
 } as const;
 
 export const SMSSegmentsSchema = {
@@ -15709,7 +15709,7 @@ export const AttachmentSchema = {
           readOnly: true,
           "x-sensitive": true,
           description:
-            "Optional signed URL for inline viewing on an isolated storage origin. Valid for one hour; fetch the attachment again to refresh it.",
+            "Optional signed URL for inline viewing on an isolated storage origin, for a PDF or MP4. Upload responses and Apple Messages for Business evidence and submission responses may include it; other responses, such as the compliance attachment list, do not. Valid for up to one hour, and never past an unused attachment's expiry; an unused attachment close to expiry may come back without one. For a new link, repeat the Apple Messages for Business evidence or submission read, or upload the same file again without reusing an earlier idempotency key.",
         },
         download_url_expires_at: {
           type: "string",
@@ -15926,7 +15926,7 @@ export const AttachmentUploadSchema = {
       format: "binary",
       minLength: 1,
       description:
-        "The file to attach. PNG, JPEG, or PDF, up to 10 MB. The file's contents determine its type; a declared content type is ignored.",
+        "The file to attach. PNG, JPEG, or PDF, up to 10 MiB (10,485,760 bytes), or an MP4 recording up to 25,000,000 bytes. The file's contents determine its type; a declared content type is ignored.",
     },
     description: {
       type: "string",
@@ -27946,7 +27946,7 @@ export const AMBBusinessAccountAttachmentUploadSchema = {
       format: "binary",
       minLength: 1,
       description:
-        "A PDF up to 10 MiB or an MP4 video up to 25,000,000 bytes. Bird determines the type from the file contents.",
+        "A PDF up to 10 MiB (10,485,760 bytes) or an MP4 video up to 25,000,000 bytes. Bird determines the type from the file contents.",
     },
   },
 } as const;

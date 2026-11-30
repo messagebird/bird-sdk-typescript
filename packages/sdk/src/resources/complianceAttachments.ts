@@ -20,7 +20,7 @@ export type ComplianceAttachment = Attachment;
  */
 export type ComplianceAttachmentsCreateParams =
   | {
-      /** The file. PNG, JPEG, or PDF, up to 10 MB; the contents determine the type. */
+      /** The file. PNG, JPEG, or PDF up to 10 MiB, or an MP4 up to 25,000,000 bytes; the contents determine the type. */
       file: File;
       /** Lists the attachment under this name instead of `file.name`. */
       filename?: string;
@@ -28,7 +28,7 @@ export type ComplianceAttachmentsCreateParams =
       description?: string;
     }
   | {
-      /** The file's bytes. PNG, JPEG, or PDF, up to 10 MB; the contents determine the type. */
+      /** The file's bytes. PNG, JPEG, or PDF up to 10 MiB, or an MP4 up to 25,000,000 bytes; the contents determine the type. */
       file: Blob;
       /** The name the attachment is listed under. */
       filename: string;
@@ -40,7 +40,9 @@ export class ComplianceAttachmentsResource extends ComplianceAttachmentsResource
   /**
    * Upload a supporting document for a registration and get back the
    * attachment to cite by id in a submission's answers. PNG, JPEG, and PDF
-   * files up to 10 MB are accepted; the contents determine the type.
+   * files up to 10 MiB are accepted, and MP4 recordings up to 25,000,000 bytes
+   * for Apple Messages for Business review evidence; the contents determine
+   * the type.
    *
    * Uploading bytes identical to an existing attachment returns that
    * attachment instead of a second one, so retrying an upload whose outcome is

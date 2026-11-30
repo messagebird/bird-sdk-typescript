@@ -4003,7 +4003,7 @@ export const unassignAudienceContact = <ThrowOnError extends boolean = false>(
  *
  * Returns the workspace's SMS messages as a cursor-paginated list, newest
  * first. Filter by message type, direction, status, category, recipient, sender,
- * destination country, failure reason, tag, or creation time; pass the
+ * destination country, messaging profile, failure reason, tag, or creation time; pass the
  * response's `next_cursor` back as `starting_after` to fetch the next page.
  * To follow a single message's delivery, use
  * [Get an SMS message](/docs/api/reference/get-sms-message) instead.
@@ -4961,7 +4961,13 @@ export const listComplianceAttachments = <ThrowOnError extends boolean = false>(
  * including as evidence for a 10DLC registration. Toll-free verification
  * evidence must be a PNG or JPEG image.
  *
- * PNG, JPEG, and PDF files up to 10 MB are accepted. Uploading a file whose
+ * PNG, JPEG, and PDF files up to 10 MiB (10,485,760 bytes) are accepted, and
+ * MP4 recordings up to 25,000,000 bytes for Apple Messages for Business review
+ * evidence. Each submission accepts only the types it uses: compliance
+ * requirements and 10DLC campaigns take PNG, JPEG or PDF, and an Apple
+ * Messages for Business submission takes two PDFs and an MP4. A PDF or MP4
+ * upload response may also carry an expiring `preview_url` for viewing it in
+ * a browser. Uploading a file whose
  * contents match an existing attachment returns that attachment instead of
  * creating a duplicate.
  *
