@@ -4060,7 +4060,8 @@ export const listSmsMessages = <ThrowOnError extends boolean = false>(
  *
  * Invalid content, SMS exceeding 12 segments, a disabled destination country,
  * or a sender not permitted for the destination returns `422`.
- * Insufficient wallet balance returns `402`.
+ * A `402` has two causes: an insufficient wallet balance (`E07001`, top up and retry), or an organization
+ * whose billing setup cannot be charged yet (`E07012`, which a top-up does not fix: contact support).
  *
  */
 export const createSmsMessage = <ThrowOnError extends boolean = false>(
@@ -4105,7 +4106,9 @@ export const createSmsMessage = <ThrowOnError extends boolean = false>(
  *
  * Acceptance is all-or-nothing: every item is validated before any is queued,
  * and one invalid item rejects the whole batch with a `422` (nothing is
- * sent). A batch from a workspace with no wallet balance fails with a `402`.
+ * sent). A `402` has two causes: an insufficient wallet balance (`E07001`, top up
+ * and retry), or an organization whose billing setup cannot be charged yet
+ * (`E07012`, which a top-up does not fix: contact support).
  * The `202` response lists the accepted messages in submission order; each
  * delivers asynchronously and is tracked individually, like a single send.
  * Items sent to the capacity-test range (`+15005551000` to `+15005551999`) stop
@@ -4144,7 +4147,7 @@ export const createSmsMessageBatch = <ThrowOnError extends boolean = false>(
 /**
  * Get an SMS message
  *
- * Returns a single SMS message: its current delivery status, segment breakdown, cost, and failure detail when it failed. The `status` advances asynchronously as delivery progresses, and `cost` is null until the message has been priced, so poll this operation (or subscribe to `sms.*` webhook events) after a send to confirm delivery. To scan messages in bulk, use [List SMS messages](/docs/api/reference/list-sms-messages) instead.
+ * Returns a single SMS message: its current delivery status, segment breakdown, cost, and failure detail when it failed. The `status` advances asynchronously as delivery progresses, and `cost` is null when no recorded cost breakdown is available (before pricing completes or when price detail is unavailable; a null cost does not prove there was no wallet debit, the amount may not appear later, and organization billing users can check posted debits in **Billing and payments** > **Spend**), so poll this operation (or subscribe to `sms.*` webhook events) after a send to confirm delivery. To scan messages in bulk, use [List SMS messages](/docs/api/reference/list-sms-messages) instead.
  *
  */
 export const getSmsMessage = <ThrowOnError extends boolean = false>(
@@ -4500,7 +4503,7 @@ export const createSmsSuppression = <ThrowOnError extends boolean = false>(
 /**
  * End an SMS suppression
  *
- * Ends a suppression, so the sender reaches the subscriber again. The record stays with the ending noted on it. This history helps answer later complaints or carrier audits.
+ * Ends one suppression. The sender reaches the subscriber again only if no other suppression for the pair is still open: a `keyword_stop` or `carrier_opted_out` record beside the `manual` one keeps blocking. The record stays with the ending noted on it. This history helps answer later complaints or carrier audits.
  *
  * **Only the `manual` reason can be ended here.** A `keyword_stop` is the subscriber's own statement. It ends only when they text a start keyword to that sender. A `carrier_opted_out` mirrors what the carrier reported, so it ends when the carrier says so. Attempts to end either reason return `422`.
  *
@@ -5624,8 +5627,12 @@ export const getComplianceDocumentTemplate = <
  * rejected, expired, or missing answers, and read the submission ID from the requirements for
  * that registration. Accepted answers normally cannot be changed. During an open verifier
  * correction and before its deadline, you can replace selected accepted answers. Unchanged entries are ignored; at least
- * one answer must change. Other answers remain unchanged. A closed number or SMS sender submission must be
- * reopened by Bird before you can submit an updated form.
+ * one answer must change. Other answers remain unchanged. A closed number or SMS sender submission
+ * whose requirements report `resubmission_allowed` with its `submission_id` is corrected with
+ * resupply; when they report `submission_id: null`, the form changed since, and a new submission
+ * replaces the closed one. Otherwise Bird must reopen it before you can submit an updated form.
+ * Replacing a closed SMS sender submission reopens its registration and needs the organization's
+ * identity and business verification.
  *
  * An `identity` submission registers your business itself. Its subject is the party: send the
  * `cid_` id of a party your workspace holds as `subject_id`, with `program` `business` and
@@ -5716,8 +5723,10 @@ export const getWorkspaceComplianceSubmission = <
  * answers awaiting review or already accepted; read `answers_editable` on the requirements. Each
  * changed answer loses its verdict and is reviewed again, and unchanged entries are ignored. When
  * Bird closed this submission and the requirements report `resubmission_allowed` with this
- * `submission_id`, your changes reopen it for review. When they report `submission_id: null`
- * instead, the form changed since: create a new submission.
+ * `submission_id`, your changes reopen it for review. Reopening an SMS sender registration this
+ * way needs the organization's identity and business verification, as registering the sender
+ * again does. When they report `submission_id: null` instead, the form changed
+ * since: create a new submission.
  *
  * When a verifier requests corrections, you can replace selected accepted answers while that
  * correction remains open and before its deadline. Unchanged entries are ignored, and at least one answer must change.
@@ -6471,7 +6480,11 @@ export const listWorkspaceSmsSenders = <ThrowOnError extends boolean = false>(
 /**
  * Create an SMS sender
  *
- * Claims an alphanumeric sender string for your workspace. Country and sender-type policies determine whether registration is unavailable, optional, or required before sending.
+ * Claims an alphanumeric sender string for your workspace. Country and sender-type policies
+ * determine whether registration is unavailable, optional, or required before sending.
+ *
+ * The organization's identity verification and business verification must be complete first.
+ *
  */
 export const createWorkspaceSmsSender = <ThrowOnError extends boolean = false>(
   options: Options<CreateWorkspaceSmsSenderData, ThrowOnError>,
@@ -6582,9 +6595,8 @@ export const listWorkspaceSmsSenderRequirements = <
  * only the setup fee but needs balance for the setup fee and the first monthly charge together,
  * and returns `402` otherwise; that submission is the request to retry after topping up.
  * Whether a sender is priced depends on its country and sender type.
- * A `412` means required identity verification is incomplete or organization eligibility
- * prevents registration. Follow the error's recovery guidance: complete missing verification,
- * or contact support about an eligibility review or denial. An eligibility assessment still
+ * Registering needs the organization's identity verification and business verification, and an
+ * organization whose eligibility is under review or denied cannot register. An eligibility assessment still
  * in progress returns `503`; retry later. A registration that already exists for the country and is
  * neither rejected nor suspended returns `409`, and that includes one still `pending` review; a
  * rejected registration is resubmitted, and a suspended one reactivated, by calling this again.
@@ -6835,7 +6847,7 @@ export const createVerificationCheck = <ThrowOnError extends boolean = false>(
  *
  * The send bypasses the resend cooldown and does not draw on the recipient's hourly send cap; what bounds it is the channel plan, since each call advances by at most one channel. Passcodes sent earlier remain valid. The response sets `last_channel` to the most recent completed send. Concurrent requests each advance the plan by at most one channel and return committed state.
  *
- * A recipient with no in-progress verification returns `404 E13000`, whether none was ever created or the most recent one is already resolved. A recipient who has already verified is in that set, so a `404` here is not evidence they still need verifying, and creating another verification would send a passcode they no longer need. A plan with no further channel returns `422 NoNextChannel`; create the verification again to resend on the current channel. If every remaining channel fails, the operation returns `422 NoAvailableChannel`. When one cause explains every remaining channel it is named instead, as `402 WalletInsufficientBalance` for a wallet that refused them all or `422 VerificationBlockedByFraudProtection` for fraud protection that blocked them all. Requests that exceed the send rate limit return `429`.
+ * A recipient with no in-progress verification returns `404 E13000`, whether none was ever created or the most recent one is already resolved. A recipient who has already verified is in that set, so a `404` here is not evidence they still need verifying, and creating another verification would send a passcode they no longer need. A plan with no further channel returns `422 NoNextChannel`; create the verification again to resend on the current channel. If every remaining channel fails, the operation returns `422 NoAvailableChannel`. When one cause explains every remaining channel it is named instead, as `402 WalletInsufficientBalance` for a wallet that refused them all (`402 OrganizationNotChargeable` when the organization cannot be charged at all, which a top-up does not fix) or `422 VerificationBlockedByFraudProtection` for fraud protection that blocked them all. Requests that exceed the send rate limit return `429`.
  *
  */
 export const createVerificationNextChannel = <
@@ -7007,7 +7019,9 @@ export const listWhatsAppMessages = <ThrowOnError extends boolean = false>(
  * A group `to` naming no group this workspace holds fails with a `404`
  * `WhatsAppGroupNotFound`, and one whose group is not active with a `409`
  * `WhatsAppGroupNotActive`. A send from a workspace with no wallet balance
- * fails with a `402`.
+ * fails with a `402` (`E07001`); so does one from an organization whose billing
+ * setup cannot be charged yet (`E07012`), which a top-up does not fix: contact
+ * support.
  *
  */
 export const createWhatsAppMessage = <ThrowOnError extends boolean = false>(
@@ -10435,7 +10449,7 @@ export const createAmbSuppression = <ThrowOnError extends boolean = false>(
 /**
  * End an Apple Messages for Business suppression
  *
- * Ends a manual suppression. The record stays with the ending noted on it. This history helps answer later complaints or audits.
+ * Ends a manual suppression. The address is reachable again only if no other suppression for it, such as the customer's own close, is still open. The record stays with the ending noted on it. This history helps answer later complaints or audits.
  *
  * **Only the `manual` reason can be ended here.** An `opted_out` suppression is the customer's own statement: one opened by a close ends when the customer returns to the conversation. Attempts to end it return `422` with `E28039`, whether or not it has already ended. Fresh consent to invite a phone number is recorded through preferences, not here.
  *
@@ -11457,7 +11471,7 @@ export const createWhatsAppSuppression = <ThrowOnError extends boolean = false>(
 /**
  * End a WhatsApp suppression
  *
- * Ends the suppression, so the address can be messaged again. The record itself is kept and stays readable by ID, reporting when it ended. Dropping it from the list does not destroy the history of what was suppressed when. Only suppressions you added yourself, which carry reason `manual`, can be ended: a recipient's own opt-out is theirs to reverse, and attempts to end one return `422`. Calling this again on a suppression that has already ended succeeds and changes nothing; an ID that does not exist still returns 404. To end one by address, first look up the ID with [List WhatsApp suppressions](/docs/api/reference/list-whatsapp-suppressions).
+ * Ends one suppression. The address can be messaged again only if no other suppression for it is still open: a workspace-wide record beside an account's, or the recipient's own opt-out, keeps blocking. The record itself is kept and stays readable by ID, reporting when it ended. Dropping it from the list does not destroy the history of what was suppressed when. Only suppressions you added yourself, which carry reason `manual`, can be ended: a recipient's own opt-out is theirs to reverse, and attempts to end one return `422`. Calling this again on a suppression that has already ended succeeds and changes nothing; an ID that does not exist still returns 404. To end one by address, first look up the ID with [List WhatsApp suppressions](/docs/api/reference/list-whatsapp-suppressions).
  *
  */
 export const deleteWhatsAppSuppression = <ThrowOnError extends boolean = false>(
@@ -16492,7 +16506,7 @@ export const releaseWorkspaceNumber = <ThrowOnError extends boolean = false>(
 /**
  * Get the effective price for a product
  *
- * Returns the effective unit price, tax, and gross price for a product after organization- and plan-specific pricing. Provide exactly one of `product_id` or `product_slug`. You can also provide pricing dimensions and a currency. Pass `plan_id` to price under a published self-serve plan in place of your current plan; organization-specific rates still take precedence. The currency defaults to the organization's billing currency; if necessary, the price is converted from the product's base currency. Requires a delegated user OAuth token with `org:billing:read`; workspace and organization master API keys are refused with `403`.
+ * Returns the effective unit price, tax, and gross price for a product after organization- and plan-specific pricing. Provide exactly one of `product_id` or `product_slug`. You can also provide pricing dimensions and a currency. Pass `plan_id` to price under a published self-serve plan in place of your current plan; organization-specific rates still take precedence. The currency defaults to the organization's billing currency; if necessary, the price is converted from the product's base currency. Externally collected product plans are not currency-converted and return `404` (`E03007`) when no price is published in the requested currency. Requires a delegated user OAuth token with `org:billing:read`; workspace and organization master API keys are refused with `403`.
  *
  * When `is_priced` is `false`, no published price matched. The `unit_price`, `tax_amount`, and `gross_price` amounts are zero placeholders and must not be used as a quote. An explicitly published zero price returns `is_priced: true`.
  */

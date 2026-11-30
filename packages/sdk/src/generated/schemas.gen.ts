@@ -12285,14 +12285,14 @@ export const MessageCostSchema = {
     "passthrough_amount",
   ],
   description:
-    "What was charged for a message, split into the components that make it up. `null` until at least one component has been priced.\n",
+    "Recorded charge breakdown for a message, split into its priced components. `null` when no recorded cost breakdown is available, such as before pricing completes, when nothing was billed, or when price detail is unavailable (including when a base charge currency is unavailable even if a third-party surcharge was charged separately). A `null` cost does not prove there was no wallet debit, and an amount may not appear later; organization billing users can check posted wallet debits in **Billing and payments** > **Spend** (though that view does not recover a missing per-message price).\n",
   properties: {
     amount: {
       type: "string",
       minLength: 1,
       readOnly: true,
       description:
-        "Total charged, as a decimal string: the sum of the components below. Net of tax, which applies to your wallet balance rather than to an individual charge.\n",
+        "Sum of the recorded components below, as a decimal string. Net of tax, which applies to your wallet balance rather than to an individual charge.\n",
       example: "0.00990",
     },
     currency_code: {
@@ -12306,14 +12306,14 @@ export const MessageCostSchema = {
       type: ["string", "null"],
       readOnly: true,
       description:
-        'What we charged to carry the message, as a decimal string. `null` when this component was not priced; `"0.00000"` when it priced at zero.\n',
+        'What we charged to carry the message, as a decimal string. `null` when no amount is recorded for this component; a numeric zero (such as `"0"` or `"0.00000"`) when it priced at zero, so parse numerically rather than comparing decimal scale. A `null` value does not prove there was no debit, and an amount may not appear later.\n',
       example: "0.00790",
     },
     passthrough_amount: {
       type: ["string", "null"],
       readOnly: true,
       description:
-        'Third-party fees we pass on, as a decimal string, such as US 10DLC carrier surcharges. `null` when this component was not priced; `"0.00000"` when it priced at zero.\n',
+        'Third-party fees we pass on, as a decimal string, such as US 10DLC carrier surcharges. `null` when no amount is recorded for this component; a numeric zero (such as `"0"` or `"0.00000"`) when it priced at zero, so parse numerically rather than comparing decimal scale. A `null` value does not prove there was no debit, and an amount may not appear later.\n',
       example: "0.00200",
     },
   },
@@ -12624,7 +12624,7 @@ export const SMSMessageSchema = {
     cost: {
       $ref: "#/components/schemas/MessageCost",
       description:
-        "What the message cost, split into Bird's charge and any third-party fees passed through. Null until the message has been priced.",
+        "Recorded cost breakdown for the message, split into Bird's charge and any third-party fees passed through. Null when no breakdown is available, including before pricing completes or when price detail is unavailable (such as when a base charge currency is unavailable even if a carrier surcharge was charged separately). A null cost does not prove there was no wallet debit, and the amount may not appear later; organization billing users can check posted wallet debits in **Billing and payments** > **Spend** (without necessarily recovering the missing per-message price).",
     },
     tags: {
       type: "array",
@@ -21523,7 +21523,7 @@ export const WhatsAppMessageSchema = {
       readOnly: true,
       $ref: "#/components/schemas/MessageCost",
       description:
-        "What the message cost, split into Bird's charge and any third-party fees passed through. Null on an inbound message, which is never priced, on an outbound message that has not been priced yet, and on one rejected before pricing. The rate depends on the message category and the recipient's country.",
+        "Recorded cost breakdown for the message, split into Bird's charge and any third-party fees passed through. Null when no breakdown is available, including on an inbound message, before pricing completes, on a message rejected before pricing, or when price detail is unavailable (such as when Bird's base charge currency is unavailable even if a Meta fee was charged separately). A null cost does not prove there was no wallet debit, and the amount may not appear later; organization billing users can check posted wallet debits in **Billing and payments** > **Spend** (without necessarily recovering the missing per-message price). The rate depends on the message category and the recipient's country.",
     },
     tags: {
       type: "array",
@@ -31021,7 +31021,7 @@ export const AMBMessageSchema = {
       readOnly: true,
       $ref: "#/components/schemas/MessageCost",
       description:
-        "Recorded per-message charge before MAC pricing. Null in the initial send response, while unpriced, and for MAC-covered replies. MAC fees belong to monthly contact usage, not individual messages. Historical charges have no priced passthrough component.",
+        "Recorded per-message charge before MAC pricing. Null in the initial send response, before pricing completes, for MAC-covered replies, or when price detail is unavailable. A null cost does not prove there was no wallet debit, and the amount may not appear later; organization billing users can check posted wallet debits in **Billing and payments** > **Spend**. MAC fees belong to monthly contact usage rather than individual messages. Historical charges have no recorded passthrough component.",
     },
     last_error: {
       readOnly: true,
@@ -50917,7 +50917,7 @@ export const EventSMSBaseSchema = {
     cost: {
       $ref: "#/components/schemas/MessageCost",
       description:
-        "Message cost as of this event, split into the platform charge and any\nthird-party fees passed through. Null on an event that priced nothing.\n\nComponents are named so you can merge them per component rather than replacing the\nobject: webhook delivery is not ordered, so an older event arriving late would\notherwise overwrite a newer figure. Take the latest `occurred_at` you have seen for\neach component. `amount` is the sum of the components in this payload and does not\nrepresent a settled total.\n",
+        "Recorded message cost breakdown as of this event, split into the platform charge\nand any third-party fees passed through. Null when this event carries no recorded\ncost breakdown, including when nothing was priced or price detail is unavailable.\nA null cost does not prove there was no wallet debit, and the amount may not\nappear later; organization billing users can check posted wallet debits in\n**Billing and payments** > **Spend**.\n\nComponents are named so you can merge them per component rather than replacing the\nobject: webhook delivery is not ordered, so an older event arriving late would\notherwise overwrite a newer figure. For each component, keep the value from the\nnewest envelope `timestamp` that carries a non-null value for that component. A\nrecorded numeric zero counts as a value; a `null` value does not clear an earlier\nrecorded figure. `amount` is the sum of the components in this payload and does\nnot represent a settled total.\n",
     },
     reference: {
       allOf: [
@@ -51207,7 +51207,7 @@ export const EventSMSReceivedDataSchema = {
         cost: {
           $ref: "#/components/schemas/MessageCost",
           description:
-            "Message cost as of this event, split into the platform charge and any\nthird-party fees passed through. Null on an event that priced nothing.\n\nComponents are named so you can merge them per component rather than replacing the\nobject: webhook delivery is not ordered, so an older event arriving late would\notherwise overwrite a newer figure. Take the latest `occurred_at` you have seen for\neach component. `amount` is the sum of the components in this payload and does not\nrepresent a settled total.\n",
+            "Recorded message cost breakdown as of this event, split into the platform charge\nand any third-party fees passed through. Null when this event carries no recorded\ncost breakdown, including when nothing was priced or price detail is unavailable.\nA null cost does not prove there was no wallet debit, and the amount may not\nappear later; organization billing users can check posted wallet debits in\n**Billing and payments** > **Spend**.\n\nComponents are named so you can merge them per component rather than replacing the\nobject: webhook delivery is not ordered, so an older event arriving late would\notherwise overwrite a newer figure. For each component, keep the value from the\nnewest envelope `timestamp` that carries a non-null value for that component. A\nrecorded numeric zero counts as a value; a `null` value does not clear an earlier\nrecorded figure. `amount` is the sum of the components in this payload and does\nnot represent a settled total.\n",
         },
         text: {
           type: "string",

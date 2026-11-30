@@ -6921,12 +6921,12 @@ export type SmsSegments = {
 };
 
 /**
- * What was charged for a message, split into the components that make it up. `null` until at least one component has been priced.
+ * Recorded charge breakdown for a message, split into its priced components. `null` when no recorded cost breakdown is available, such as before pricing completes, when nothing was billed, or when price detail is unavailable (including when a base charge currency is unavailable even if a third-party surcharge was charged separately). A `null` cost does not prove there was no wallet debit, and an amount may not appear later; organization billing users can check posted wallet debits in **Billing and payments** > **Spend** (though that view does not recover a missing per-message price).
  *
  */
 export type MessageCost = {
   /**
-   * Total charged, as a decimal string: the sum of the components below. Net of tax, which applies to your wallet balance rather than to an individual charge.
+   * Sum of the recorded components below, as a decimal string. Net of tax, which applies to your wallet balance rather than to an individual charge.
    *
    */
   readonly amount: string;
@@ -6935,12 +6935,12 @@ export type MessageCost = {
    */
   readonly currency_code: CurrencyCode;
   /**
-   * What we charged to carry the message, as a decimal string. `null` when this component was not priced; `"0.00000"` when it priced at zero.
+   * What we charged to carry the message, as a decimal string. `null` when no amount is recorded for this component; a numeric zero (such as `"0"` or `"0.00000"`) when it priced at zero, so parse numerically rather than comparing decimal scale. A `null` value does not prove there was no debit, and an amount may not appear later.
    *
    */
   readonly transaction_amount: string | null;
   /**
-   * Third-party fees we pass on, as a decimal string, such as US 10DLC carrier surcharges. `null` when this component was not priced; `"0.00000"` when it priced at zero.
+   * Third-party fees we pass on, as a decimal string, such as US 10DLC carrier surcharges. `null` when no amount is recorded for this component; a numeric zero (such as `"0"` or `"0.00000"`) when it priced at zero, so parse numerically rather than comparing decimal scale. A `null` value does not prove there was no debit, and an amount may not appear later.
    *
    */
   readonly passthrough_amount: string | null;
@@ -7105,7 +7105,7 @@ export type SmsMessage = {
    */
   segments: SmsSegments;
   /**
-   * What the message cost, split into Bird's charge and any third-party fees passed through. Null until the message has been priced.
+   * Recorded cost breakdown for the message, split into Bird's charge and any third-party fees passed through. Null when no breakdown is available, including before pricing completes or when price detail is unavailable (such as when a base charge currency is unavailable even if a carrier surcharge was charged separately). A null cost does not prove there was no wallet debit, and the amount may not appear later; organization billing users can check posted wallet debits in **Billing and payments** > **Spend** (without necessarily recovering the missing per-message price).
    */
   cost?: MessageCost;
   /**
@@ -12072,7 +12072,7 @@ export type WhatsAppMessage = {
    */
   readonly read_at?: string | null;
   /**
-   * What the message cost, split into Bird's charge and any third-party fees passed through. Null on an inbound message, which is never priced, on an outbound message that has not been priced yet, and on one rejected before pricing. The rate depends on the message category and the recipient's country.
+   * Recorded cost breakdown for the message, split into Bird's charge and any third-party fees passed through. Null when no breakdown is available, including on an inbound message, before pricing completes, on a message rejected before pricing, or when price detail is unavailable (such as when Bird's base charge currency is unavailable even if a Meta fee was charged separately). A null cost does not prove there was no wallet debit, and the amount may not appear later; organization billing users can check posted wallet debits in **Billing and payments** > **Spend** (without necessarily recovering the missing per-message price). The rate depends on the message category and the recipient's country.
    */
   readonly cost?: MessageCost;
   /**
@@ -16838,7 +16838,7 @@ export type AmbMessage = {
    */
   readonly reference?: MessageReference;
   /**
-   * Recorded per-message charge before MAC pricing. Null in the initial send response, while unpriced, and for MAC-covered replies. MAC fees belong to monthly contact usage, not individual messages. Historical charges have no priced passthrough component.
+   * Recorded per-message charge before MAC pricing. Null in the initial send response, before pricing completes, for MAC-covered replies, or when price detail is unavailable. A null cost does not prove there was no wallet debit, and the amount may not appear later; organization billing users can check posted wallet debits in **Billing and payments** > **Spend**. MAC fees belong to monthly contact usage rather than individual messages. Historical charges have no recorded passthrough component.
    */
   readonly cost: MessageCost;
   /**
@@ -27940,14 +27940,20 @@ export type EventSmsBase = {
    */
   segments: SmsSegments;
   /**
-   * Message cost as of this event, split into the platform charge and any
-   * third-party fees passed through. Null on an event that priced nothing.
+   * Recorded message cost breakdown as of this event, split into the platform charge
+   * and any third-party fees passed through. Null when this event carries no recorded
+   * cost breakdown, including when nothing was priced or price detail is unavailable.
+   * A null cost does not prove there was no wallet debit, and the amount may not
+   * appear later; organization billing users can check posted wallet debits in
+   * **Billing and payments** > **Spend**.
    *
    * Components are named so you can merge them per component rather than replacing the
    * object: webhook delivery is not ordered, so an older event arriving late would
-   * otherwise overwrite a newer figure. Take the latest `occurred_at` you have seen for
-   * each component. `amount` is the sum of the components in this payload and does not
-   * represent a settled total.
+   * otherwise overwrite a newer figure. For each component, keep the value from the
+   * newest envelope `timestamp` that carries a non-null value for that component. A
+   * recorded numeric zero counts as a value; a `null` value does not clear an earlier
+   * recorded figure. `amount` is the sum of the components in this payload and does
+   * not represent a settled total.
    *
    */
   cost?: MessageCost;
@@ -28111,14 +28117,20 @@ export type EventSmsReceivedData = unknown & {
    */
   messaging_profile_id?: SmsMessagingProfileId;
   /**
-   * Message cost as of this event, split into the platform charge and any
-   * third-party fees passed through. Null on an event that priced nothing.
+   * Recorded message cost breakdown as of this event, split into the platform charge
+   * and any third-party fees passed through. Null when this event carries no recorded
+   * cost breakdown, including when nothing was priced or price detail is unavailable.
+   * A null cost does not prove there was no wallet debit, and the amount may not
+   * appear later; organization billing users can check posted wallet debits in
+   * **Billing and payments** > **Spend**.
    *
    * Components are named so you can merge them per component rather than replacing the
    * object: webhook delivery is not ordered, so an older event arriving late would
-   * otherwise overwrite a newer figure. Take the latest `occurred_at` you have seen for
-   * each component. `amount` is the sum of the components in this payload and does not
-   * represent a settled total.
+   * otherwise overwrite a newer figure. For each component, keep the value from the
+   * newest envelope `timestamp` that carries a non-null value for that component. A
+   * recorded numeric zero counts as a value; a `null` value does not clear an earlier
+   * recorded figure. `amount` is the sum of the components in this payload and does
+   * not represent a settled total.
    *
    */
   cost?: MessageCost;
@@ -41221,6 +41233,11 @@ export type StatsTimezone = string;
 export type SmsStatsContentType = SmsContentType;
 
 /**
+ * Required client-supplied deduplication key for this write. Reuse it for retries of the same intent. Successful results replay within the configured idempotency window (three hours by default); selected connected-app writes also replay uncertain-write conflicts. Use a new key only after confirming the prior result and beginning a different action.
+ */
+export type RequiredIdempotencyKey = string;
+
+/**
  * Limits the response to resources created at or after this timestamp. Combine it with `created_before` to select a time window. Use an RFC 3339 timestamp with a timezone offset.
  */
 export type CreatedAfter = string;
@@ -41311,11 +41328,6 @@ export type ConversationLabelFilter = Array<string>;
  *
  */
 export type WhatsAppStatsTemplateFilter = string;
-
-/**
- * Required client-supplied deduplication key for this write. Reuse it for retries of the same intent. Successful results replay within the configured idempotency window (three hours by default); selected connected-app writes also replay uncertain-write conflicts. Use a new key only after confirming the prior result and beginning a different action.
- */
-export type RequiredIdempotencyKey = string;
 
 /**
  * WhatsApp Business Account ID (`waa_` prefix) or the WhatsApp Business Account ID Meta reports in `waba`. A value that parses as a valid ID resolves by ID; any other value resolves as Meta's ID.
@@ -42896,7 +42908,7 @@ export type CreateEmailMessageErrors = {
    */
   401: Error;
   /**
-   * Insufficient balance
+   * The organization cannot pay for the request: insufficient balance, or a billing setup that cannot be charged yet.
    */
   402: Error;
   /**
@@ -42999,7 +43011,7 @@ export type CreateEmailMessageBatchErrors = {
    */
   401: Error;
   /**
-   * Insufficient balance
+   * The organization cannot pay for the request: insufficient balance, or a billing setup that cannot be charged yet.
    */
   402: Error;
   /**
@@ -43545,7 +43557,7 @@ export type CreateEmailBroadcastErrors = {
    */
   401: Error;
   /**
-   * Insufficient balance
+   * The organization cannot pay for the request: insufficient balance, or a billing setup that cannot be charged yet.
    */
   402: Error;
   /**
@@ -44490,7 +44502,7 @@ export type SendEmailBroadcastTestErrors = {
    */
   401: Error;
   /**
-   * Insufficient balance
+   * The organization cannot pay for the request: insufficient balance, or a billing setup that cannot be charged yet.
    */
   402: Error;
   /**
@@ -44594,7 +44606,7 @@ export type SendEmailBroadcastErrors = {
    */
   401: Error;
   /**
-   * Insufficient balance
+   * The organization cannot pay for the request: insufficient balance, or a billing setup that cannot be charged yet.
    */
   402: Error;
   /**
@@ -44798,7 +44810,7 @@ export type ResumeEmailBroadcastErrors = {
    */
   401: Error;
   /**
-   * Insufficient balance
+   * The organization cannot pay for the request: insufficient balance, or a billing setup that cannot be charged yet.
    */
   402: Error;
   /**
@@ -47947,7 +47959,7 @@ export type CreateSmsMessageErrors = {
    */
   401: Error;
   /**
-   * Insufficient balance
+   * The organization cannot pay for the request: insufficient balance, or a billing setup that cannot be charged yet.
    */
   402: Error;
   /**
@@ -48042,7 +48054,7 @@ export type CreateSmsMessageBatchErrors = {
    */
   401: Error;
   /**
-   * Insufficient balance
+   * The organization cannot pay for the request: insufficient balance, or a billing setup that cannot be charged yet.
    */
   402: Error;
   /**
@@ -52114,7 +52126,7 @@ export type CreateWorkspaceComplianceSubmissionErrors = {
    */
   401: Error;
   /**
-   * Insufficient balance
+   * The organization cannot pay for the request: insufficient balance, or a billing setup that cannot be charged yet.
    */
   402: Error;
   /**
@@ -54461,6 +54473,10 @@ export type CreateWorkspaceSmsSenderErrors = {
    */
   409: Error;
   /**
+   * Precondition failed
+   */
+  412: Error;
+  /**
    * The request has invalid field values, violates a business rule, or carries a query parameter the endpoint does not declare. Field validation errors use `type: validation_error` and include the affected fields in `details`. Business-rule errors identify the failed rule in `type`.
    *
    */
@@ -54688,7 +54704,7 @@ export type CreateWorkspaceSmsSenderRegistrationErrors = {
    */
   401: Error;
   /**
-   * Insufficient balance
+   * The organization cannot pay for the request: insufficient balance, or a billing setup that cannot be charged yet.
    */
   402: Error;
   /**
@@ -54791,7 +54807,7 @@ export type CreatePhoneNumberLookupErrors = {
    */
   401: Error;
   /**
-   * Insufficient balance
+   * The organization cannot pay for the request: insufficient balance, or a billing setup that cannot be charged yet.
    */
   402: Error;
   /**
@@ -54886,7 +54902,7 @@ export type CreateEmailLookupErrors = {
    */
   401: Error;
   /**
-   * Insufficient balance
+   * The organization cannot pay for the request: insufficient balance, or a billing setup that cannot be charged yet.
    */
   402: Error;
   /**
@@ -54981,7 +54997,7 @@ export type CreateEmailLookupBatchErrors = {
    */
   401: Error;
   /**
-   * Insufficient balance
+   * The organization cannot pay for the request: insufficient balance, or a billing setup that cannot be charged yet.
    */
   402: Error;
   /**
@@ -55084,7 +55100,7 @@ export type CreateVerificationErrors = {
    */
   401: Error;
   /**
-   * Insufficient balance
+   * The organization cannot pay for the request: insufficient balance, or a billing setup that cannot be charged yet.
    */
   402: Error;
   /**
@@ -55095,6 +55111,10 @@ export type CreateVerificationErrors = {
    * Resource not found
    */
   404: Error;
+  /**
+   * Resource conflict
+   */
+  409: Error;
   /**
    * The request has invalid field values, violates a business rule, or carries a query parameter the endpoint does not declare. Field validation errors use `type: validation_error` and include the affected fields in `details`. Business-rule errors identify the failed rule in `type`.
    *
@@ -55270,7 +55290,7 @@ export type CreateVerificationNextChannelErrors = {
    */
   401: Error;
   /**
-   * Insufficient balance
+   * The organization cannot pay for the request: insufficient balance, or a billing setup that cannot be charged yet.
    */
   402: Error;
   /**
@@ -55503,7 +55523,7 @@ export type CreateWhatsAppMessageErrors = {
    */
   401: Error;
   /**
-   * Insufficient balance
+   * The organization cannot pay for the request: insufficient balance, or a billing setup that cannot be charged yet.
    */
   402: Error;
   /**
@@ -63307,7 +63327,7 @@ export type CreateAmbAuthenticationErrors = {
    */
   401: Error;
   /**
-   * Insufficient balance
+   * The organization cannot pay for the request: insufficient balance, or a billing setup that cannot be charged yet.
    */
   402: Error;
   /**
@@ -75689,7 +75709,7 @@ export type CreateMailboxErrors = {
    */
   401: Error;
   /**
-   * Insufficient balance
+   * The organization cannot pay for the request: insufficient balance, or a billing setup that cannot be charged yet.
    */
   402: Error;
   /**
@@ -75961,7 +75981,7 @@ export type UpdateMailboxErrors = {
    */
   401: Error;
   /**
-   * Insufficient balance
+   * The organization cannot pay for the request: insufficient balance, or a billing setup that cannot be charged yet.
    */
   402: Error;
   /**
@@ -77561,7 +77581,7 @@ export type ReplyEmailThreadMessageErrors = {
    */
   401: Error;
   /**
-   * Insufficient balance
+   * The organization cannot pay for the request: insufficient balance, or a billing setup that cannot be charged yet.
    */
   402: Error;
   /**
@@ -77942,7 +77962,7 @@ export type CreateMailboxMessageErrors = {
    */
   401: Error;
   /**
-   * Insufficient balance
+   * The organization cannot pay for the request: insufficient balance, or a billing setup that cannot be charged yet.
    */
   402: Error;
   /**
@@ -79219,7 +79239,7 @@ export type CreateNumbersOrderErrors = {
    */
   401: Error;
   /**
-   * Insufficient balance
+   * The organization cannot pay for the request: insufficient balance, or a billing setup that cannot be charged yet.
    */
   402: Error;
   /**
@@ -83727,7 +83747,7 @@ export type CreateEsimOrderErrors = {
    */
   401: Error;
   /**
-   * Insufficient balance
+   * The organization cannot pay for the request: insufficient balance, or a billing setup that cannot be charged yet.
    */
   402: Error;
   /**
@@ -84205,7 +84225,7 @@ export type CreateEsimRecurringSubscriptionErrors = {
    */
   401: Error;
   /**
-   * Insufficient balance
+   * The organization cannot pay for the request: insufficient balance, or a billing setup that cannot be charged yet.
    */
   402: Error;
   /**
