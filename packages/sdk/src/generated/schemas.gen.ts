@@ -9169,6 +9169,99 @@ export const EmailBroadcastFundingHoldReasonSchema = {
     "Why sending stopped for funds or a sending limit.\n\n- `automatic_top_up`: Sending stopped while automatic top-up was active. Sending can continue automatically when a funding check succeeds before `wait_until`.\n- `funds_required`: Sending stopped because your balance cannot pay for more email. While `waiting_for_funds`, a manual or automatic top-up can restart sending before `wait_until`. If the broadcast is `paused`, add funds if needed, then resume it.\n- `wait_expired`: Status is `paused`. The automatic wait ended before sending continued. Add funds if needed, then resume the broadcast.\n- `send_limit_reached`: Sending stopped because the next batch would go over one of your organization's email sending limits, such as its daily limit. While `waiting_for_funds`, Bird checks once a minute and continues sending if the limit allows the next batch before `wait_until`, such as after the daily limit resets at midnight UTC. If the broadcast is `paused`, the limit did not allow sending before `wait_until`. Resume it once the limit allows more email, or cancel it.\n",
 } as const;
 
+export const EmailBroadcastFundingHoldLimitKeySchema = {
+  type: "string",
+  minLength: 1,
+  enum: [
+    "daily_limit",
+    "plan",
+    "custom_limit",
+    "overage_off",
+    "overage_ceiling",
+    "overdue_payment",
+    "unfunded",
+  ],
+  description:
+    "Which sending limit stopped the broadcast. Apart from `daily_limit`, the values match `EmailSendAllowanceLimitReason` and mean the same thing.\n\n- `daily_limit`: the organization's daily email limit. It resets at midnight UTC.\n- `plan`: the organization's monthly email sending cap for the billing period: the plan's monthly email limit, or one we have set for the organization. It can be higher than the plan's included volume.\n- `custom_limit`: a limit we have set for the organization. These limits currently report as `plan` or `daily_limit`. This value is declared in advance so reporting them as `custom_limit` will not be a breaking change.\n- `overage_off`: email overage is turned off, so sending stops at the included volume.\n- `overage_ceiling`: email overage is billed up to a configured multiple of the included volume, and the organization reached it.\n- `overdue_payment`: an overdue payment pauses email overage, so sending stops at the included volume.\n- `unfunded`: the balance cannot pay for email beyond the included volume.\n",
+} as const;
+
+export const EmailBroadcastFundingHoldLimitSchema = {
+  type: "object",
+  readOnly: true,
+  additionalProperties: false,
+  required: ["key"],
+  description:
+    "The sending limit that stopped the broadcast the last time we checked. Sent to callers who can read the organization's billing; for others it is absent even while a limit applies.",
+  properties: {
+    key: {
+      example: "daily_limit",
+      $ref: "#/components/schemas/EmailBroadcastFundingHoldLimitKey",
+    },
+    value: {
+      type: "integer",
+      format: "int64",
+      minimum: 0,
+      example: 50,
+      description:
+        "How many emails the limit allows. Absent for `overdue_payment` and `unfunded`, which are not a number you can raise.",
+    },
+    resets_at: {
+      type: "string",
+      format: "date-time",
+      minLength: 1,
+      example: "2026-09-03T00:00:00Z",
+      description:
+        "When the limit resets. Absent when it does not reset, such as for `overdue_payment`, `unfunded` or a limit of zero.",
+    },
+  },
+} as const;
+
+export const EmailBroadcastFundingHoldResolutionActionSchema = {
+  type: "string",
+  minLength: 1,
+  enum: [
+    "upgrade_plan",
+    "enable_overage",
+    "pay_invoice",
+    "add_funds",
+    "wait_for_reset",
+    "contact_sales",
+  ],
+  description:
+    "What can raise the limit that stopped the broadcast.\n\n- `upgrade_plan`: switch to the plan in `plan_id`, which has a higher limit.\n- `enable_overage`: turn email overage on, so sending can continue past the included volume.\n- `pay_invoice`: pay the overdue invoice.\n- `add_funds`: add funds to the balance.\n- `wait_for_reset`: no published plan raises the limit. It resets at `resets_at`.\n- `contact_sales`: no published plan raises the limit. Contact Bird to raise it.\n",
+} as const;
+
+export const EmailBroadcastFundingHoldResolutionSchema = {
+  type: "object",
+  readOnly: true,
+  additionalProperties: false,
+  required: ["action"],
+  description:
+    "A suggestion for raising the limit in `limit`, based on your current plan and the published plans. It is advice: a limit we set for your organization, for example, stays after a plan change. Resuming the broadcast checks the limits: it sends what fits, or returns an error that names the limit. A later read can still show the previous suggestion, or none. Sent to callers who can read the organization's billing.\n",
+  properties: {
+    action: {
+      example: "upgrade_plan",
+      $ref: "#/components/schemas/EmailBroadcastFundingHoldResolutionAction",
+    },
+    plan_id: {
+      readOnly: true,
+      description: "The plan to switch to. Present only for `upgrade_plan`.",
+      allOf: [
+        {
+          $ref: "#/components/schemas/ProductID",
+        },
+      ],
+    },
+    resets_at: {
+      type: "string",
+      format: "date-time",
+      minLength: 1,
+      example: "2026-09-03T00:00:00Z",
+      description: "When the limit resets. Present only for `wait_for_reset`.",
+    },
+  },
+} as const;
+
 export const EmailBroadcastFundingHoldSchema = {
   type: "object",
   readOnly: true,
@@ -9196,6 +9289,24 @@ export const EmailBroadcastFundingHoldSchema = {
       example: "2026-09-02T08:35:03Z",
       description:
         "When the broadcast paused. Present only while `status` is `paused`.",
+    },
+    expires_at: {
+      type: "string",
+      format: "date-time",
+      minLength: 1,
+      example: "2026-10-07T08:35:03Z",
+      description:
+        "When a paused broadcast stops for good if it is not resumed. It then fails with `pause_expired` and its remaining recipients are not sent. Each pause gets its own 35 days. Present only while `status` is `paused`, once the pause's expiry is set; servers start setting it in a later release, and a pause without it does not expire.",
+    },
+    limit: {
+      description:
+        "The sending limit that stopped the broadcast the last time we checked. Present for callers who can read the organization's billing, once a check has recorded a limit for this stop; when it is absent, a limit can still apply. Servers start recording it in a later release.",
+      $ref: "#/components/schemas/EmailBroadcastFundingHoldLimit",
+    },
+    resolution: {
+      description:
+        "A suggestion for raising `limit`. Resuming the broadcast is what checks the limits. Present only with `limit`, and omitted when we cannot work one out.",
+      $ref: "#/components/schemas/EmailBroadcastFundingHoldResolution",
     },
   },
 } as const;
@@ -9500,11 +9611,12 @@ export const EmailBroadcastSchema = {
         "quota_exceeded",
         "internal_error",
         "workspace_suspended",
+        "pause_expired",
         null,
       ],
       example: null,
       description:
-        "Why the broadcast failed. Set when `status` is `failed`, and `null` the rest of the time. A failed broadcast cannot be sent again; once the cause is fixed, create a new broadcast.\n\n- `empty_audience`: There was nobody to send to. Either the audience has no members, or every address in it is suppressed.\n- `audience_unavailable`: The audience no longer exists, so there was nothing to resolve.\n- `content_invalid`: The broadcast could not be set up to send. `failure_detail` explains what went wrong. It is one of these:\n  - The broadcast has no template, or the template it uses no longer exists. Choose an existing template for the new broadcast.\n  - The template has no published version, or its published version has no subject and no body. Publish the template, or add content and publish it.\n  - The template uses a loop or reads a value that a broadcast cannot provide. Remove it, or use a contact property instead, then publish the template again.\n  - The template requires a language, but the broadcast has not selected one. Set `template.language` on the new broadcast to one of the template's languages.\n  - The selected language is not available on the published template version. Choose one of that version's languages, or publish a version that includes the selected language.\n  - The sending domain is no longer verified. Verify the domain again.\n  - The configured IP pool has no usable IP address.\n  - We could not hand the prepared message to the delivery system. This is a problem on our side.\n- `insufficient_funds`: There was not enough in the workspace balance to pay for the send.\n- `quota_exceeded`: The send would have gone past your organization's daily or monthly email allowance, whichever runs out first. This can happen when the broadcast is being prepared, or partway through sending if the remaining recipients no longer fit. `failure_detail` gives you the count and the limit.\n- `internal_error`: Something went wrong on our side. Open a support ticket if it keeps happening.\n- `workspace_suspended`: The workspace is suspended, so the broadcast stopped sending. Recipients not yet sent to are not sent to, even after reactivation. Contact Bird support to reactivate the workspace.\n",
+        "Why the broadcast failed. Set when `status` is `failed`, and `null` the rest of the time. A failed broadcast cannot be sent again; once the cause is fixed, create a new broadcast.\n\n- `empty_audience`: There was nobody to send to. Either the audience has no members, or every address in it is suppressed.\n- `audience_unavailable`: The audience no longer exists, so there was nothing to resolve.\n- `content_invalid`: The broadcast could not be set up to send. `failure_detail` explains what went wrong. It is one of these:\n  - The broadcast has no template, or the template it uses no longer exists. Choose an existing template for the new broadcast.\n  - The template has no published version, or its published version has no subject and no body. Publish the template, or add content and publish it.\n  - The template uses a loop or reads a value that a broadcast cannot provide. Remove it, or use a contact property instead, then publish the template again.\n  - The template requires a language, but the broadcast has not selected one. Set `template.language` on the new broadcast to one of the template's languages.\n  - The selected language is not available on the published template version. Choose one of that version's languages, or publish a version that includes the selected language.\n  - The sending domain is no longer verified. Verify the domain again.\n  - The configured IP pool has no usable IP address.\n  - We could not hand the prepared message to the delivery system. This is a problem on our side.\n- `insufficient_funds`: There was not enough in the workspace balance to pay for the send.\n- `quota_exceeded`: The send would have gone past your organization's daily or monthly email allowance, whichever runs out first. This can happen when the broadcast is being prepared, or partway through sending if the remaining recipients no longer fit. `failure_detail` gives you the count and the limit.\n- `internal_error`: Something went wrong on our side. Open a support ticket if it keeps happening.\n- `workspace_suspended`: The workspace is suspended, so the broadcast stopped sending. Recipients not yet sent to are not sent to, even after reactivation. Contact Bird support to reactivate the workspace.\n- `pause_expired`: The broadcast stayed paused for 35 days and was not resumed. Recipients not yet sent to were not sent to.\n",
     },
     failure_detail: {
       type: ["string", "null"],
@@ -15350,6 +15462,30 @@ export const ComplianceDataTypeSchema = {
     "The kind of value a requirement takes. The `string` value is a single line, while `text` runs to several. The `enum` value accepts only the values listed with the requirement. The `number`, `boolean`, and `date` values take their corresponding data types. The `url` value takes a link. The `country` value takes an uppercase ISO 3166-1 alpha-2 code, such as `NL`. The `document` value means a file you upload first and then reference. All other values are supplied inline.\n",
 } as const;
 
+export const ComplianceRequirementFieldOptionConditionSchema = {
+  type: "object",
+  additionalProperties: false,
+  description:
+    "When to offer one accepted value, by the answer to another requirement on the same form.",
+  required: ["field", "values"],
+  properties: {
+    field: {
+      type: "string",
+      minLength: 1,
+      description: "The `key` of the requirement whose answer decides.",
+    },
+    values: {
+      type: "array",
+      minItems: 1,
+      description: "The answers to that requirement this value is offered for.",
+      items: {
+        type: "string",
+        minLength: 1,
+      },
+    },
+  },
+} as const;
+
 export const ComplianceRequirementFieldOptionSchema = {
   type: "object",
   additionalProperties: false,
@@ -15364,6 +15500,16 @@ export const ComplianceRequirementFieldOptionSchema = {
       type: "string",
       minLength: 1,
       description: "What to show.",
+    },
+    offered_when: {
+      allOf: [
+        {
+          $ref: "#/components/schemas/ComplianceRequirementFieldOptionCondition",
+        },
+      ],
+      readOnly: true,
+      description:
+        "Offer this value only when the requirement named in `field` is answered with one of `values`, and offer it while that requirement has no answer yet. A new submission that pairs the value with another answer is refused with a validation error. An update to a submission you already filed is not refused for the pairing; read the submission's status for what happens next. Absent when the value does not depend on another answer. Set today on the options of `business_registration_type` on a form that verifies a business and takes one registration type and one `business_registration_country`, by the country answered there.\n",
     },
   },
 } as const;
@@ -56090,7 +56236,7 @@ export const VoiceTrunkGatewaySchema = {
           minLength: 1,
           maxLength: 64,
           description:
-            "How the calling number is spelled to this gateway, as a template whose\n`{number}` stands for the number without its leading `+`. It is stated\nin the `P-Asserted-Identity` header of the delivered call.\n\nA gateway that has not asked for anything else reports `+{number}`,\nwhich is E.164. A format with no `{number}` states that same identity on\nevery call, whoever called.\n",
+            "The format of the calling number sent to this gateway. On an ordinary\ncall, the result is the user part of `From`. A withheld caller has an\nanonymous `From`. Use `{number}` for the digits without the leading\n`+`, or omit the placeholder for a fixed value.\nThe default is E.164 (`+{number}`).\n\nWith the upcoming inbound routing update, Bird sends the selected identity\nheader (P-Asserted-Identity by default) when the value matches the\ncarrier-delivered caller, including its configured number format, or is an\nE.164 number the workspace may present. Otherwise Bird omits the header.\nIf your PBX screens callers, verify that it accepts an ordinary call\nwith the identity header absent before switching traffic.\n",
           example: "+{number}",
         },
         destination_format: {
@@ -56151,7 +56297,7 @@ export const VoiceTrunkGatewayCreateSchema = {
       type: "string",
       maxLength: 64,
       description:
-        "How this gateway wants the calling number spelled. Write a template whose\n`{number}` stands for the number without its leading `+`; the result is\nstated in the `P-Asserted-Identity` header of the delivered call.\n\nOmit it for E.164, which is `+{number}`. The template may add digits,\nletters and the characters `-_.!~*'()&=+$,;?/%#` around `{number}`, which\nmay appear at most once, and anything else in braces is rejected so a\nmisspelled placeholder cannot reach a call.\n\nA format with no `{number}` at all states the same identity on every call,\nwhich is what a peer that only accepts one authorized number wants. The\ncall then carries nothing about who really called.\n",
+        "The format of the calling number sent to this gateway. On an ordinary\ncall, the result is the user part of `From`. A withheld caller has an\nanonymous `From`. Use `{number}` for the digits without the leading\n`+`, or omit the placeholder for a fixed value.\nOmit the field for E.164 (`+{number}`).\nA format can contain digits, letters and\nthe characters `-_.!~*'()&=+$,;?/%#`. Use `{number}` at most once.\nOther placeholders are rejected.\n\nWith the upcoming inbound routing update, Bird sends the selected identity\nheader (P-Asserted-Identity by default) when the value matches the\ncarrier-delivered caller, including its configured number format, or is an\nE.164 number the workspace may present. Otherwise Bird omits the header.\nIf your PBX screens callers, verify that it accepts an ordinary call\nwith the identity header absent before switching traffic.\n",
       example: "+{number}",
     },
     destination_format: {
@@ -56191,7 +56337,7 @@ export const VoiceTrunkGatewayUpdateSchema = {
       type: "string",
       maxLength: 64,
       description:
-        "How this gateway wants the calling number spelled, as a template whose\n`{number}` stands for the number without its leading `+`. The result is\nstated in the `P-Asserted-Identity` header of the delivered call.\n\nSend an empty string to go back to E.164, which is `+{number}`. The template\nmay add digits, letters and the characters `-_.!~*'()&=+$,;?/%#` around\n`{number}`, which may appear at most once, and anything else in braces is\nrejected so a misspelled placeholder cannot reach a call.\n\nA format with no `{number}` at all states the same identity on every call,\nwhich is what a peer that only accepts one authorized number wants. The\ncall then carries nothing about who really called.\n",
+        "The format of the calling number sent to this gateway. On an ordinary\ncall, the result is the user part of `From`. A withheld caller has an\nanonymous `From`. Use `{number}` for the digits without the leading\n`+`, or omit the placeholder for a fixed value.\nSend an empty string to restore E.164 (`+{number}`).\nA format can contain digits, letters and\nthe characters `-_.!~*'()&=+$,;?/%#`. Use `{number}` at most once.\nOther placeholders are rejected.\n\nWith the upcoming inbound routing update, Bird sends the selected identity\nheader (P-Asserted-Identity by default) when the value matches the\ncarrier-delivered caller, including its configured number format, or is an\nE.164 number the workspace may present. Otherwise Bird omits the header.\nIf your PBX screens callers, verify that it accepts an ordinary call\nwith the identity header absent before switching traffic.\n",
       example: "+{number}",
     },
     destination_format: {
@@ -63295,6 +63441,59 @@ export const EmailBroadcastTemplateWritableSchema = {
   },
 } as const;
 
+export const EmailBroadcastFundingHoldLimitWritableSchema = {
+  type: "object",
+  readOnly: true,
+  additionalProperties: false,
+  required: ["key"],
+  description:
+    "The sending limit that stopped the broadcast the last time we checked. Sent to callers who can read the organization's billing; for others it is absent even while a limit applies.",
+  properties: {
+    key: {
+      example: "daily_limit",
+      $ref: "#/components/schemas/EmailBroadcastFundingHoldLimitKey",
+    },
+    value: {
+      type: "integer",
+      format: "int64",
+      minimum: 0,
+      example: 50,
+      description:
+        "How many emails the limit allows. Absent for `overdue_payment` and `unfunded`, which are not a number you can raise.",
+    },
+    resets_at: {
+      type: "string",
+      format: "date-time",
+      minLength: 1,
+      example: "2026-09-03T00:00:00Z",
+      description:
+        "When the limit resets. Absent when it does not reset, such as for `overdue_payment`, `unfunded` or a limit of zero.",
+    },
+  },
+} as const;
+
+export const EmailBroadcastFundingHoldResolutionWritableSchema = {
+  type: "object",
+  readOnly: true,
+  additionalProperties: false,
+  required: ["action"],
+  description:
+    "A suggestion for raising the limit in `limit`, based on your current plan and the published plans. It is advice: a limit we set for your organization, for example, stays after a plan change. Resuming the broadcast checks the limits: it sends what fits, or returns an error that names the limit. A later read can still show the previous suggestion, or none. Sent to callers who can read the organization's billing.\n",
+  properties: {
+    action: {
+      example: "upgrade_plan",
+      $ref: "#/components/schemas/EmailBroadcastFundingHoldResolutionAction",
+    },
+    resets_at: {
+      type: "string",
+      format: "date-time",
+      minLength: 1,
+      example: "2026-09-03T00:00:00Z",
+      description: "When the limit resets. Present only for `wait_for_reset`.",
+    },
+  },
+} as const;
+
 export const EmailBroadcastFundingHoldWritableSchema = {
   type: "object",
   readOnly: true,
@@ -63322,6 +63521,24 @@ export const EmailBroadcastFundingHoldWritableSchema = {
       example: "2026-09-02T08:35:03Z",
       description:
         "When the broadcast paused. Present only while `status` is `paused`.",
+    },
+    expires_at: {
+      type: "string",
+      format: "date-time",
+      minLength: 1,
+      example: "2026-10-07T08:35:03Z",
+      description:
+        "When a paused broadcast stops for good if it is not resumed. It then fails with `pause_expired` and its remaining recipients are not sent. Each pause gets its own 35 days. Present only while `status` is `paused`, once the pause's expiry is set; servers start setting it in a later release, and a pause without it does not expire.",
+    },
+    limit: {
+      description:
+        "The sending limit that stopped the broadcast the last time we checked. Present for callers who can read the organization's billing, once a check has recorded a limit for this stop; when it is absent, a limit can still apply. Servers start recording it in a later release.",
+      $ref: "#/components/schemas/EmailBroadcastFundingHoldLimitWritable",
+    },
+    resolution: {
+      description:
+        "A suggestion for raising `limit`. Resuming the broadcast is what checks the limits. Present only with `limit`, and omitted when we cannot work one out.",
+      $ref: "#/components/schemas/EmailBroadcastFundingHoldResolutionWritable",
     },
   },
 } as const;
@@ -64310,6 +64527,24 @@ export const SMSKeywordRuleListWritableSchema = {
       items: {
         $ref: "#/components/schemas/SMSKeywordRuleWritable",
       },
+    },
+  },
+} as const;
+
+export const ComplianceRequirementFieldOptionWritableSchema = {
+  type: "object",
+  additionalProperties: false,
+  required: ["value", "label"],
+  properties: {
+    value: {
+      type: "string",
+      minLength: 1,
+      description: "What to send.",
+    },
+    label: {
+      type: "string",
+      minLength: 1,
+      description: "What to show.",
     },
   },
 } as const;
@@ -74517,7 +74752,7 @@ export const VoiceTrunkGatewayWritableSchema = {
           minLength: 1,
           maxLength: 64,
           description:
-            "How the calling number is spelled to this gateway, as a template whose\n`{number}` stands for the number without its leading `+`. It is stated\nin the `P-Asserted-Identity` header of the delivered call.\n\nA gateway that has not asked for anything else reports `+{number}`,\nwhich is E.164. A format with no `{number}` states that same identity on\nevery call, whoever called.\n",
+            "The format of the calling number sent to this gateway. On an ordinary\ncall, the result is the user part of `From`. A withheld caller has an\nanonymous `From`. Use `{number}` for the digits without the leading\n`+`, or omit the placeholder for a fixed value.\nThe default is E.164 (`+{number}`).\n\nWith the upcoming inbound routing update, Bird sends the selected identity\nheader (P-Asserted-Identity by default) when the value matches the\ncarrier-delivered caller, including its configured number format, or is an\nE.164 number the workspace may present. Otherwise Bird omits the header.\nIf your PBX screens callers, verify that it accepts an ordinary call\nwith the identity header absent before switching traffic.\n",
           example: "+{number}",
         },
         destination_format: {

@@ -5179,6 +5179,77 @@ export type EmailBroadcastFundingHoldReason =
   "automatic_top_up" | "funds_required" | "wait_expired" | "send_limit_reached";
 
 /**
+ * Which sending limit stopped the broadcast. Apart from `daily_limit`, the values match `EmailSendAllowanceLimitReason` and mean the same thing.
+ *
+ * - `daily_limit`: the organization's daily email limit. It resets at midnight UTC.
+ * - `plan`: the organization's monthly email sending cap for the billing period: the plan's monthly email limit, or one we have set for the organization. It can be higher than the plan's included volume.
+ * - `custom_limit`: a limit we have set for the organization. These limits currently report as `plan` or `daily_limit`. This value is declared in advance so reporting them as `custom_limit` will not be a breaking change.
+ * - `overage_off`: email overage is turned off, so sending stops at the included volume.
+ * - `overage_ceiling`: email overage is billed up to a configured multiple of the included volume, and the organization reached it.
+ * - `overdue_payment`: an overdue payment pauses email overage, so sending stops at the included volume.
+ * - `unfunded`: the balance cannot pay for email beyond the included volume.
+ *
+ */
+export type EmailBroadcastFundingHoldLimitKey =
+  | "daily_limit"
+  | "plan"
+  | "custom_limit"
+  | "overage_off"
+  | "overage_ceiling"
+  | "overdue_payment"
+  | "unfunded";
+
+/**
+ * The sending limit that stopped the broadcast the last time we checked. Sent to callers who can read the organization's billing; for others it is absent even while a limit applies.
+ */
+export type EmailBroadcastFundingHoldLimit = {
+  key: EmailBroadcastFundingHoldLimitKey;
+  /**
+   * How many emails the limit allows. Absent for `overdue_payment` and `unfunded`, which are not a number you can raise.
+   */
+  value?: number;
+  /**
+   * When the limit resets. Absent when it does not reset, such as for `overdue_payment`, `unfunded` or a limit of zero.
+   */
+  resets_at?: string;
+};
+
+/**
+ * What can raise the limit that stopped the broadcast.
+ *
+ * - `upgrade_plan`: switch to the plan in `plan_id`, which has a higher limit.
+ * - `enable_overage`: turn email overage on, so sending can continue past the included volume.
+ * - `pay_invoice`: pay the overdue invoice.
+ * - `add_funds`: add funds to the balance.
+ * - `wait_for_reset`: no published plan raises the limit. It resets at `resets_at`.
+ * - `contact_sales`: no published plan raises the limit. Contact Bird to raise it.
+ *
+ */
+export type EmailBroadcastFundingHoldResolutionAction =
+  | "upgrade_plan"
+  | "enable_overage"
+  | "pay_invoice"
+  | "add_funds"
+  | "wait_for_reset"
+  | "contact_sales";
+
+/**
+ * A suggestion for raising the limit in `limit`, based on your current plan and the published plans. It is advice: a limit we set for your organization, for example, stays after a plan change. Resuming the broadcast checks the limits: it sends what fits, or returns an error that names the limit. A later read can still show the previous suggestion, or none. Sent to callers who can read the organization's billing.
+ *
+ */
+export type EmailBroadcastFundingHoldResolution = {
+  action: EmailBroadcastFundingHoldResolutionAction;
+  /**
+   * The plan to switch to. Present only for `upgrade_plan`.
+   */
+  readonly plan_id?: ProductId;
+  /**
+   * When the limit resets. Present only for `wait_for_reset`.
+   */
+  resets_at?: string;
+};
+
+/**
  * Why sending stopped for funds or a sending limit, and what happens next. Present only while `status` is `waiting_for_funds` or `paused`.
  *
  * For a funds hold, add funds during the wait to let sending continue automatically. After the broadcast pauses, check the balance and add funds if it is still short, then resume it explicitly. For `send_limit_reached`, adding funds does not help: sending continues when the limit allows more email, and after a pause you resume it once it does. Resume is refused while the next batch still cannot be paid for or would go over a sending limit. A failed broadcast cannot resume.
@@ -5196,6 +5267,18 @@ export type EmailBroadcastFundingHold = {
    * When the broadcast paused. Present only while `status` is `paused`.
    */
   paused_at?: string;
+  /**
+   * When a paused broadcast stops for good if it is not resumed. It then fails with `pause_expired` and its remaining recipients are not sent. Each pause gets its own 35 days. Present only while `status` is `paused`, once the pause's expiry is set; servers start setting it in a later release, and a pause without it does not expire.
+   */
+  expires_at?: string;
+  /**
+   * The sending limit that stopped the broadcast the last time we checked. Present for callers who can read the organization's billing, once a check has recorded a limit for this stop; when it is absent, a limit can still apply. Servers start recording it in a later release.
+   */
+  limit?: EmailBroadcastFundingHoldLimit;
+  /**
+   * A suggestion for raising `limit`. Resuming the broadcast is what checks the limits. Present only with `limit`, and omitted when we cannot work one out.
+   */
+  resolution?: EmailBroadcastFundingHoldResolution;
 };
 
 /**
@@ -5434,6 +5517,7 @@ export type EmailBroadcast = {
    * - `quota_exceeded`: The send would have gone past your organization's daily or monthly email allowance, whichever runs out first. This can happen when the broadcast is being prepared, or partway through sending if the remaining recipients no longer fit. `failure_detail` gives you the count and the limit.
    * - `internal_error`: Something went wrong on our side. Open a support ticket if it keeps happening.
    * - `workspace_suspended`: The workspace is suspended, so the broadcast stopped sending. Recipients not yet sent to are not sent to, even after reactivation. Contact Bird support to reactivate the workspace.
+   * - `pause_expired`: The broadcast stayed paused for 35 days and was not resumed. Recipients not yet sent to were not sent to.
    *
    */
   readonly failure_reason?:
@@ -5444,6 +5528,7 @@ export type EmailBroadcast = {
     | "quota_exceeded"
     | "internal_error"
     | "workspace_suspended"
+    | "pause_expired"
     | null;
   /**
    * A sentence explaining the failure in more detail than `failure_reason` does, and `null` when the broadcast has not failed. Show it to the person using your app. Do not write code that reads it, because the wording can change. Branch on `failure_reason` instead.
@@ -8550,6 +8635,20 @@ export type ComplianceDataType =
   | "country"
   | "document";
 
+/**
+ * When to offer one accepted value, by the answer to another requirement on the same form.
+ */
+export type ComplianceRequirementFieldOptionCondition = {
+  /**
+   * The `key` of the requirement whose answer decides.
+   */
+  field: string;
+  /**
+   * The answers to that requirement this value is offered for.
+   */
+  values: Array<string>;
+};
+
 export type ComplianceRequirementFieldOption = {
   /**
    * What to send.
@@ -8559,6 +8658,11 @@ export type ComplianceRequirementFieldOption = {
    * What to show.
    */
   label: string;
+  /**
+   * Offer this value only when the requirement named in `field` is answered with one of `values`, and offer it while that requirement has no answer yet. A new submission that pairs the value with another answer is refused with a validation error. An update to a submission you already filed is not refused for the pairing; read the submission's status for what happens next. Absent when the value does not depend on another answer. Set today on the options of `business_registration_type` on a form that verifies a business and takes one registration type and one `business_registration_country`, by the country answered there.
+   *
+   */
+  readonly offered_when?: ComplianceRequirementFieldOptionCondition;
 };
 
 /**
@@ -30904,13 +31008,18 @@ export type VoiceTrunkGateway = {
    */
   priority: number;
   /**
-   * How the calling number is spelled to this gateway, as a template whose
-   * `{number}` stands for the number without its leading `+`. It is stated
-   * in the `P-Asserted-Identity` header of the delivered call.
+   * The format of the calling number sent to this gateway. On an ordinary
+   * call, the result is the user part of `From`. A withheld caller has an
+   * anonymous `From`. Use `{number}` for the digits without the leading
+   * `+`, or omit the placeholder for a fixed value.
+   * The default is E.164 (`+{number}`).
    *
-   * A gateway that has not asked for anything else reports `+{number}`,
-   * which is E.164. A format with no `{number}` states that same identity on
-   * every call, whoever called.
+   * With the upcoming inbound routing update, Bird sends the selected identity
+   * header (P-Asserted-Identity by default) when the value matches the
+   * carrier-delivered caller, including its configured number format, or is an
+   * E.164 number the workspace may present. Otherwise Bird omits the header.
+   * If your PBX screens callers, verify that it accepts an ordinary call
+   * with the identity header absent before switching traffic.
    *
    */
   origination_format: string;
@@ -30951,18 +31060,21 @@ export type VoiceTrunkGatewayCreate = {
    */
   priority: number;
   /**
-   * How this gateway wants the calling number spelled. Write a template whose
-   * `{number}` stands for the number without its leading `+`; the result is
-   * stated in the `P-Asserted-Identity` header of the delivered call.
+   * The format of the calling number sent to this gateway. On an ordinary
+   * call, the result is the user part of `From`. A withheld caller has an
+   * anonymous `From`. Use `{number}` for the digits without the leading
+   * `+`, or omit the placeholder for a fixed value.
+   * Omit the field for E.164 (`+{number}`).
+   * A format can contain digits, letters and
+   * the characters `-_.!~*'()&=+$,;?/%#`. Use `{number}` at most once.
+   * Other placeholders are rejected.
    *
-   * Omit it for E.164, which is `+{number}`. The template may add digits,
-   * letters and the characters `-_.!~*'()&=+$,;?/%#` around `{number}`, which
-   * may appear at most once, and anything else in braces is rejected so a
-   * misspelled placeholder cannot reach a call.
-   *
-   * A format with no `{number}` at all states the same identity on every call,
-   * which is what a peer that only accepts one authorized number wants. The
-   * call then carries nothing about who really called.
+   * With the upcoming inbound routing update, Bird sends the selected identity
+   * header (P-Asserted-Identity by default) when the value matches the
+   * carrier-delivered caller, including its configured number format, or is an
+   * E.164 number the workspace may present. Otherwise Bird omits the header.
+   * If your PBX screens callers, verify that it accepts an ordinary call
+   * with the identity header absent before switching traffic.
    *
    */
   origination_format?: string;
@@ -30998,18 +31110,21 @@ export type VoiceTrunkGatewayUpdate = {
    */
   priority?: number;
   /**
-   * How this gateway wants the calling number spelled, as a template whose
-   * `{number}` stands for the number without its leading `+`. The result is
-   * stated in the `P-Asserted-Identity` header of the delivered call.
+   * The format of the calling number sent to this gateway. On an ordinary
+   * call, the result is the user part of `From`. A withheld caller has an
+   * anonymous `From`. Use `{number}` for the digits without the leading
+   * `+`, or omit the placeholder for a fixed value.
+   * Send an empty string to restore E.164 (`+{number}`).
+   * A format can contain digits, letters and
+   * the characters `-_.!~*'()&=+$,;?/%#`. Use `{number}` at most once.
+   * Other placeholders are rejected.
    *
-   * Send an empty string to go back to E.164, which is `+{number}`. The template
-   * may add digits, letters and the characters `-_.!~*'()&=+$,;?/%#` around
-   * `{number}`, which may appear at most once, and anything else in braces is
-   * rejected so a misspelled placeholder cannot reach a call.
-   *
-   * A format with no `{number}` at all states the same identity on every call,
-   * which is what a peer that only accepts one authorized number wants. The
-   * call then carries nothing about who really called.
+   * With the upcoming inbound routing update, Bird sends the selected identity
+   * header (P-Asserted-Identity by default) when the value matches the
+   * carrier-delivered caller, including its configured number format, or is an
+   * E.164 number the workspace may present. Otherwise Bird omits the header.
+   * If your PBX screens callers, verify that it accepts an ordinary call
+   * with the identity header absent before switching traffic.
    *
    */
   origination_format?: string;
@@ -34874,6 +34989,33 @@ export type EmailBroadcastTemplateWritable = {
 };
 
 /**
+ * The sending limit that stopped the broadcast the last time we checked. Sent to callers who can read the organization's billing; for others it is absent even while a limit applies.
+ */
+export type EmailBroadcastFundingHoldLimitWritable = {
+  key: EmailBroadcastFundingHoldLimitKey;
+  /**
+   * How many emails the limit allows. Absent for `overdue_payment` and `unfunded`, which are not a number you can raise.
+   */
+  value?: number;
+  /**
+   * When the limit resets. Absent when it does not reset, such as for `overdue_payment`, `unfunded` or a limit of zero.
+   */
+  resets_at?: string;
+};
+
+/**
+ * A suggestion for raising the limit in `limit`, based on your current plan and the published plans. It is advice: a limit we set for your organization, for example, stays after a plan change. Resuming the broadcast checks the limits: it sends what fits, or returns an error that names the limit. A later read can still show the previous suggestion, or none. Sent to callers who can read the organization's billing.
+ *
+ */
+export type EmailBroadcastFundingHoldResolutionWritable = {
+  action: EmailBroadcastFundingHoldResolutionAction;
+  /**
+   * When the limit resets. Present only for `wait_for_reset`.
+   */
+  resets_at?: string;
+};
+
+/**
  * Why sending stopped for funds or a sending limit, and what happens next. Present only while `status` is `waiting_for_funds` or `paused`.
  *
  * For a funds hold, add funds during the wait to let sending continue automatically. After the broadcast pauses, check the balance and add funds if it is still short, then resume it explicitly. For `send_limit_reached`, adding funds does not help: sending continues when the limit allows more email, and after a pause you resume it once it does. Resume is refused while the next batch still cannot be paid for or would go over a sending limit. A failed broadcast cannot resume.
@@ -34891,6 +35033,18 @@ export type EmailBroadcastFundingHoldWritable = {
    * When the broadcast paused. Present only while `status` is `paused`.
    */
   paused_at?: string;
+  /**
+   * When a paused broadcast stops for good if it is not resumed. It then fails with `pause_expired` and its remaining recipients are not sent. Each pause gets its own 35 days. Present only while `status` is `paused`, once the pause's expiry is set; servers start setting it in a later release, and a pause without it does not expire.
+   */
+  expires_at?: string;
+  /**
+   * The sending limit that stopped the broadcast the last time we checked. Present for callers who can read the organization's billing, once a check has recorded a limit for this stop; when it is absent, a limit can still apply. Servers start recording it in a later release.
+   */
+  limit?: EmailBroadcastFundingHoldLimitWritable;
+  /**
+   * A suggestion for raising `limit`. Resuming the broadcast is what checks the limits. Present only with `limit`, and omitted when we cannot work one out.
+   */
+  resolution?: EmailBroadcastFundingHoldResolutionWritable;
 };
 
 export type EmailBroadcastWritable = {
@@ -35380,6 +35534,17 @@ export type SmsKeywordRuleListWritable = {
    *
    */
   data: Array<SmsKeywordRuleWritable>;
+};
+
+export type ComplianceRequirementFieldOptionWritable = {
+  /**
+   * What to send.
+   */
+  value: string;
+  /**
+   * What to show.
+   */
+  label: string;
 };
 
 export type ComplianceRequirementFieldWritable = {
@@ -40553,13 +40718,18 @@ export type VoiceTrunkGatewayWritable = {
    */
   priority: number;
   /**
-   * How the calling number is spelled to this gateway, as a template whose
-   * `{number}` stands for the number without its leading `+`. It is stated
-   * in the `P-Asserted-Identity` header of the delivered call.
+   * The format of the calling number sent to this gateway. On an ordinary
+   * call, the result is the user part of `From`. A withheld caller has an
+   * anonymous `From`. Use `{number}` for the digits without the leading
+   * `+`, or omit the placeholder for a fixed value.
+   * The default is E.164 (`+{number}`).
    *
-   * A gateway that has not asked for anything else reports `+{number}`,
-   * which is E.164. A format with no `{number}` states that same identity on
-   * every call, whoever called.
+   * With the upcoming inbound routing update, Bird sends the selected identity
+   * header (P-Asserted-Identity by default) when the value matches the
+   * carrier-delivered caller, including its configured number format, or is an
+   * E.164 number the workspace may present. Otherwise Bird omits the header.
+   * If your PBX screens callers, verify that it accepts an ordinary call
+   * with the identity header absent before switching traffic.
    *
    */
   origination_format: string;
