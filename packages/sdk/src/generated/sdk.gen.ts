@@ -4041,10 +4041,14 @@ export const listSmsMessages = <ThrowOnError extends boolean = false>(
 /**
  * Create an SMS message
  *
- * Sends one SMS or MMS to one recipient. Direct sends require `text` or
- * `media_urls`, plus `category` and `from`. A nonempty `subject` or `media_urls`
- * selects MMS, which requires a recipient with calling code `+1` and an
- * MMS-capable number held by the workspace. A subject alone is invalid.
+ * Sends one SMS or MMS to one recipient. Supply direct content (`text` or
+ * `media_urls`), a stored `template`, or an 8-bit `binary` payload (`udh` and
+ * `data`, requiring explicit `category: transactional` on the request, one
+ * segment). Text and MMS sends require `category` and `from` unless a messaging
+ * profile supplies them; `binary` requires explicit `category: transactional` in
+ * the request itself and accepts a profile-supplied `from`. A nonempty `subject`
+ * or `media_urls` selects MMS, which requires a recipient with calling code `+1`
+ * and an MMS-capable number held by the workspace. A subject alone is invalid.
  * Stored templates remain text-only: they supply the category; workspace
  * templates require `from`, while built-in templates select their sender.
  * For up to 100 messages, use [Send a batch](/docs/api/reference/create-sms-message-batch).
@@ -7179,9 +7183,10 @@ export const listWhatsAppMessageEvents = <ThrowOnError extends boolean = false>(
  * Get a WhatsApp message's media
  *
  * Redirects to a short-lived URL for the media on a received WhatsApp message,
- * or on one from the WhatsApp Business app on a number shared with it: sent
+ * on one from the WhatsApp Business app on a number shared with it: sent
  * from the app (`origin: business_app_echo`) or imported from its chat
- * history (`origin: history_sync`). That media is stored because WhatsApp's own
+ * history (`origin: history_sync`), or on a message Bird sent from a stored
+ * file. Received media is stored because WhatsApp's own
  * URL is not fetchable without our credentials; this endpoint is what the `url` on the message's
  * `image`, `video`, `audio`, `sticker` or `document` points at. The bytes
  * live in object storage and are served straight from there, so they never
@@ -7196,10 +7201,12 @@ export const listWhatsAppMessageEvents = <ThrowOnError extends boolean = false>(
  * none.
  *
  * Media is kept for 30 days after the message is received, the same as the
- * message itself, so once both expire this operation returns `404`. A `410`
+ * message itself, so once both expire this operation returns `404`. A file
+ * Bird sent is kept for 30 days after it was stored, which can end before
+ * the message that sent it expires. A `410`
  * means the stored file is gone while the message is still readable: the
  * message still lists the media's `mime_type` and `caption`, but the bytes
- * cannot be served. Other outbound messages have no media to serve.
+ * cannot be served. Messages sent by `url` have no media to serve.
  *
  */
 export const getWhatsAppMessageMedia = <ThrowOnError extends boolean = false>(

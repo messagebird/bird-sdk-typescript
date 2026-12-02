@@ -323,6 +323,7 @@ export const ComplianceProgram = {
   ShortCode: "short_code",
   ShortCodeFteu: "short_code_fteu",
   TollFree: "toll_free",
+  Uifn: "uifn",
 } as const;
 
 /** A known ComplianceProgram value. */
@@ -942,6 +943,7 @@ export const NumberType = {
   ShortCode: "short_code",
   ShortCodeFteu: "short_code_fteu",
   TollFree: "toll_free",
+  Uifn: "uifn",
 } as const;
 
 /** A known NumberType value. */

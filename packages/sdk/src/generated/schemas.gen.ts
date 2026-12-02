@@ -5276,7 +5276,7 @@ export const WhatsAppErrorCodeSchema = {
     "workspace_suspended",
   ],
   description:
-    "Standardized failure reason:\n\n- `insufficient_balance`: The workspace wallet could not fund the send.\n- `price_not_found`: No price was configured for the destination and template.\n- `internal_error`: An unexpected service failure occurred.\n- `undeliverable`: The recipient could not be reached.\n- `service_window_expired`: The 24-hour service window closed; send a template.\n- `rate_limited`: The send was throttled.\n- `recipient_suppressed`: The recipient is on the workspace suppression list.\n- `media_rejected`: WhatsApp could not fetch the media URL, or refused the file it found there; `description` carries its reason.\n- `workspace_suspended`: The workspace is suspended, so Bird stopped this message and will not send it after reactivation. In rare cases an earlier attempt that Bird could not confirm may still have been delivered. A message refused after it was charged keeps its charge. Contact Bird support to reactivate the workspace.\n\nThis is an open enum. Accept unrecognized values.\n",
+    "Standardized failure reason:\n\n- `insufficient_balance`: The workspace wallet could not fund the send.\n- `price_not_found`: No price was configured for the destination and template.\n- `internal_error`: An unexpected service failure occurred.\n- `undeliverable`: The recipient could not be reached.\n- `service_window_expired`: The 24-hour service window closed; send a template.\n- `rate_limited`: The send was throttled.\n- `recipient_suppressed`: The recipient is on the workspace suppression list.\n- `media_rejected`: WhatsApp could not fetch the media URL, or refused the file it found there or the stored file Bird handed it; a stored file that expired or was removed before the message was sent is reported here too, and in rare cases an earlier attempt that Bird could not confirm may still have been delivered. `description` carries the reason.\n- `workspace_suspended`: The workspace is suspended, so Bird stopped this message and will not send it after reactivation. In rare cases an earlier attempt that Bird could not confirm may still have been delivered. A message refused after it was charged keeps its charge. Contact Bird support to reactivate the workspace.\n\nThis is an open enum. Accept unrecognized values.\n",
 } as const;
 
 export const WhatsAppErrorCodeStatsPointSchema = {
@@ -12508,7 +12508,7 @@ export const SMSInReplyToMessageSchema = {
   additionalProperties: false,
   readOnly: true,
   description:
-    "The outbound message a received message was paired with. Bird pairs a reply with the last message the messaging profile sent this subscriber from the receiving number, within the profile's outbound-matching window. The pairing is inferred from timing; the subscriber does not report which message they answered.\n",
+    "The outbound message a received message was paired with. Bird pairs a reply with the latest recorded outbound message sent to this subscriber with `messaging_profile_id` naming the reply's attributed profile and from the receiving number, within the matching window captured at acceptance and counted from `sent_at`. The pairing is inferred from timing; the subscriber does not report which message they answered.\n",
   required: ["id"],
   properties: {
     id: {
@@ -12829,7 +12829,7 @@ export const SMSMessageSchema = {
         },
       ],
       description:
-        "On a received message, the outbound message it was paired with through its messaging profile's outbound matching. Absent on outbound messages and on received messages that were not paired.\n",
+        "On a received message, the latest eligible outbound message it was paired with through the reply's messaging profile's outbound matching (off by default). Eligible when the reply is attributed to a profile with `inbound.outbound_matching.enabled` set to `true` (a reply whose opening word matches another profile's `inbound.keyword` routes to that other profile ahead of the receiving number's binding), the outbound message was sent with `messaging_profile_id` naming that same profile from one of its reply numbers while matching was already on, the send was already recorded when the reply was processed, and the reply arrives within the matching window captured at acceptance and counted from `sent_at`. Absent on outbound messages and on unpaired received messages.\n",
     },
     subject: {
       type: "string",
@@ -13143,7 +13143,7 @@ export const SMSMessageSendRequestSchema = {
         },
       ],
       description:
-        "Send an 8-bit binary payload instead of `text` or `template`. Requires `category` `transactional` and refuses `options.smart_encoding`. It is sent and charged as one segment.\n",
+        "Send an 8-bit binary payload instead of `text` or `template`. Requires explicit `category` `transactional` on the request (does not inherit a messaging profile's default category), ignores a profile's `smart_encoding`, and refuses `options.smart_encoding: true` (`false` or omitted is accepted). Sent and charged as one segment (`encoding: BINARY`, with `characters` counting decoded octets including `udh`).\n",
     },
     category: {
       allOf: [
@@ -13219,7 +13219,7 @@ export const SMSMessageSendRequestSchema = {
     messaging_profile_id: {
       type: "string",
       description:
-        "The messaging profile that supplies this message's sender and defaults. Without `from`, Bird sends from the profile's sender for the destination country, or its default sender. An omitted `category` on a free-text send, `smart_encoding`, `cost_center`, `validity_period`, `options.callback_url` and `options.ignore_suppression` take the profile's settings, and values set on the message take precedence. A built-in template sends from Bird's system sender and ignores the profile's senders. A profile that does not exist in this workspace returns `422` `SMSMessagingProfileNotFound`, and a `from` bound to a different profile returns `422` `SMSMessagingProfileSenderBound`.",
+        "The messaging profile that supplies this message's sender and defaults. Without `from`, Bird sends from the profile's sender for the destination country, or its default sender. An omitted `category` on a free-text send, `smart_encoding`, `cost_center`, `validity_period`, `options.callback_url` and `options.ignore_suppression` take the profile's settings, and values set on the message take precedence. Passing `messaging_profile_id` is also required for reply matching (`in_reply_to_message`): when the profile has `inbound.outbound_matching.enabled` set to `true` at acceptance and the message goes out from one of the profile's reply numbers, replies attributed to this profile within the window captured at acceptance can pair with this send unless a later recorded send supersedes it. An otherwise accepted send from that same number without `messaging_profile_id` is not recorded for pairing and cannot itself be matched (a reply can still match an earlier recorded send within its window); API keys limited to specific profiles require `messaging_profile_id` and return `403` `SMSMessagingProfileRequired` without it. A built-in template sends from Bird's system sender and ignores the profile's senders. A profile that does not exist in this workspace returns `422` `SMSMessagingProfileNotFound`, and a `from` bound to a different profile returns `422` `SMSMessagingProfileSenderBound`.",
     },
     scheduled_at: {
       type: "string",
@@ -14920,11 +14920,12 @@ export const SMSMessagingProfileOutboundMatchingSchema = {
   additionalProperties: false,
   required: ["enabled", "time_window"],
   description:
-    "Settings for pairing each reply with the message it answers, reported as the reply's `in_reply_to_message`. Bird pairs only messages sent from one of this profile's reply numbers while matching is on. Turning it off stops pairing, and turning it back on resumes it for messages still inside their window.\n",
+    "Settings for pairing each reply with the latest recorded outbound message it answers, reported as the reply's `in_reply_to_message`. A send is recorded for pairing when it names this profile in `messaging_profile_id`, uses one of this profile's reply numbers, and is accepted while matching is on (off by default, with no backfill). An otherwise accepted send from a reply number without `messaging_profile_id` is not recorded and cannot itself be matched (a reply can still match an earlier recorded send within its window; API keys limited to specific profiles return `403` without a profile ID). Each send captures the matching window duration at acceptance and counts it from `sent_at`, so later edits to `time_window` affect subsequent sends. Turning matching off stops pairing, and turning it back on resumes it for recorded messages still inside their captured window.\n",
   properties: {
     enabled: {
       type: "boolean",
-      description: "Whether replies are paired with the messages they answer.",
+      description:
+        "Whether replies are paired with the messages they answer. Defaults to `false` on a new profile.",
       example: false,
     },
     time_window: {
@@ -15137,7 +15138,7 @@ export const SMSMessagingProfileOutboundMatchingInputSchema = {
   type: "object",
   additionalProperties: false,
   description:
-    "Settings for pairing each reply with the message it answers, reported as the reply's `in_reply_to_message`. Bird pairs only messages sent from one of this profile's reply numbers while matching is on. Turning it off stops pairing, and turning it back on resumes it for messages still inside their window.\n",
+    "Settings for pairing each reply with the latest recorded outbound message it answers, reported as the reply's `in_reply_to_message`. A send is recorded for pairing when it names this profile in `messaging_profile_id`, uses one of this profile's reply numbers, and is accepted while matching is on (off by default, with no backfill). An otherwise accepted send from a reply number without `messaging_profile_id` is not recorded and cannot itself be matched (a reply can still match an earlier recorded send within its window; API keys limited to specific profiles return `403` without a profile ID). Each send captures the matching window duration at acceptance and counts it from `sent_at`, so later edits to `time_window` affect subsequent sends. Turning matching off stops pairing, and turning it back on resumes it for recorded messages still inside their captured window.\n",
   properties: {
     enabled: {
       type: "boolean",
@@ -17033,10 +17034,11 @@ export const ComplianceProgramSchema = {
     "short_code",
     "short_code_fteu",
     "toll_free",
+    "uifn",
     "business",
   ],
   description:
-    "The registration program a country runs. Available programs depend on the registered resource. An SMS sender registers under an authority regime (`alpha` or `numeric`). A phone number proves ownership under its number type (`mobile`, `local`, `national`, `short_code`, `short_code_fteu`, or `toll_free`), matching the values of `NumberType`. An identity registers your business itself under `business`, internationally: its coordinate's country is always `ZZ`. A value is therefore only meaningful alongside the subject it describes. More are added as coverage grows, so treat this as an open set rather than a fixed list.\n",
+    "The registration program a country runs. Available programs depend on the registered resource. An SMS sender registers under an authority regime (`alpha` or `numeric`). A phone number proves ownership under its number type (`mobile`, `local`, `national`, `short_code`, `short_code_fteu`, `toll_free`, or `uifn`), matching the values of `NumberType`. A `uifn` number belongs to no country, so its coordinate's country is always `XX`. An identity registers your business itself under `business`, internationally: its coordinate's country is always `ZZ`. A value is therefore only meaningful alongside the subject it describes. More are added as coverage grows, so treat this as an open set rather than a fixed list.\n",
 } as const;
 
 export const ComplianceSubmissionIDSchema = {
@@ -20517,20 +20519,20 @@ export const WhatsAppMediaSchema = {
         },
       ],
       description:
-        "ID of the stored file, to pass as `media_id` when fetching it. Absent on a message sent through Bird, whose file we never stored.\n",
+        "ID of the stored file, to pass as `media_id` when fetching it. Present when Bird holds the file: on a received message, and on one Bird sent from a file stored with it. Absent on a message sent by `url`, whose file we never stored.\n",
     },
     url: {
       type: "string",
       format: "uri",
       description:
-        "Where to fetch the media. On an inbound message, or one from the WhatsApp Business app, this is a Bird URL you fetch with your API key. The file expires with the message, 30 days after it arrives, and the link returns `404` from then on. If the file is gone while the message is still readable, the link returns `410`. On a message sent through Bird it is the URL the sender supplied, whose availability is the sender's to guarantee.\n",
+        "Where to fetch the media. On an inbound message, or one from the WhatsApp Business app, this is a Bird URL you fetch with your API key. The file expires with the message, 30 days after it arrives, and the link returns `404` from then on. If the file is gone while the message is still readable, the link returns `410`. On a message Bird sent from a stored file it is the same Bird URL; that file expires 30 days after it was stored, which can be before the message does, and the link returns `410` from then on. On a message sent by `url` it is the URL the sender supplied, whose availability is the sender's to guarantee.\n",
       example:
         "https://platform.bird.com/v1/whatsapp/messages/wam_01kya19eknftrs2s6p82asmvnh/media/waf_01kyb2m4xq7whs0d8n3prv6tez",
     },
     mime_type: {
       type: "string",
       description:
-        "Media type WhatsApp reported for the file, for example `image/jpeg`. Absent on messages sent through Bird.\n",
+        "Media type WhatsApp reported for the file, for example `image/jpeg`, or the stored type of a file Bird sent. Absent on messages sent by `url`.\n",
       example: "image/jpeg",
     },
   },
@@ -21892,7 +21894,6 @@ export const WhatsAppTextSendSchema = {
 export const WhatsAppImageSendSchema = {
   type: "object",
   additionalProperties: false,
-  required: ["url"],
   description:
     "A free-form image to send, with an optional caption. Deliverable only inside an open 24-hour customer service window; outside one, send a template instead.\n",
   properties: {
@@ -21915,12 +21916,12 @@ export const WhatsAppImageSendSchema = {
     url: "https://cdn.example.com/receipts/a1b2c3.png",
     caption: "Your receipt for order A1B2C3",
   },
+  required: ["url"],
 } as const;
 
 export const WhatsAppVideoSendSchema = {
   type: "object",
   additionalProperties: false,
-  required: ["url"],
   description:
     "A free-form video to send, with an optional caption. Deliverable only inside an open 24-hour customer service window; outside one, send a template instead.\n",
   properties: {
@@ -21943,12 +21944,12 @@ export const WhatsAppVideoSendSchema = {
     url: "https://cdn.example.com/unboxing.mp4",
     caption: "How to set it up",
   },
+  required: ["url"],
 } as const;
 
 export const WhatsAppAudioSendSchema = {
   type: "object",
   additionalProperties: false,
-  required: ["url"],
   description:
     "Free-form audio to send, either as a voice note or as a basic audio file. Deliverable only inside an open 24-hour customer service window; outside one, send a template instead.\n",
   properties: {
@@ -21971,12 +21972,12 @@ export const WhatsAppAudioSendSchema = {
     url: "https://cdn.example.com/voice/9f2e4a.ogg",
     voice: true,
   },
+  required: ["url"],
 } as const;
 
 export const WhatsAppStickerSendSchema = {
   type: "object",
   additionalProperties: false,
-  required: ["url"],
   description:
     "A free-form sticker to send. Deliverable only inside an open 24-hour customer service window; outside one, send a template instead.\n",
   properties: {
@@ -21992,12 +21993,12 @@ export const WhatsAppStickerSendSchema = {
   example: {
     url: "https://cdn.example.com/stickers/thumbs-up.webp",
   },
+  required: ["url"],
 } as const;
 
 export const WhatsAppDocumentSendSchema = {
   type: "object",
   additionalProperties: false,
-  required: ["url"],
   description:
     "A free-form document to send, with an optional caption and filename. Deliverable only inside an open 24-hour customer service window; outside one, send a template instead.\n",
   properties: {
@@ -22028,6 +22029,7 @@ export const WhatsAppDocumentSendSchema = {
     caption: "Your invoice for order A1B2C3",
     filename: "invoice-a1b2c3.pdf",
   },
+  required: ["url"],
 } as const;
 
 export const WhatsAppInteractiveTypeWriteSchema = {
@@ -51371,7 +51373,7 @@ export const EventSMSReceivedDataSchema = {
             },
           ],
           description:
-            "The outbound message this one was paired with through its messaging profile's outbound matching. Absent when it was not paired.\n",
+            "The latest eligible outbound message this reply was paired with through the reply's messaging profile's outbound matching (off by default). Eligible when the reply is attributed to a profile with `inbound.outbound_matching.enabled` set to `true` (a reply whose opening word matches another profile's `inbound.keyword` routes to that other profile ahead of the receiving number's binding), the outbound message was sent with `messaging_profile_id` naming that same profile from one of its reply numbers while matching was already on, the send was already recorded when the reply was processed, and the reply arrives within the matching window captured at acceptance and counted from `sent_at`. Absent when the message was not paired.\n",
         },
         subject: {
           type: "string",
@@ -54694,9 +54696,10 @@ export const NumberTypeSchema = {
     "short_code",
     "short_code_fteu",
     "toll_free",
+    "uifn",
   ],
   description:
-    "Physical type of a phone number. New number types may be added over time, so treat unrecognized values as supported types rather than errors.",
+    "Physical type of a phone number. A `uifn` is a universal international freephone number (+800): it belongs to no country, so its `country_code` is `XX`, and it receives voice calls only. New number types may be added over time, so treat unrecognized values as supported types rather than errors.",
 } as const;
 
 export const NumberCapabilitySchema = {
@@ -54903,6 +54906,8 @@ export const NumberSchema = {
           $ref: "#/components/schemas/CountryCode",
         },
       ],
+      description:
+        "Country the number belongs to, as an ISO 3166-1 alpha-2 code. A `uifn` number belongs to no country and carries `XX`.",
     },
     number_type: {
       allOf: [
@@ -54910,7 +54915,8 @@ export const NumberSchema = {
           $ref: "#/components/schemas/NumberType",
         },
       ],
-      description: "Physical type of this phone number.",
+      description:
+        "Physical type of this phone number. A `uifn` number receives voice calls only.",
     },
     capabilities: {
       type: "array",
@@ -64110,7 +64116,7 @@ export const SMSInReplyToMessageWritableSchema = {
   additionalProperties: false,
   readOnly: true,
   description:
-    "The outbound message a received message was paired with. Bird pairs a reply with the last message the messaging profile sent this subscriber from the receiving number, within the profile's outbound-matching window. The pairing is inferred from timing; the subscriber does not report which message they answered.\n",
+    "The outbound message a received message was paired with. Bird pairs a reply with the latest recorded outbound message sent to this subscriber with `messaging_profile_id` naming the reply's attributed profile and from the receiving number, within the matching window captured at acceptance and counted from `sent_at`. The pairing is inferred from timing; the subscriber does not report which message they answered.\n",
   required: ["id"],
   properties: {
     id: {
@@ -65191,14 +65197,14 @@ export const WhatsAppMediaWritableSchema = {
       type: "string",
       format: "uri",
       description:
-        "Where to fetch the media. On an inbound message, or one from the WhatsApp Business app, this is a Bird URL you fetch with your API key. The file expires with the message, 30 days after it arrives, and the link returns `404` from then on. If the file is gone while the message is still readable, the link returns `410`. On a message sent through Bird it is the URL the sender supplied, whose availability is the sender's to guarantee.\n",
+        "Where to fetch the media. On an inbound message, or one from the WhatsApp Business app, this is a Bird URL you fetch with your API key. The file expires with the message, 30 days after it arrives, and the link returns `404` from then on. If the file is gone while the message is still readable, the link returns `410`. On a message Bird sent from a stored file it is the same Bird URL; that file expires 30 days after it was stored, which can be before the message does, and the link returns `410` from then on. On a message sent by `url` it is the URL the sender supplied, whose availability is the sender's to guarantee.\n",
       example:
         "https://platform.bird.com/v1/whatsapp/messages/wam_01kya19eknftrs2s6p82asmvnh/media/waf_01kyb2m4xq7whs0d8n3prv6tez",
     },
     mime_type: {
       type: "string",
       description:
-        "Media type WhatsApp reported for the file, for example `image/jpeg`. Absent on messages sent through Bird.\n",
+        "Media type WhatsApp reported for the file, for example `image/jpeg`, or the stored type of a file Bird sent. Absent on messages sent by `url`.\n",
       example: "image/jpeg",
     },
   },
@@ -74133,6 +74139,8 @@ export const NumberWritableSchema = {
           $ref: "#/components/schemas/CountryCode",
         },
       ],
+      description:
+        "Country the number belongs to, as an ISO 3166-1 alpha-2 code. A `uifn` number belongs to no country and carries `XX`.",
     },
     number_type: {
       allOf: [
@@ -74140,7 +74148,8 @@ export const NumberWritableSchema = {
           $ref: "#/components/schemas/NumberType",
         },
       ],
-      description: "Physical type of this phone number.",
+      description:
+        "Physical type of this phone number. A `uifn` number receives voice calls only.",
     },
     capabilities: {
       type: "array",

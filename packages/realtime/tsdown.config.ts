@@ -1,13 +1,5 @@
-import { fileURLToPath } from "node:url";
-import { resolve } from "node:path";
 import { defineConfig } from "tsdown";
 import { readFileSync } from "node:fs";
-
-// TypeScript 7's tsc binary via pnpm's .bin symlink (same arrangement as the SDK).
-const tscPath = resolve(
-  fileURLToPath(new URL(".", import.meta.url)),
-  "node_modules/.bin/tsc",
-);
 
 // The published version, injected as the literal `__SDK_VERSION__` (see below).
 const { version } = JSON.parse(
@@ -21,12 +13,7 @@ export default defineConfig({
   // separate entry point keeps it out of the default bundle.
   entry: ["src/index.ts", "src/encrypted.ts"],
   format: ["esm"],
-  dts: {
-    // TS 7's tsc is the Go binary. Pointing tsgo here makes rolldown-plugin-dts
-    // use `tsc --declaration --emitDeclarationOnly --noCheck` instead of the JS
-    // programmatic API, which has no stable surface in TypeScript 7.
-    tsgo: { path: tscPath },
-  },
+  dts: true,
   sourcemap: true,
   clean: true,
   treeshake: true,
