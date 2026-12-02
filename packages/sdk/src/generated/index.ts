@@ -519,7 +519,6 @@ export type {
   AmbAuthenticationTemplate,
   AmbAuthenticationUpdatedEventType,
   AmbBusinessAccount,
-  AmbBusinessAccountAttachmentUpload,
   AmbBusinessAccountCreate,
   AmbBusinessAccountEvent,
   AmbBusinessAccountEventId,
