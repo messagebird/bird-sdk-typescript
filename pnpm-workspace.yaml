@@ -9,10 +9,6 @@
 packages:
   - "packages/*"
   - "packages/*/examples"
-# Mirrors the root override: tsdown@0.23.4 declares ^0.28.8, where 0.28.x crashes
-# on useCaseSensitiveFileNames.
-overrides:
-  rolldown-plugin-dts: 0.30.2
 # esbuild and sharp need their build scripts (native binary) for the release build.
 allowBuilds:
   esbuild: true

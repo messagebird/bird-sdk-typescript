@@ -2842,6 +2842,7 @@ export type WhatsAppStatsByCountryResponse = {
  * - `recipient_suppressed`: The recipient is on the workspace suppression list.
  * - `media_rejected`: WhatsApp could not fetch the media URL, or refused the file it found there or the stored file Bird handed it; a stored file that expired or was removed before the message was sent is reported here too, and in rare cases an earlier attempt that Bird could not confirm may still have been delivered. `description` carries the reason.
  * - `workspace_suspended`: The workspace is suspended, so Bird stopped this message and will not send it after reactivation. In rare cases an earlier attempt that Bird could not confirm may still have been delivered. A message refused after it was charged keeps its charge. Contact Bird support to reactivate the workspace.
+ * - `insufficient_quality_or_bid`: WhatsApp did not deliver this marketing message because of the template's quality or, for a template with a maximum price, its bid. Raising either can help later sends but does not guarantee delivery.
  *
  * This is an open enum. Accept unrecognized values.
  *
@@ -2856,6 +2857,7 @@ export type WhatsAppErrorCode =
   | "recipient_suppressed"
   | "media_rejected"
   | "workspace_suspended"
+  | "insufficient_quality_or_bid"
   | (string & {});
 
 /**
@@ -7148,7 +7150,7 @@ export type SmsMessage = {
    */
   from: string;
   /**
-   * The message body. Absent on media-only or subject-only MMS and on a binary message, which returns `binary` instead. For a template send, this is the rendered text after parameter substitution. System template messages preserve the surrounding text and mask sensitive codes with one asterisk per digit. Authentication messages without declared sensitive variables return `**REDACTED**`. The recipient receives the real code; message history retains only its masked representation.
+   * The message body. Absent on media-only or subject-only MMS, on an inbound message that carried no content, and on a binary message, which returns `binary` instead. For a template send, this is the rendered text after parameter substitution. System template messages preserve the surrounding text and mask sensitive codes with one asterisk per digit. Authentication messages without declared sensitive variables return `**REDACTED**`. The recipient receives the real code; message history retains only its masked representation.
    *
    */
   text?: string;
@@ -11287,6 +11289,8 @@ export type WhatsAppAddress = {
   display_name?: string;
 };
 
+export type WhatsAppFileId = string;
+
 /**
  * A free-form location to send: a point on the map the recipient can open in their maps app. Deliverable only inside an open 24-hour customer service window; outside one, send a template instead.
  *
@@ -11433,8 +11437,6 @@ export type WhatsAppText = {
    */
   body: string;
 };
-
-export type WhatsAppFileId = string;
 
 /**
  * Fields shared by every media content object on a WhatsApp message.
@@ -35365,7 +35367,7 @@ export type SmsMessageWritable = {
    */
   from: string;
   /**
-   * The message body. Absent on media-only or subject-only MMS and on a binary message, which returns `binary` instead. For a template send, this is the rendered text after parameter substitution. System template messages preserve the surrounding text and mask sensitive codes with one asterisk per digit. Authentication messages without declared sensitive variables return `**REDACTED**`. The recipient receives the real code; message history retains only its masked representation.
+   * The message body. Absent on media-only or subject-only MMS, on an inbound message that carried no content, and on a binary message, which returns `binary` instead. For a template send, this is the rendered text after parameter substitution. System template messages preserve the surrounding text and mask sensitive codes with one asterisk per digit. Authentication messages without declared sensitive variables return `**REDACTED**`. The recipient receives the real code; message history retains only its masked representation.
    *
    */
   text?: string;
@@ -54506,6 +54508,10 @@ export type ListWorkspaceSmsSendersData = {
      * Filter senders by source type: a dedicated number, shared shortcode, or alphanumeric sender string.
      */
     type?: SmsSenderSourceKind;
+    /**
+     * Matches part of the sender, ignoring case. Phone number matching also ignores formatting such as spaces, parentheses, and hyphens. Characters such as percent and underscore match literally.
+     */
+    q?: string;
     /**
      * Return the sender for one number you hold, using the ID from [List workspace numbers](/docs/api/reference/list-workspace-numbers). Exactly one sender exists per number, so this returns at most one result.
      */

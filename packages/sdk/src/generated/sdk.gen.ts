@@ -17036,11 +17036,10 @@ export const getVoiceNumber = <ThrowOnError extends boolean = false>(
  * [List ring groups](/docs/api/reference/list-voice-ring-groups), otherwise the
  * update returns 422.
  *
- * Sequence management remains in the dashboard. A `sequence` route needs
+ * Sequences are managed in the dashboard, the CLI and the MCP server; their
+ * endpoints are not available through the public API. A `sequence` route needs
  * `sequence_id` and `entry_node_id` from an existing active publication in your
- * workspace. Binding a sequence with recording commands or managed recording
- * transfers requires organization preview access. Sequence management endpoints
- * are not available through the public API; see the
+ * workspace. See the
  * [call sequences guide](https://bird.com/docs/guides/voice/call-sequences).
  *
  * Only a number whose calls arrive here can carry a route. A number from

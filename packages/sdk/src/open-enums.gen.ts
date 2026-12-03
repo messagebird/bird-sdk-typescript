@@ -1537,6 +1537,7 @@ export type WhatsAppDisplayNameStatusValue = (typeof WhatsAppDisplayNameStatus)[
  */
 export const WhatsAppErrorCode = {
   InsufficientBalance: "insufficient_balance",
+  InsufficientQualityOrBid: "insufficient_quality_or_bid",
   InternalError: "internal_error",
   MediaRejected: "media_rejected",
   PriceNotFound: "price_not_found",
