@@ -5,7 +5,8 @@
 import { getComplianceDocumentTemplate } from "../generated/sdk.gen.js";
 import type { APIPromise, RequestOptions } from "../core/result.js";
 import { Resource } from "./base.js";
-import { complianceFileOutcome, type ComplianceFile } from "./complianceFile.js";
+import type { ComplianceFile } from "./complianceFile.js";
+import { downloadedFileOutcome } from "./fileDownload.js";
 
 export class ComplianceDocumentTemplatesResource extends Resource {
   /**
@@ -20,7 +21,7 @@ export class ComplianceDocumentTemplatesResource extends Resource {
    */
   get(templateId: string, options?: RequestOptions): APIPromise<ComplianceFile> {
     return this.call<ComplianceFile>("GET", options, async ({ signal, headers }) =>
-      complianceFileOutcome(
+      downloadedFileOutcome(
         await getComplianceDocumentTemplate({
           client: this.client,
           path: { template_id: templateId },

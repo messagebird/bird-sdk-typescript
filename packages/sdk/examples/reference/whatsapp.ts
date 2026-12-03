@@ -206,6 +206,12 @@ export async function whatsappNumbersGet() {
   console.log(number.status, number.quality_rating, number.messaging_limit);
 }
 
+export async function whatsappFilesGet() {
+  const file = await bird.whatsapp.files.get("waf_01kyb2m4xq7whs0d8n3prv6tez");
+  // Send it from file.from before expires_at, as file_id on a media send.
+  console.log(file.name, file.mime_type, file.from, file.expires_at);
+}
+
 export async function whatsappNumbersProfileGet() {
   const profile = await bird.whatsapp.numbers.profile.get("wan_01krdgeqcxet5s7t44vh8rt9mg");
   console.log(profile.display_name, profile.description, profile.websites);

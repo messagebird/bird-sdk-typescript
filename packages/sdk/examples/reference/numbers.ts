@@ -83,3 +83,13 @@ export async function numbersUpdate() {
   });
   console.log(allocated.name, allocated.reference);
 }
+
+export async function numbersCancelBulk() {
+  const answer = await bird.numbers.cancelBulk({
+    number_ids: [
+      "nda_01krdgeqcxet5s7t44vh8rt9mg",
+      "nda_01krdgeqcxet5s7t44vh8rt9mh",
+    ],
+  });
+  for (const item of answer.data) console.log(item.number_id, item.outcome);
+}

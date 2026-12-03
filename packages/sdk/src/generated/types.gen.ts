@@ -427,6 +427,43 @@ export type ListEnvelopeWithTotal = ListEnvelope & {
   total?: number | null;
 };
 
+/**
+ * Machine-readable error category for coarse client branching, the closed vocabulary shared by the top-level error `type` and per-row bulk errors.
+ */
+export type ErrorType =
+  | "auth_error"
+  | "bad_request_error"
+  | "billing_error"
+  | "client_closed_request_error"
+  | "conflict_error"
+  | "gone_error"
+  | "internal_error"
+  | "misdirected_error"
+  | "not_found_error"
+  | "not_implemented_error"
+  | "payload_too_large_error"
+  | "permission_error"
+  | "precondition_error"
+  | "rate_limit_error"
+  | "service_unavailable_error"
+  | "too_early_error"
+  | "validation_error";
+
+export type BulkRowError = {
+  /**
+   * Machine-readable error category for this row, from the same closed vocabulary as the top-level error `type`.
+   */
+  type: ErrorType;
+  /**
+   * Specific error code for this row, from the same catalog as the top-level error `code`. The code distinguishes cases a coarse `type` cannot, such as two different reasons a row is invalid.
+   */
+  code: string;
+  /**
+   * Human-readable explanation of why this row failed.
+   */
+  message: string;
+};
+
 export type ApiKeyId = string;
 
 export type WorkspaceId = string;
@@ -11328,6 +11365,10 @@ export type WhatsAppMessageTemplateComponentParameter = {
    */
   url?: string;
   /**
+   * A file you uploaded with `POST /v1/whatsapp/files`, as the media header of an `image`, `video`, `gif` or `document` parameter. Supply this in place of a URL. The message's `from` must be the number the file was uploaded with, so a Bird-managed template cannot take one. A document without a `filename` is sent under the file's own name. In `template.parameters`, name the file with `header_file_id`, or `header_file_id_1`, `header_file_id_2` for a carousel card, in place of the matching `header_url`.
+   */
+  file_id?: WhatsAppFileId;
+  /**
    * Document name with extension; rejected on other parameter types.
    */
   filename?: string;
@@ -12225,7 +12266,7 @@ export type WhatsAppTemplateSend = unknown & {
    */
   bid_multiplier?: number;
   /**
-   * The template's inputs as one map, instead of `components`. Each key is a name in the version's `variables`: a placeholder's own name, or its number (`1`, `2`) for a numbered placeholder, `header_url` (or `header_url_1`, `header_url_2` for a carousel card), `header_filename`, `header_location` and `code` for values with no placeholder, `button_url` (or `button_url_1`, `button_url_2` for a carousel card) for a numbered URL suffix, or an input a parameter binding reads. A media header left out, or whose value is empty, sends the template's approved sample; a template without one, such as one imported from WhatsApp, needs its media URL. A value is a string, number or boolean, except `header_location`, an object with `latitude` and `longitude`, and optionally `name` and `address`. Keys the language does not use are ignored, and `bird` is reserved. At most 16 KB. Send `parameters` or `components`, not both. A template with parameter bindings, or with named variables in a card or a button URL, takes only `parameters`.
+   * The template's inputs as one map, instead of `components`. Each key is a name in the version's `variables`: a placeholder's own name, or its number (`1`, `2`) for a numbered placeholder, `header_url` (or `header_url_1`, `header_url_2` for a carousel card), `header_filename`, `header_location` and `code` for values with no placeholder, `button_url` (or `button_url_1`, `button_url_2` for a carousel card) for a numbered URL suffix, or an input a parameter binding reads. A media header left out, or whose value is empty, sends the template's approved sample; a template without one, such as one imported from WhatsApp, needs its media URL. To send a file uploaded with `POST /v1/whatsapp/files` as the header instead, give its ID as `header_file_id` (or `header_file_id_1`, `header_file_id_2`) in place of the matching `header_url`, unless the template derives `header_url` through a parameter binding or reads it elsewhere, which then takes `header_url`. A value is a string, number or boolean, except `header_location`, an object with `latitude` and `longitude`, and optionally `name` and `address`. Keys the language does not use are ignored, and `bird` is reserved. At most 16 KB. Send `parameters` or `components`, not both. A template with parameter bindings, or with named variables in a card or a button URL, takes only `parameters`.
    *
    */
   parameters?: {
@@ -12258,9 +12299,13 @@ export type WhatsAppTextSend = {
  */
 export type WhatsAppImageSend = {
   /**
-   * Public HTTPS URL fetched at send time. JPEG/PNG, up to 5 MB.
+   * Public HTTPS URL fetched at send time. JPEG/PNG, up to 5 MB. Give this or `file_id`, not both.
    */
-  url: string;
+  url?: string;
+  /**
+   * A file you uploaded with `POST /v1/whatsapp/files`, a JPEG or PNG image of at most 5 MB, sent from the number it was uploaded with: this message's `from` must match the file's. Supply this in place of a URL.
+   */
+  file_id?: WhatsAppFileId;
   /**
    * Text shown beneath the image.
    */
@@ -12273,9 +12318,13 @@ export type WhatsAppImageSend = {
  */
 export type WhatsAppVideoSend = {
   /**
-   * Public HTTPS URL fetched at send time. MP4 with H.264 video and AAC audio, up to 16 MB.
+   * Public HTTPS URL fetched at send time. MP4 with H.264 video and AAC audio, up to 16 MB. Give this or `file_id`, not both.
    */
-  url: string;
+  url?: string;
+  /**
+   * A file you uploaded with `POST /v1/whatsapp/files`, an MP4 video of at most 16 MB, sent from the number it was uploaded with: this message's `from` must match the file's. Supply this in place of a URL.
+   */
+  file_id?: WhatsAppFileId;
   /**
    * Text shown beneath the video.
    */
@@ -12288,9 +12337,13 @@ export type WhatsAppVideoSend = {
  */
 export type WhatsAppAudioSend = {
   /**
-   * Public HTTPS URL fetched at send time. AAC, AMR, MP3, M4A, or OGG (OPUS, mono), up to 16 MB.
+   * Public HTTPS URL fetched at send time. AAC, AMR, MP3, M4A, or OGG (OPUS, mono), up to 16 MB. Give this or `file_id`, not both.
    */
-  url: string;
+  url?: string;
+  /**
+   * A file you uploaded with `POST /v1/whatsapp/files`, an audio file of at most 16 MB, sent from the number it was uploaded with: this message's `from` must match the file's. Supply this in place of a URL.
+   */
+  file_id?: WhatsAppFileId;
   /**
    * Send as a voice note; requires an `.ogg` file with the OPUS codec.
    */
@@ -12303,9 +12356,13 @@ export type WhatsAppAudioSend = {
  */
 export type WhatsAppStickerSend = {
   /**
-   * Public HTTPS URL fetched at send time. WebP, up to 100 KB static or 500 KB animated.
+   * Public HTTPS URL fetched at send time. WebP, up to 100 KB static or 500 KB animated. Give this or `file_id`, not both.
    */
-  url: string;
+  url?: string;
+  /**
+   * A file you uploaded with `POST /v1/whatsapp/files`, a WebP sticker, sent from the number it was uploaded with: this message's `from` must match the file's. Supply this in place of a URL.
+   */
+  file_id?: WhatsAppFileId;
 };
 
 /**
@@ -12314,9 +12371,13 @@ export type WhatsAppStickerSend = {
  */
 export type WhatsAppDocumentSend = {
   /**
-   * Public HTTPS URL fetched at send time, up to 100 MB. PDF, Word, Excel, PowerPoint, and plain text render reliably.
+   * Public HTTPS URL fetched at send time, up to 100 MB. PDF, Word, Excel, PowerPoint, and plain text render reliably. Give this or `file_id`, not both.
    */
-  url: string;
+  url?: string;
+  /**
+   * A file you uploaded with `POST /v1/whatsapp/files`, a document of at most 100 MB, sent from the number it was uploaded with: this message's `from` must match the file's. Supply this in place of a URL.
+   */
+  file_id?: WhatsAppFileId;
   /**
    * Text shown beneath the document.
    */
@@ -12878,6 +12939,62 @@ export type WhatsAppEventList = {
    * Timeline events for this WhatsApp message, in chronological order. The timeline is bounded and returned in full; this list is not paginated.
    */
   data: Array<WhatsAppEvent>;
+};
+
+/**
+ * A multipart upload. Send `from`, `name` and `mime_type` before `file`.
+ */
+export type WhatsAppFileUpload = {
+  /**
+   * Connected E.164 number owned by this workspace that the file is uploaded to WhatsApp with. Only a message sent from this number can send the file.
+   */
+  from: string;
+  /**
+   * Display filename. Defaults to the uploaded filename.
+   */
+  name?: string;
+  /**
+   * Media type of the file. Defaults to the type we detect from the contents; send it for a type detection cannot tell apart, such as an Office document or AAC, AMR, M4A or 3GPP media.
+   */
+  mime_type?: string;
+  /**
+   * The file, at most 100 MB, as the last part of the form. Its filename becomes the file's name unless `name` is given.
+   */
+  file: Blob | File;
+};
+
+/**
+ * A file stored for your WhatsApp messages and already handed to WhatsApp for the number in `from`. Send it by passing `id` as `file_id` on a free-form media send or a template's media header from that number. It is kept for 30 days after it is uploaded.
+ */
+export type WhatsAppFile = {
+  /**
+   * ID of the stored file, which a free-form media send or a template's media header accepts as `file_id`.
+   */
+  id: WhatsAppFileId;
+  /**
+   * The E.164 number the file was uploaded to WhatsApp with; only a message from this number can send it.
+   */
+  from: string;
+  /**
+   * Display filename.
+   */
+  name: string;
+  /**
+   * Media type of the file.
+   */
+  mime_type: string;
+  /**
+   * File size in bytes.
+   */
+  size: number;
+  /**
+   * When the file was stored.
+   */
+  created_at: string;
+  /**
+   * When the file is removed, 30 days after it was stored. A send within 24 hours of this time is refused.
+   */
+  expires_at: string;
 };
 
 export type WhatsAppReactionUpsert = {
@@ -30506,6 +30623,43 @@ export type NumbersOrderCreate = {
   compliance?: NumbersOrderCompliance;
 };
 
+export type NumberBulkCancel = {
+  /**
+   * Select up to 25 distinct numbers from one workspace.
+   */
+  number_ids: Array<AllocatedNumberId>;
+};
+
+/**
+ * A scheduled number remains allocated with its current restrictions until its release date. A released number was given up immediately. A failed item was refused. Retry unattempted items in a new request. For an unknown outcome, check the number before retrying because the cancellation may have taken effect.
+ */
+export type NumberCancellationOutcome =
+  "scheduled" | "released" | "failed" | "not_attempted" | "unknown";
+
+export type NumberBulkCancelResultItem = {
+  number_id: AllocatedNumberId;
+  outcome: NumberCancellationOutcome;
+  /**
+   * End of the paid period for a scheduled cancellation.
+   */
+  releases_at?: string;
+  /**
+   * Time of release for an immediately released number.
+   */
+  released_at?: string;
+  /**
+   * Reason for a failed cancellation. Unattempted and unknown outcomes carry E01037.
+   */
+  error?: BulkRowError;
+};
+
+export type NumberBulkCancelResult = {
+  /**
+   * One outcome per number, in request order.
+   */
+  data: Array<NumberBulkCancelResultItem>;
+};
+
 export type NumberUpdate = {
   /**
    * A name for this number in your workspace, such as Support line. Send null to clear it, or omit it to keep the current name.
@@ -35981,6 +36135,40 @@ export type WhatsAppEventListWritable = {
    * Timeline events for this WhatsApp message, in chronological order. The timeline is bounded and returned in full; this list is not paginated.
    */
   data: Array<WhatsAppEventWritable>;
+};
+
+/**
+ * A file stored for your WhatsApp messages and already handed to WhatsApp for the number in `from`. Send it by passing `id` as `file_id` on a free-form media send or a template's media header from that number. It is kept for 30 days after it is uploaded.
+ */
+export type WhatsAppFileWritable = {
+  /**
+   * ID of the stored file, which a free-form media send or a template's media header accepts as `file_id`.
+   */
+  id: WhatsAppFileId;
+  /**
+   * The E.164 number the file was uploaded to WhatsApp with; only a message from this number can send it.
+   */
+  from: string;
+  /**
+   * Display filename.
+   */
+  name: string;
+  /**
+   * Media type of the file.
+   */
+  mime_type: string;
+  /**
+   * File size in bytes.
+   */
+  size: number;
+  /**
+   * When the file was stored.
+   */
+  created_at: string;
+  /**
+   * When the file is removed, 30 days after it was stored. A send within 24 hours of this time is refused.
+   */
+  expires_at: string;
 };
 
 /**
@@ -56062,6 +56250,241 @@ export type GetWhatsAppMessageMediaErrors = {
 
 export type GetWhatsAppMessageMediaError =
   GetWhatsAppMessageMediaErrors[keyof GetWhatsAppMessageMediaErrors];
+
+export type CreateWhatsAppFileData = {
+  body: WhatsAppFileUpload;
+  headers: {
+    /**
+     * Required client-supplied deduplication key for this write. Reuse it for retries of the same intent. Successful results replay within the configured idempotency window (three hours by default); selected connected-app writes also replay uncertain-write conflicts. Use a new key only after confirming the prior result and beginning a different action.
+     */
+    "Idempotency-Key": string;
+    /**
+     * Workspace context for the request. Required for dashboard authentication and master keys. Workspace keys and access tokens already identify their workspace; send that workspace or omit the header. A different one is rejected.
+     */
+    "X-Workspace-Id"?: string;
+    /**
+     * Organization context for the request. Required for dashboard authentication. An API key or access token carries its own organization, so send either that organization or no header at all; a different one is rejected.
+     */
+    "X-Organization-Id"?: string;
+  };
+  path?: never;
+  query?: never;
+  url: "/v1/whatsapp/files";
+};
+
+export type CreateWhatsAppFileErrors = {
+  /**
+   * Bad request
+   */
+  400: Error;
+  /**
+   * Authentication required
+   */
+  401: Error;
+  /**
+   * Insufficient permissions
+   */
+  403: Error;
+  /**
+   * Resource not found
+   */
+  404: Error;
+  /**
+   * Resource conflict
+   */
+  409: Error;
+  /**
+   * Request body or message size exceeds the allowed limit
+   */
+  413: Error;
+  /**
+   * The request has invalid field values, violates a business rule, or carries a query parameter the endpoint does not declare. Field validation errors use `type: validation_error` and include the affected fields in `details`. Business-rule errors identify the failed rule in `type`.
+   *
+   */
+  422: Error;
+  /**
+   * Rate limit exceeded
+   */
+  429: Error;
+  /**
+   * Internal server error
+   */
+  500: Error;
+  /**
+   * The operation is not supported
+   */
+  501: Error;
+  /**
+   * The service is temporarily unavailable. If `Retry-After` is present, wait for that delay before retrying; otherwise, retry with exponential backoff. Reuse the same idempotency key and request when retrying a mutation.
+   *
+   */
+  503: Error;
+};
+
+export type CreateWhatsAppFileError =
+  CreateWhatsAppFileErrors[keyof CreateWhatsAppFileErrors];
+
+export type CreateWhatsAppFileResponses = {
+  /**
+   * The stored file.
+   */
+  201: WhatsAppFile;
+};
+
+export type CreateWhatsAppFileResponse =
+  CreateWhatsAppFileResponses[keyof CreateWhatsAppFileResponses];
+
+export type GetWhatsAppFileData = {
+  body?: never;
+  headers?: {
+    /**
+     * Workspace context for the request. Required for dashboard authentication and master keys. Workspace keys and access tokens already identify their workspace; send that workspace or omit the header. A different one is rejected.
+     */
+    "X-Workspace-Id"?: string;
+    /**
+     * Organization context for the request. Required for dashboard authentication. An API key or access token carries its own organization, so send either that organization or no header at all; a different one is rejected.
+     */
+    "X-Organization-Id"?: string;
+  };
+  path: {
+    /**
+     * ID of the WhatsApp file.
+     */
+    file_id: WhatsAppFileId;
+  };
+  query?: never;
+  url: "/v1/whatsapp/files/{file_id}";
+};
+
+export type GetWhatsAppFileErrors = {
+  /**
+   * Bad request
+   */
+  400: Error;
+  /**
+   * Authentication required
+   */
+  401: Error;
+  /**
+   * Insufficient permissions
+   */
+  403: Error;
+  /**
+   * Resource not found
+   */
+  404: Error;
+  /**
+   * The request has invalid field values, violates a business rule, or carries a query parameter the endpoint does not declare. Field validation errors use `type: validation_error` and include the affected fields in `details`. Business-rule errors identify the failed rule in `type`.
+   *
+   */
+  422: Error;
+  /**
+   * Rate limit exceeded
+   */
+  429: Error;
+  /**
+   * Internal server error
+   */
+  500: Error;
+  /**
+   * The operation is not supported
+   */
+  501: Error;
+  /**
+   * The service is temporarily unavailable. If `Retry-After` is present, wait for that delay before retrying; otherwise, retry with exponential backoff. Reuse the same idempotency key and request when retrying a mutation.
+   *
+   */
+  503: Error;
+};
+
+export type GetWhatsAppFileError =
+  GetWhatsAppFileErrors[keyof GetWhatsAppFileErrors];
+
+export type GetWhatsAppFileResponses = {
+  /**
+   * The file.
+   */
+  200: WhatsAppFile;
+};
+
+export type GetWhatsAppFileResponse =
+  GetWhatsAppFileResponses[keyof GetWhatsAppFileResponses];
+
+export type GetWhatsAppFileContentData = {
+  body?: never;
+  headers?: {
+    /**
+     * Workspace context for the request. Required for dashboard authentication and master keys. Workspace keys and access tokens already identify their workspace; send that workspace or omit the header. A different one is rejected.
+     */
+    "X-Workspace-Id"?: string;
+    /**
+     * Organization context for the request. Required for dashboard authentication. An API key or access token carries its own organization, so send either that organization or no header at all; a different one is rejected.
+     */
+    "X-Organization-Id"?: string;
+  };
+  path: {
+    /**
+     * ID of the WhatsApp file.
+     */
+    file_id: WhatsAppFileId;
+  };
+  query?: never;
+  url: "/v1/whatsapp/files/{file_id}/content";
+};
+
+export type GetWhatsAppFileContentErrors = {
+  /**
+   * Bad request
+   */
+  400: Error;
+  /**
+   * Authentication required
+   */
+  401: Error;
+  /**
+   * Insufficient permissions
+   */
+  403: Error;
+  /**
+   * Resource not found
+   */
+  404: Error;
+  /**
+   * The request has invalid field values, violates a business rule, or carries a query parameter the endpoint does not declare. Field validation errors use `type: validation_error` and include the affected fields in `details`. Business-rule errors identify the failed rule in `type`.
+   *
+   */
+  422: Error;
+  /**
+   * Rate limit exceeded
+   */
+  429: Error;
+  /**
+   * Internal server error
+   */
+  500: Error;
+  /**
+   * The operation is not supported
+   */
+  501: Error;
+  /**
+   * The service is temporarily unavailable. If `Retry-After` is present, wait for that delay before retrying; otherwise, retry with exponential backoff. Reuse the same idempotency key and request when retrying a mutation.
+   *
+   */
+  503: Error;
+};
+
+export type GetWhatsAppFileContentError =
+  GetWhatsAppFileContentErrors[keyof GetWhatsAppFileContentErrors];
+
+export type GetWhatsAppFileContentResponses = {
+  /**
+   * The file's bytes.
+   */
+  200: Blob | File;
+};
+
+export type GetWhatsAppFileContentResponse =
+  GetWhatsAppFileContentResponses[keyof GetWhatsAppFileContentResponses];
 
 export type DeleteWhatsAppMessageReactionData = {
   body?: never;
@@ -79547,6 +79970,101 @@ export type GetNumbersOrderResponses = {
 
 export type GetNumbersOrderResponse =
   GetNumbersOrderResponses[keyof GetNumbersOrderResponses];
+
+export type CancelWorkspaceNumberBulkData = {
+  body: NumberBulkCancel;
+  headers?: {
+    /**
+     * Client-supplied key. On operations supporting request deduplication, a retained
+     * response is replayed for duplicate requests with the same key within the
+     * idempotency window (3 hours by default). This protection requires a workspace,
+     * organization, or staff-account scope. User-only and unscoped unauthenticated operations,
+     * streams, and operations with a separate replay contract do not use this
+     * response replay.
+     *
+     * On a supported operation, if idempotency protection is unavailable before execution, the API returns
+     * `503 IdempotencyUnavailable` (E01033) without executing this attempt. Retry with
+     * backoff using the same key and request. An operation that takes effect before
+     * its response is retained can still execute again on retry.
+     *
+     * Two distinct 409 errors signal misuse:
+     *
+     * - `request_in_progress` (E01004): The same key is currently being
+     *   processed by a concurrent request. Wait briefly and retry. The lock expires within 30 seconds.
+     * - `idempotency_key_reuse` (E01005): The same key has already completed
+     *   against a different request body or method. Generate a new key.
+     *
+     * Recommended key format is `<event-type>/<entity-id>` (for example `welcome-user/usr_abc123`).
+     *
+     */
+    "Idempotency-Key"?: string;
+    /**
+     * Workspace context for the request. Required for dashboard authentication and master keys. Workspace keys and access tokens already identify their workspace; send that workspace or omit the header. A different one is rejected.
+     */
+    "X-Workspace-Id"?: string;
+    /**
+     * Organization context for the request. Required for dashboard authentication. An API key or access token carries its own organization, so send either that organization or no header at all; a different one is rejected.
+     */
+    "X-Organization-Id"?: string;
+  };
+  path?: never;
+  query?: never;
+  url: "/v1/numbers/bulk-cancel";
+};
+
+export type CancelWorkspaceNumberBulkErrors = {
+  /**
+   * Bad request
+   */
+  400: Error;
+  /**
+   * Authentication required
+   */
+  401: Error;
+  /**
+   * Insufficient permissions
+   */
+  403: Error;
+  /**
+   * Resource not found
+   */
+  404: Error;
+  /**
+   * Resource conflict
+   */
+  409: Error;
+  /**
+   * The request has invalid field values, violates a business rule, or carries a query parameter the endpoint does not declare. Field validation errors use `type: validation_error` and include the affected fields in `details`. Business-rule errors identify the failed rule in `type`.
+   *
+   */
+  422: Error;
+  /**
+   * Rate limit exceeded
+   */
+  429: Error;
+  /**
+   * Internal server error
+   */
+  500: Error;
+  /**
+   * The service is temporarily unavailable. If `Retry-After` is present, wait for that delay before retrying; otherwise, retry with exponential backoff. Reuse the same idempotency key and request when retrying a mutation.
+   *
+   */
+  503: Error;
+};
+
+export type CancelWorkspaceNumberBulkError =
+  CancelWorkspaceNumberBulkErrors[keyof CancelWorkspaceNumberBulkErrors];
+
+export type CancelWorkspaceNumberBulkResponses = {
+  /**
+   * Cancellation outcome for each number.
+   */
+  200: NumberBulkCancelResult;
+};
+
+export type CancelWorkspaceNumberBulkResponse =
+  CancelWorkspaceNumberBulkResponses[keyof CancelWorkspaceNumberBulkResponses];
 
 export type CancelWorkspaceNumberData = {
   body?: never;

@@ -19,6 +19,7 @@ import { WhatsappKeywordRulesResource } from "./whatsappKeywordRules.gen.js";
 import { WhatsappSuppressionsResource } from "./whatsappSuppressions.gen.js";
 import { WhatsappAgentsResource } from "./whatsappAgents.js";
 import { WhatsappConversationsResource } from "./whatsappConversations.gen.js";
+import { WhatsappFilesResource } from "./whatsappFiles.js";
 import type { APIPromise, RequestOptions } from "../core/result.js";
 
 /** Body for `bird.whatsapp.send` — a template send, or one free-form content arm. */
@@ -49,6 +50,9 @@ export class WhatsappResource extends WhatsappResourceBase {
 
   readonly conversations: WhatsappConversationsResource;
 
+  /** Files stored to send by `file_id` — `bird.whatsapp.files.create(...)`. */
+  readonly files: WhatsappFilesResource;
+
   constructor(
     core: ConstructorParameters<typeof Resource>[0],
     client: ConstructorParameters<typeof Resource>[1],
@@ -65,6 +69,7 @@ export class WhatsappResource extends WhatsappResourceBase {
     this.suppressions = new WhatsappSuppressionsResource(core, client);
     this.agents = new WhatsappAgentsResource(core, client);
     this.conversations = new WhatsappConversationsResource(core, client);
+    this.files = new WhatsappFilesResource(core, client);
   }
 
   /**
@@ -77,7 +82,8 @@ export class WhatsappResource extends WhatsappResourceBase {
    * `formatted_name` plus at least one other part, and a `phone_number` in
    * E.164 earns the card a button that opens a chat. Set
    * `in_reply_to_message_id` to quote an earlier message from the same
-   * conversation. Every send but a Bird-managed
+   * conversation. Media takes a public `url` or the `file_id` of a file
+   * stored with `bird.whatsapp.files.create`. Every send but a Bird-managed
    * template needs `from`, a number this workspace owns. The result is
    * `accepted`, not yet delivered — read it back with `get` to confirm.
    *

@@ -9,7 +9,8 @@ import {
   type Attachment,
   type ComplianceAttachmentsListQuery,
 } from "./complianceAttachments.gen.js";
-import { complianceFileOutcome, type ComplianceFile } from "./complianceFile.js";
+import type { ComplianceFile } from "./complianceFile.js";
+import { downloadedFileOutcome } from "./fileDownload.js";
 
 export type { Attachment, ComplianceAttachmentsListQuery, ComplianceFile };
 export type ComplianceAttachment = Attachment;
@@ -84,7 +85,7 @@ export class ComplianceAttachmentsResource extends ComplianceAttachmentsResource
    */
   get(attachmentId: string, options?: RequestOptions): APIPromise<ComplianceFile> {
     return this.call<ComplianceFile>("GET", options, async ({ signal, headers }) =>
-      complianceFileOutcome(
+      downloadedFileOutcome(
         await getComplianceAttachment({
           client: this.client,
           path: { attachment_id: attachmentId },

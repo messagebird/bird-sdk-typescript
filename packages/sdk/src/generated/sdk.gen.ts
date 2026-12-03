@@ -40,6 +40,9 @@ import type {
   CancelMailboxScheduledMessageData,
   CancelMailboxScheduledMessageErrors,
   CancelMailboxScheduledMessageResponses,
+  CancelWorkspaceNumberBulkData,
+  CancelWorkspaceNumberBulkErrors,
+  CancelWorkspaceNumberBulkResponses,
   CancelWorkspaceNumberData,
   CancelWorkspaceNumberErrors,
   CancelWorkspaceNumberResponses,
@@ -220,6 +223,9 @@ import type {
   CreateWhatsAppAgentNotificationData,
   CreateWhatsAppAgentNotificationErrors,
   CreateWhatsAppAgentNotificationResponses,
+  CreateWhatsAppFileData,
+  CreateWhatsAppFileErrors,
+  CreateWhatsAppFileResponses,
   CreateWhatsAppGroupData,
   CreateWhatsAppGroupErrors,
   CreateWhatsAppGroupPinnedMessageData,
@@ -869,6 +875,12 @@ import type {
   GetWhatsAppConversationMessageErrors,
   GetWhatsAppConversationMessageResponses,
   GetWhatsAppConversationResponses,
+  GetWhatsAppFileContentData,
+  GetWhatsAppFileContentErrors,
+  GetWhatsAppFileContentResponses,
+  GetWhatsAppFileData,
+  GetWhatsAppFileErrors,
+  GetWhatsAppFileResponses,
   GetWhatsAppGroupData,
   GetWhatsAppGroupErrors,
   GetWhatsAppGroupResponses,
@@ -7226,6 +7238,140 @@ export const getWhatsAppMessageMedia = <ThrowOnError extends boolean = false>(
       },
     ],
     url: "/v1/whatsapp/messages/{message_id}/media/{media_id}",
+    ...options,
+  });
+
+/**
+ * Upload a WhatsApp file
+ *
+ * Stores a file for the workspace's WhatsApp messages, hands it to WhatsApp for one of the workspace's
+ * numbers, and returns it. Send the file as `multipart/form-data` with `from`, the connected E.164 number
+ * the file is uploaded with, before `file`, at most 100 MB; a larger one returns `413`. A missing, unknown
+ * or not yet connected `from` returns `422`. The name is `name`, else the uploaded filename; a request that
+ * yields none returns `422`. The media type is `mime_type`, else the type we detect from the contents; send
+ * `mime_type` for a type detection cannot tell apart, such as an Office document or AAC, AMR, M4A or 3GPP
+ * media. WhatsApp carries JPEG and PNG images; WebP stickers; MP4 and 3GPP video; AAC, AMR, MP3, M4A and
+ * Ogg audio; and PDF, plain text and Office documents. Any other type is refused with `422`, as is a file
+ * whose contents do not match its media type, such as a JPEG declared as a PDF. A `mime_type` of
+ * `application/octet-stream` is read as none given. A JPEG or PNG image is stored re-encoded from its
+ * pixels, upright and without its metadata, as the asset library stores images, so it must decode, fit
+ * 5 MB and have at most 25 megapixels and 20,000 pixels per side; every other file is stored as sent.
+ *
+ * The file is uploaded to WhatsApp before the request answers, with the number's own credential. A file
+ * WhatsApp refuses returns `422` whose `vendor_code` is WhatsApp's own error code; no file is created, so
+ * there is no id to read or send, and the private copy Bird staged for the hand-over, which nothing can
+ * read, is deleted with the 30-day expiry. A WhatsApp outage or rate limit returns `503`, which can be
+ * retried with the same `Idempotency-Key`. A number whose credential WhatsApp no longer accepts returns the
+ * same `422` as a `from` that is not connected, with WhatsApp's error code as `vendor_code`; the number
+ * may still read `connected`: disconnect it and connect it again through WhatsApp Embedded Signup, then
+ * upload again.
+ *
+ * Send the file by passing its `id` as `file_id` on a free-form media send, or on a template's media header
+ * parameter (`header_file_id` in `template.parameters`), from the same `from`; a send from another number is
+ * refused with `422`. The file is kept for 30 days after it is uploaded and then
+ * returns `404`; a send within 24 hours of that time is refused with `422`. WhatsApp keeps its copy for the
+ * same 30 days; should it drop the copy earlier, a send of the file fails after acceptance with a media
+ * failure (a `failed` message, `media_rejected` when WhatsApp reports a media error) and the file must be
+ * uploaded again. Media you reuse and are happy to host publicly,
+ * such as a logo, can live in the asset library (`/v1/assets`), whose public URL a
+ * message's media takes as `url`; asset URLs stay reachable after the asset is deleted, and the library
+ * takes smaller files and fewer types than WhatsApp. Anything else, such as a private document or a video,
+ * is uploaded here or sent from a URL you host.
+ *
+ * Each request stores a new file; retry with the same `Idempotency-Key` to receive the first result
+ * without uploading the file to WhatsApp again.
+ *
+ */
+export const createWhatsAppFile = <ThrowOnError extends boolean = false>(
+  options: Options<CreateWhatsAppFileData, ThrowOnError>,
+): RequestResult<
+  CreateWhatsAppFileResponses,
+  CreateWhatsAppFileErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    CreateWhatsAppFileResponses,
+    CreateWhatsAppFileErrors,
+    ThrowOnError
+  >({
+    ...formDataBodySerializer,
+    security: [
+      { scheme: "bearer", type: "http" },
+      {
+        in: "cookie",
+        name: "bird_session",
+        type: "apiKey",
+      },
+    ],
+    url: "/v1/whatsapp/files",
+    ...options,
+    headers: {
+      "Content-Type": null,
+      ...options.headers,
+    },
+  });
+
+/**
+ * Get a WhatsApp file
+ *
+ * Returns a file stored for the workspace's WhatsApp messages with `POST /v1/whatsapp/files`, with the number it
+ * can be sent from. An unknown ID, an ID from another workspace, the ID of media on a received message, a file
+ * WhatsApp refused at upload, or a file past its 30-day expiry returns `404`.
+ *
+ */
+export const getWhatsAppFile = <ThrowOnError extends boolean = false>(
+  options: Options<GetWhatsAppFileData, ThrowOnError>,
+): RequestResult<
+  GetWhatsAppFileResponses,
+  GetWhatsAppFileErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    GetWhatsAppFileResponses,
+    GetWhatsAppFileErrors,
+    ThrowOnError
+  >({
+    security: [
+      { scheme: "bearer", type: "http" },
+      {
+        in: "cookie",
+        name: "bird_session",
+        type: "apiKey",
+      },
+    ],
+    url: "/v1/whatsapp/files/{file_id}",
+    ...options,
+  });
+
+/**
+ * Download a WhatsApp file
+ *
+ * Returns the bytes of a file stored for the workspace's WhatsApp messages, with its media type. The
+ * `Content-Disposition` header carries its name. An unknown ID, an ID from another workspace, the ID of media
+ * on a received message, a file WhatsApp refused at upload, or a file past its 30-day expiry returns `404`.
+ *
+ */
+export const getWhatsAppFileContent = <ThrowOnError extends boolean = false>(
+  options: Options<GetWhatsAppFileContentData, ThrowOnError>,
+): RequestResult<
+  GetWhatsAppFileContentResponses,
+  GetWhatsAppFileContentErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    GetWhatsAppFileContentResponses,
+    GetWhatsAppFileContentErrors,
+    ThrowOnError
+  >({
+    security: [
+      { scheme: "bearer", type: "http" },
+      {
+        in: "cookie",
+        name: "bird_session",
+        type: "apiKey",
+      },
+    ],
+    url: "/v1/whatsapp/files/{file_id}/content",
     ...options,
   });
 
@@ -16394,6 +16540,39 @@ export const getNumbersOrder = <ThrowOnError extends boolean = false>(
     ],
     url: "/v1/numbers/orders/{order_id}",
     ...options,
+  });
+
+/**
+ * Cancel multiple dedicated numbers
+ *
+ * Cancel up to 25 numbers in one workspace. Each billed number remains allocated until its paid period ends. Existing restrictions still apply. On first dispatch, each submitted number counts toward the same rate limit as an individual cancellation (60 per minute by default). If the list exceeds the configured rate limit, the API returns 422 with the maximum batch size. If the list fits that limit but exceeds the remaining budget, the API returns 429 with Retry-After. Both responses leave every number unchanged. A number without a subscription is released immediately. Repeating a scheduled cancellation keeps its release date. Read each result to see which cancellations succeeded and why a number could not be canceled. Retry unattempted numbers in a new request with a new key. Check the allocation before retrying an unknown outcome. To retrieve a stored response without consuming more cancellation capacity, use the same key and identical request.
+ */
+export const cancelWorkspaceNumberBulk = <ThrowOnError extends boolean = false>(
+  options: Options<CancelWorkspaceNumberBulkData, ThrowOnError>,
+): RequestResult<
+  CancelWorkspaceNumberBulkResponses,
+  CancelWorkspaceNumberBulkErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    CancelWorkspaceNumberBulkResponses,
+    CancelWorkspaceNumberBulkErrors,
+    ThrowOnError
+  >({
+    security: [
+      { scheme: "bearer", type: "http" },
+      {
+        in: "cookie",
+        name: "bird_session",
+        type: "apiKey",
+      },
+    ],
+    url: "/v1/numbers/bulk-cancel",
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...options.headers,
+    },
   });
 
 /**

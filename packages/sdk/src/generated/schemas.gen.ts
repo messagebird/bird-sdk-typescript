@@ -637,6 +637,57 @@ export const _ListEnvelopeWithTotalSchema = {
   ],
 } as const;
 
+export const ErrorTypeSchema = {
+  type: "string",
+  minLength: 1,
+  description:
+    "Machine-readable error category for coarse client branching, the closed vocabulary shared by the top-level error `type` and per-row bulk errors.",
+  enum: [
+    "auth_error",
+    "bad_request_error",
+    "billing_error",
+    "client_closed_request_error",
+    "conflict_error",
+    "gone_error",
+    "internal_error",
+    "misdirected_error",
+    "not_found_error",
+    "not_implemented_error",
+    "payload_too_large_error",
+    "permission_error",
+    "precondition_error",
+    "rate_limit_error",
+    "service_unavailable_error",
+    "too_early_error",
+    "validation_error",
+  ],
+} as const;
+
+export const BulkRowErrorSchema = {
+  type: "object",
+  additionalProperties: false,
+  required: ["type", "code", "message"],
+  properties: {
+    type: {
+      $ref: "#/components/schemas/ErrorType",
+      description:
+        "Machine-readable error category for this row, from the same closed vocabulary as the top-level error `type`.",
+    },
+    code: {
+      type: "string",
+      minLength: 6,
+      pattern: "^E\\d{5}$",
+      description:
+        "Specific error code for this row, from the same catalog as the top-level error `code`. The code distinguishes cases a coarse `type` cannot, such as two different reasons a row is invalid.",
+    },
+    message: {
+      type: "string",
+      minLength: 1,
+      description: "Human-readable explanation of why this row failed.",
+    },
+  },
+} as const;
+
 export const APIKeyIDSchema = {
   type: "string",
   minLength: 1,
@@ -20321,6 +20372,15 @@ export const WhatsAppMessageTemplateComponentParameterSchema = {
         "Public HTTPS media-header URL, fetched at send time. For `image`, `video`, `gif`, or `document` parameters.",
       example: "https://cdn.example.com/receipts/a1b2c3.png",
     },
+    file_id: {
+      allOf: [
+        {
+          $ref: "#/components/schemas/WhatsAppFileID",
+        },
+      ],
+      description:
+        "A file you uploaded with `POST /v1/whatsapp/files`, as the media header of an `image`, `video`, `gif` or `document` parameter. Supply this in place of a URL. The message's `from` must be the number the file was uploaded with, so a Bird-managed template cannot take one. A document without a `filename` is sent under the file's own name. In `template.parameters`, name the file with `header_file_id`, or `header_file_id_1`, `header_file_id_2` for a carousel card, in place of the matching `header_url`.",
+    },
     filename: {
       type: "string",
       minLength: 1,
@@ -21780,7 +21840,7 @@ export const WhatsAppTemplateSendSchema = {
       type: "object",
       additionalProperties: true,
       description:
-        "The template's inputs as one map, instead of `components`. Each key is a name in the version's `variables`: a placeholder's own name, or its number (`1`, `2`) for a numbered placeholder, `header_url` (or `header_url_1`, `header_url_2` for a carousel card), `header_filename`, `header_location` and `code` for values with no placeholder, `button_url` (or `button_url_1`, `button_url_2` for a carousel card) for a numbered URL suffix, or an input a parameter binding reads. A media header left out, or whose value is empty, sends the template's approved sample; a template without one, such as one imported from WhatsApp, needs its media URL. A value is a string, number or boolean, except `header_location`, an object with `latitude` and `longitude`, and optionally `name` and `address`. Keys the language does not use are ignored, and `bird` is reserved. At most 16 KB. Send `parameters` or `components`, not both. A template with parameter bindings, or with named variables in a card or a button URL, takes only `parameters`.\n",
+        "The template's inputs as one map, instead of `components`. Each key is a name in the version's `variables`: a placeholder's own name, or its number (`1`, `2`) for a numbered placeholder, `header_url` (or `header_url_1`, `header_url_2` for a carousel card), `header_filename`, `header_location` and `code` for values with no placeholder, `button_url` (or `button_url_1`, `button_url_2` for a carousel card) for a numbered URL suffix, or an input a parameter binding reads. A media header left out, or whose value is empty, sends the template's approved sample; a template without one, such as one imported from WhatsApp, needs its media URL. To send a file uploaded with `POST /v1/whatsapp/files` as the header instead, give its ID as `header_file_id` (or `header_file_id_1`, `header_file_id_2`) in place of the matching `header_url`, unless the template derives `header_url` through a parameter binding or reads it elsewhere, which then takes `header_url`. A value is a string, number or boolean, except `header_location`, an object with `latitude` and `longitude`, and optionally `name` and `address`. Keys the language does not use are ignored, and `bird` is reserved. At most 16 KB. Send `parameters` or `components`, not both. A template with parameter bindings, or with named variables in a card or a button URL, takes only `parameters`.\n",
       example: {
         order_id: "A-4192",
         first_name: "Ava",
@@ -21905,8 +21965,17 @@ export const WhatsAppImageSendSchema = {
       format: "uri",
       minLength: 1,
       description:
-        "Public HTTPS URL fetched at send time. JPEG/PNG, up to 5 MB.",
+        "Public HTTPS URL fetched at send time. JPEG/PNG, up to 5 MB. Give this or `file_id`, not both.",
       example: "https://cdn.example.com/receipts/a1b2c3.png",
+    },
+    file_id: {
+      allOf: [
+        {
+          $ref: "#/components/schemas/WhatsAppFileID",
+        },
+      ],
+      description:
+        "A file you uploaded with `POST /v1/whatsapp/files`, a JPEG or PNG image of at most 5 MB, sent from the number it was uploaded with: this message's `from` must match the file's. Supply this in place of a URL.",
     },
     caption: {
       type: "string",
@@ -21919,7 +21988,6 @@ export const WhatsAppImageSendSchema = {
     url: "https://cdn.example.com/receipts/a1b2c3.png",
     caption: "Your receipt for order A1B2C3",
   },
-  required: ["url"],
 } as const;
 
 export const WhatsAppVideoSendSchema = {
@@ -21933,8 +22001,17 @@ export const WhatsAppVideoSendSchema = {
       format: "uri",
       minLength: 1,
       description:
-        "Public HTTPS URL fetched at send time. MP4 with H.264 video and AAC audio, up to 16 MB.",
+        "Public HTTPS URL fetched at send time. MP4 with H.264 video and AAC audio, up to 16 MB. Give this or `file_id`, not both.",
       example: "https://cdn.example.com/unboxing.mp4",
+    },
+    file_id: {
+      allOf: [
+        {
+          $ref: "#/components/schemas/WhatsAppFileID",
+        },
+      ],
+      description:
+        "A file you uploaded with `POST /v1/whatsapp/files`, an MP4 video of at most 16 MB, sent from the number it was uploaded with: this message's `from` must match the file's. Supply this in place of a URL.",
     },
     caption: {
       type: "string",
@@ -21947,7 +22024,6 @@ export const WhatsAppVideoSendSchema = {
     url: "https://cdn.example.com/unboxing.mp4",
     caption: "How to set it up",
   },
-  required: ["url"],
 } as const;
 
 export const WhatsAppAudioSendSchema = {
@@ -21961,8 +22037,17 @@ export const WhatsAppAudioSendSchema = {
       format: "uri",
       minLength: 1,
       description:
-        "Public HTTPS URL fetched at send time. AAC, AMR, MP3, M4A, or OGG (OPUS, mono), up to 16 MB.",
+        "Public HTTPS URL fetched at send time. AAC, AMR, MP3, M4A, or OGG (OPUS, mono), up to 16 MB. Give this or `file_id`, not both.",
       example: "https://cdn.example.com/voice/9f2e4a.ogg",
+    },
+    file_id: {
+      allOf: [
+        {
+          $ref: "#/components/schemas/WhatsAppFileID",
+        },
+      ],
+      description:
+        "A file you uploaded with `POST /v1/whatsapp/files`, an audio file of at most 16 MB, sent from the number it was uploaded with: this message's `from` must match the file's. Supply this in place of a URL.",
     },
     voice: {
       type: "boolean",
@@ -21975,7 +22060,6 @@ export const WhatsAppAudioSendSchema = {
     url: "https://cdn.example.com/voice/9f2e4a.ogg",
     voice: true,
   },
-  required: ["url"],
 } as const;
 
 export const WhatsAppStickerSendSchema = {
@@ -21989,14 +22073,22 @@ export const WhatsAppStickerSendSchema = {
       format: "uri",
       minLength: 1,
       description:
-        "Public HTTPS URL fetched at send time. WebP, up to 100 KB static or 500 KB animated.",
+        "Public HTTPS URL fetched at send time. WebP, up to 100 KB static or 500 KB animated. Give this or `file_id`, not both.",
       example: "https://cdn.example.com/stickers/thumbs-up.webp",
+    },
+    file_id: {
+      allOf: [
+        {
+          $ref: "#/components/schemas/WhatsAppFileID",
+        },
+      ],
+      description:
+        "A file you uploaded with `POST /v1/whatsapp/files`, a WebP sticker, sent from the number it was uploaded with: this message's `from` must match the file's. Supply this in place of a URL.",
     },
   },
   example: {
     url: "https://cdn.example.com/stickers/thumbs-up.webp",
   },
-  required: ["url"],
 } as const;
 
 export const WhatsAppDocumentSendSchema = {
@@ -22010,8 +22102,17 @@ export const WhatsAppDocumentSendSchema = {
       format: "uri",
       minLength: 1,
       description:
-        "Public HTTPS URL fetched at send time, up to 100 MB. PDF, Word, Excel, PowerPoint, and plain text render reliably.",
+        "Public HTTPS URL fetched at send time, up to 100 MB. PDF, Word, Excel, PowerPoint, and plain text render reliably. Give this or `file_id`, not both.",
       example: "https://cdn.example.com/invoices/a1b2c3.pdf",
+    },
+    file_id: {
+      allOf: [
+        {
+          $ref: "#/components/schemas/WhatsAppFileID",
+        },
+      ],
+      description:
+        "A file you uploaded with `POST /v1/whatsapp/files`, a document of at most 100 MB, sent from the number it was uploaded with: this message's `from` must match the file's. Supply this in place of a URL.",
     },
     caption: {
       type: "string",
@@ -22032,7 +22133,6 @@ export const WhatsAppDocumentSendSchema = {
     caption: "Your invoice for order A1B2C3",
     filename: "invoice-a1b2c3.pdf",
   },
-  required: ["url"],
 } as const;
 
 export const WhatsAppInteractiveTypeWriteSchema = {
@@ -23381,6 +23481,116 @@ export const WhatsAppEventListSchema = {
       items: {
         $ref: "#/components/schemas/WhatsAppEvent",
       },
+    },
+  },
+} as const;
+
+export const WhatsAppFileUploadSchema = {
+  type: "object",
+  additionalProperties: false,
+  description:
+    "A multipart upload. Send `from`, `name` and `mime_type` before `file`.",
+  required: ["from", "file"],
+  properties: {
+    from: {
+      type: "string",
+      minLength: 1,
+      maxLength: 32,
+      description:
+        "Connected E.164 number owned by this workspace that the file is uploaded to WhatsApp with. Only a message sent from this number can send the file.",
+      example: "+13124495648",
+    },
+    name: {
+      type: "string",
+      minLength: 1,
+      maxLength: 200,
+      description: "Display filename. Defaults to the uploaded filename.",
+      example: "receipt.pdf",
+    },
+    mime_type: {
+      type: "string",
+      minLength: 1,
+      maxLength: 255,
+      description:
+        "Media type of the file. Defaults to the type we detect from the contents; send it for a type detection cannot tell apart, such as an Office document or AAC, AMR, M4A or 3GPP media.",
+      example: "application/pdf",
+    },
+    file: {
+      type: "string",
+      format: "binary",
+      minLength: 1,
+      description:
+        "The file, at most 100 MB, as the last part of the form. Its filename becomes the file's name unless `name` is given.",
+    },
+  },
+} as const;
+
+export const WhatsAppFileSchema = {
+  type: "object",
+  readOnly: true,
+  additionalProperties: false,
+  description:
+    "A file stored for your WhatsApp messages and already handed to WhatsApp for the number in `from`. Send it by passing `id` as `file_id` on a free-form media send or a template's media header from that number. It is kept for 30 days after it is uploaded.",
+  required: [
+    "id",
+    "from",
+    "name",
+    "mime_type",
+    "size",
+    "created_at",
+    "expires_at",
+  ],
+  properties: {
+    id: {
+      allOf: [
+        {
+          $ref: "#/components/schemas/WhatsAppFileID",
+        },
+      ],
+      description:
+        "ID of the stored file, which a free-form media send or a template's media header accepts as `file_id`.",
+    },
+    from: {
+      type: "string",
+      minLength: 1,
+      description:
+        "The E.164 number the file was uploaded to WhatsApp with; only a message from this number can send it.",
+      example: "+13124495648",
+    },
+    name: {
+      type: "string",
+      minLength: 1,
+      description: "Display filename.",
+      example: "receipt.pdf",
+    },
+    mime_type: {
+      type: "string",
+      minLength: 1,
+      description: "Media type of the file.",
+      example: "application/pdf",
+    },
+    size: {
+      type: "integer",
+      format: "int64",
+      minimum: 1,
+      maximum: 104857600,
+      description: "File size in bytes.",
+      example: 48213,
+    },
+    created_at: {
+      type: "string",
+      format: "date-time",
+      minLength: 1,
+      description: "When the file was stored.",
+      example: "2026-12-03T12:00:00Z",
+    },
+    expires_at: {
+      type: "string",
+      format: "date-time",
+      minLength: 1,
+      description:
+        "When the file is removed, 30 days after it was stored. A send within 24 hours of this time is refused.",
+      example: "2027-01-02T12:00:00Z",
     },
   },
 } as const;
@@ -55375,6 +55585,84 @@ export const NumbersOrderCreateSchema = {
   required: ["number"],
 } as const;
 
+export const NumberBulkCancelSchema = {
+  type: "object",
+  additionalProperties: false,
+  required: ["number_ids"],
+  properties: {
+    number_ids: {
+      type: "array",
+      minItems: 1,
+      maxItems: 25,
+      uniqueItems: true,
+      description: "Select up to 25 distinct numbers from one workspace.",
+      items: {
+        $ref: "#/components/schemas/AllocatedNumberID",
+      },
+    },
+  },
+} as const;
+
+export const NumberCancellationOutcomeSchema = {
+  type: "string",
+  enum: ["scheduled", "released", "failed", "not_attempted", "unknown"],
+  description:
+    "A scheduled number remains allocated with its current restrictions until its release date. A released number was given up immediately. A failed item was refused. Retry unattempted items in a new request. For an unknown outcome, check the number before retrying because the cancellation may have taken effect.",
+} as const;
+
+export const NumberBulkCancelResultItemSchema = {
+  type: "object",
+  additionalProperties: false,
+  required: ["number_id", "outcome"],
+  properties: {
+    number_id: {
+      $ref: "#/components/schemas/AllocatedNumberID",
+    },
+    outcome: {
+      $ref: "#/components/schemas/NumberCancellationOutcome",
+    },
+    releases_at: {
+      type: "string",
+      format: "date-time",
+      description: "End of the paid period for a scheduled cancellation.",
+    },
+    released_at: {
+      type: "string",
+      format: "date-time",
+      description: "Time of release for an immediately released number.",
+    },
+    error: {
+      $ref: "#/components/schemas/BulkRowError",
+      description:
+        "Reason for a failed cancellation. Unattempted and unknown outcomes carry E01037.",
+    },
+  },
+} as const;
+
+export const NumberBulkCancelResultSchema = {
+  type: "object",
+  additionalProperties: false,
+  required: ["data"],
+  properties: {
+    data: {
+      type: "array",
+      description: "One outcome per number, in request order.",
+      items: {
+        $ref: "#/components/schemas/NumberBulkCancelResultItem",
+      },
+    },
+  },
+  example: {
+    data: [
+      {
+        number_id: "nda_01krdgeqcxet5s7t44vh8rt9mg",
+        outcome: "scheduled",
+        releases_at: "2026-12-01T00:00:00Z",
+      },
+    ],
+  },
+} as const;
+
 export const NumberUpdateSchema = {
   type: "object",
   additionalProperties: false,
@@ -65486,6 +65774,76 @@ export const WhatsAppEventListWritableSchema = {
       items: {
         $ref: "#/components/schemas/WhatsAppEventWritable",
       },
+    },
+  },
+} as const;
+
+export const WhatsAppFileWritableSchema = {
+  type: "object",
+  readOnly: true,
+  additionalProperties: false,
+  description:
+    "A file stored for your WhatsApp messages and already handed to WhatsApp for the number in `from`. Send it by passing `id` as `file_id` on a free-form media send or a template's media header from that number. It is kept for 30 days after it is uploaded.",
+  required: [
+    "id",
+    "from",
+    "name",
+    "mime_type",
+    "size",
+    "created_at",
+    "expires_at",
+  ],
+  properties: {
+    id: {
+      allOf: [
+        {
+          $ref: "#/components/schemas/WhatsAppFileID",
+        },
+      ],
+      description:
+        "ID of the stored file, which a free-form media send or a template's media header accepts as `file_id`.",
+    },
+    from: {
+      type: "string",
+      minLength: 1,
+      description:
+        "The E.164 number the file was uploaded to WhatsApp with; only a message from this number can send it.",
+      example: "+13124495648",
+    },
+    name: {
+      type: "string",
+      minLength: 1,
+      description: "Display filename.",
+      example: "receipt.pdf",
+    },
+    mime_type: {
+      type: "string",
+      minLength: 1,
+      description: "Media type of the file.",
+      example: "application/pdf",
+    },
+    size: {
+      type: "integer",
+      format: "int64",
+      minimum: 1,
+      maximum: 104857600,
+      description: "File size in bytes.",
+      example: 48213,
+    },
+    created_at: {
+      type: "string",
+      format: "date-time",
+      minLength: 1,
+      description: "When the file was stored.",
+      example: "2026-12-03T12:00:00Z",
+    },
+    expires_at: {
+      type: "string",
+      format: "date-time",
+      minLength: 1,
+      description:
+        "When the file is removed, 30 days after it was stored. A send within 24 hours of this time is refused.",
+      example: "2027-01-02T12:00:00Z",
     },
   },
 } as const;

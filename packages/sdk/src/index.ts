@@ -254,6 +254,11 @@ export type { WhatsappSendParams } from "./resources/whatsapp.js";
 export type { SmsMediaDownload } from "./resources/smsMessages.js";
 export type { WhatsappMedia } from "./resources/whatsappMessages.js";
 export type {
+  WhatsAppFile,
+  WhatsappFileContent,
+  WhatsappFilesCreateParams,
+} from "./resources/whatsappFiles.js";
+export type {
   WhatsAppMessage,
   WhatsappListQuery,
   WhatsappListEventsQuery,
