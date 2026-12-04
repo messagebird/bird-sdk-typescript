@@ -514,9 +514,6 @@ import type {
   GetAvailableNumberData,
   GetAvailableNumberErrors,
   GetAvailableNumberResponses,
-  GetBillingResolvedPriceData,
-  GetBillingResolvedPriceErrors,
-  GetBillingResolvedPriceResponses,
   GetComplianceAttachmentData,
   GetComplianceAttachmentErrors,
   GetComplianceAttachmentResponses,
@@ -1021,9 +1018,57 @@ import type {
   ListAvailableNumbersData,
   ListAvailableNumbersErrors,
   ListAvailableNumbersResponses,
+  ListBillingAmbRatesData,
+  ListBillingAmbRatesErrors,
+  ListBillingAmbRatesResponses,
+  ListBillingEmailRatesData,
+  ListBillingEmailRatesErrors,
+  ListBillingEmailRatesResponses,
+  ListBillingLookupEmailRatesData,
+  ListBillingLookupEmailRatesErrors,
+  ListBillingLookupEmailRatesResponses,
+  ListBillingLookupPhoneNumberRatesData,
+  ListBillingLookupPhoneNumberRatesErrors,
+  ListBillingLookupPhoneNumberRatesResponses,
+  ListBillingMmsInboundRatesData,
+  ListBillingMmsInboundRatesErrors,
+  ListBillingMmsInboundRatesResponses,
+  ListBillingMmsOutboundRatesData,
+  ListBillingMmsOutboundRatesErrors,
+  ListBillingMmsOutboundRatesResponses,
+  ListBillingNumberRatesData,
+  ListBillingNumberRatesErrors,
+  ListBillingNumberRatesResponses,
+  ListBillingOperatorNetworksData,
+  ListBillingOperatorNetworksErrors,
+  ListBillingOperatorNetworksResponses,
+  ListBillingSms10DlcRatesData,
+  ListBillingSms10DlcRatesErrors,
+  ListBillingSms10DlcRatesResponses,
+  ListBillingSmsInboundRatesData,
+  ListBillingSmsInboundRatesErrors,
+  ListBillingSmsInboundRatesResponses,
+  ListBillingSmsOutboundRatesData,
+  ListBillingSmsOutboundRatesErrors,
+  ListBillingSmsOutboundRatesResponses,
+  ListBillingSmsSenderRatesData,
+  ListBillingSmsSenderRatesErrors,
+  ListBillingSmsSenderRatesResponses,
+  ListBillingVoiceFeatureRatesData,
+  ListBillingVoiceFeatureRatesErrors,
+  ListBillingVoiceFeatureRatesResponses,
+  ListBillingVoiceInboundRatesData,
+  ListBillingVoiceInboundRatesErrors,
+  ListBillingVoiceInboundRatesResponses,
+  ListBillingVoiceOutboundRatesData,
+  ListBillingVoiceOutboundRatesErrors,
+  ListBillingVoiceOutboundRatesResponses,
   ListBillingWalletsData,
   ListBillingWalletsErrors,
   ListBillingWalletsResponses,
+  ListBillingWhatsAppOutboundRatesData,
+  ListBillingWhatsAppOutboundRatesErrors,
+  ListBillingWhatsAppOutboundRatesResponses,
   ListComplianceAttachmentsData,
   ListComplianceAttachmentsErrors,
   ListComplianceAttachmentsResponses,
@@ -2787,7 +2832,7 @@ export const validateEmailBroadcast = <ThrowOnError extends boolean = false>(
 /**
  * Preview a broadcast for a contact
  *
- * Render the template's published content using the saved broadcast, the changes supplied in this request and contact values the caller can read. Supplied fields replace the saved values for this preview only. Requires template read permission. Supply contact_id when the template uses contact data. The preview's unsubscribe link does not unsubscribe a contact. This does not send mail. Each call renders a fresh result. An Idempotency-Key header is accepted but does not replay an earlier preview.
+ * Render the template's published content using the saved broadcast, the changes supplied in this request and contact values the caller can read. Supplied fields replace the saved values for this preview only. Requires template read permission. A template or envelope that reads contact data also requires contact read permission, and a `contact_id` unless `validation` is `relaxed`. Contact property fallbacks apply first. A missing value (a parameter with no value or contact data with no `contact_id`) returns `422` naming it, as a test or send would. Set `validation` to `relaxed` to preview a draft anyway, with each missing value blank and listed in `problems`. The preview's unsubscribe link does not unsubscribe a contact. This does not send mail. Each call renders a fresh result. An Idempotency-Key header is accepted but does not replay an earlier preview.
  */
 export const previewEmailBroadcast = <ThrowOnError extends boolean = false>(
   options: Options<PreviewEmailBroadcastData, ThrowOnError>,
@@ -16696,22 +16741,21 @@ export const releaseWorkspaceNumber = <ThrowOnError extends boolean = false>(
   });
 
 /**
- * Get the effective price for a product
+ * List Apple Messages for Business rates
  *
- * Returns the effective unit price, tax, and gross price for a product after organization- and plan-specific pricing. Provide exactly one of `product_id` or `product_slug`. You can also provide pricing dimensions and a currency. Pass `plan_id` to price under a published self-serve plan in place of your current plan; organization-specific rates still take precedence. The currency defaults to the organization's billing currency; if necessary, the price is converted from the product's base currency. Externally collected product plans are not currency-converted and return `404` (`E03007`) when no price is published in the requested currency. Requires a delegated user OAuth token with `org:billing:read`; workspace and organization master API keys are refused with `403`.
+ * Returns what your organization pays for Apple Messages for Business: the fee per monthly active contact and the fee per invitation sent. Rates are net of tax, in your organization's billing currency, with your agreed prices applied. A fee with no price is left out. Messages themselves are not charged. A monthly active contact is one contact of one business in one workspace, charged at your first message to it in a calendar month, counted in UTC; the same person messaged by two businesses is two contacts. An invitation is charged once, before it is sent, and the fee stays when the send then fails. Returns `412` when your organization has no billing currency yet, and a retryable `503` when the rates cannot be read; a page is never returned with rates missing. Requires the `rates` permission in the workspace, or the organization's `org:billing` permission, with which the workspace can be left out. Without a credential the response is Bird's default rates, in `currency`; a credential that does not authenticate returns `401`, never default rates.
  *
- * When `is_priced` is `false`, no published price matched. The `unit_price`, `tax_amount`, and `gross_price` amounts are zero placeholders and must not be used as a quote. An explicitly published zero price returns `is_priced: true`.
  */
-export const getBillingResolvedPrice = <ThrowOnError extends boolean = false>(
-  options?: Options<GetBillingResolvedPriceData, ThrowOnError>,
+export const listBillingAmbRates = <ThrowOnError extends boolean = false>(
+  options?: Options<ListBillingAmbRatesData, ThrowOnError>,
 ): RequestResult<
-  GetBillingResolvedPriceResponses,
-  GetBillingResolvedPriceErrors,
+  ListBillingAmbRatesResponses,
+  ListBillingAmbRatesErrors,
   ThrowOnError
 > =>
   (options?.client ?? client).get<
-    GetBillingResolvedPriceResponses,
-    GetBillingResolvedPriceErrors,
+    ListBillingAmbRatesResponses,
+    ListBillingAmbRatesErrors,
     ThrowOnError
   >({
     security: [
@@ -16722,7 +16766,479 @@ export const getBillingResolvedPrice = <ThrowOnError extends boolean = false>(
         type: "apiKey",
       },
     ],
-    url: "/v1/organization/billing/prices/resolve",
+    url: "/v1/billing/rates/amb",
+    ...options,
+  });
+
+/**
+ * List email rates
+ *
+ * Returns what your organization pays for email: the rate of an email charged to your balance and the fee of a dedicated IP address. Rates are net of tax, in your organization's billing currency, with your agreed prices and your plan's rates applied. An item with no price is left out. The email rate is the price of one message accepted for one recipient, sent on its own or in a broadcast, and of one inbound email delivered to you; on a legacy Email plan broadcast recipients are not charged. Email inside your plan's allowance is not charged at it, and your plan decides whether email beyond the allowance can be sent; the card states the rate either way. It is the rate in effect when the card is read, and email beyond the allowance is charged at the rate in effect when the charge is made. The dedicated IP rate is the price of one IP address per `recurring_period`, the rate a new IP address is subscribed at; `intervals_per_charge` periods are billed at once, and an IP address your plan includes is not charged. Returns `412` when your organization has no billing currency yet, and a retryable `503` when the rates cannot be read; a page is never returned with rates missing. Requires the `rates` permission in the workspace, or the organization's `org:billing` permission, with which the workspace can be left out. Without a credential the response is Bird's default rates, in `currency`; a credential that does not authenticate returns `401`, never default rates.
+ *
+ */
+export const listBillingEmailRates = <ThrowOnError extends boolean = false>(
+  options?: Options<ListBillingEmailRatesData, ThrowOnError>,
+): RequestResult<
+  ListBillingEmailRatesResponses,
+  ListBillingEmailRatesErrors,
+  ThrowOnError
+> =>
+  (options?.client ?? client).get<
+    ListBillingEmailRatesResponses,
+    ListBillingEmailRatesErrors,
+    ThrowOnError
+  >({
+    security: [
+      { scheme: "bearer", type: "http" },
+      {
+        in: "cookie",
+        name: "bird_session",
+        type: "apiKey",
+      },
+    ],
+    url: "/v1/billing/rates/email",
+    ...options,
+  });
+
+/**
+ * List email lookup rates
+ *
+ * Returns what your organization pays for one answered email lookup, whatever the address. Rates are net of tax, in your organization's billing currency, with your agreed prices applied. The list is empty when email lookup has no price, or is priced at zero, because a lookup that cannot be charged is not served. The rate is the pay-as-you-go price charged to your wallet. Email lookups made under a Lookup plan follow that plan's allowance and overage terms, which this card does not quote. Phone number lookups have a rate card of their own. Returns `412` when your organization has no billing currency yet, and a retryable `503` when the rates cannot be read; a page is never returned with rates missing. Requires the `rates` permission in the workspace, or the organization's `org:billing` permission, with which the workspace can be left out. Without a credential the response is Bird's default rates, in `currency`; a credential that does not authenticate returns `401`, never default rates.
+ *
+ */
+export const listBillingLookupEmailRates = <
+  ThrowOnError extends boolean = false,
+>(
+  options?: Options<ListBillingLookupEmailRatesData, ThrowOnError>,
+): RequestResult<
+  ListBillingLookupEmailRatesResponses,
+  ListBillingLookupEmailRatesErrors,
+  ThrowOnError
+> =>
+  (options?.client ?? client).get<
+    ListBillingLookupEmailRatesResponses,
+    ListBillingLookupEmailRatesErrors,
+    ThrowOnError
+  >({
+    security: [
+      { scheme: "bearer", type: "http" },
+      {
+        in: "cookie",
+        name: "bird_session",
+        type: "apiKey",
+      },
+    ],
+    url: "/v1/billing/rates/lookup-email",
+    ...options,
+  });
+
+/**
+ * List phone number lookup rates
+ *
+ * Returns what your organization pays for a phone number lookup: the lookup itself and each property a lookup can deliver. A lookup is charged the `lookup` rate once, plus the rate of each requested property that is delivered; a property that comes back inconclusive is not charged. Today the rates are the same for every country and network, so every row has a `null` `country_code` and `mcc_mnc`. A row with a country or a network is the rate for that country or network only; to find a rate, take the item's row for the number's country and network, then for its country, then the row where both are `null`. Rates are net of tax, in your organization's billing currency, with your agreed prices applied. An item with no price is not listed. Returns `412` when your organization has no billing currency yet, a retryable `503` when the rates cannot be read, and a `500` with `RatesNotRepresentable` when a price depends on the country or network, which this card cannot state and retrying does not fix; a page is never returned with rates missing. Requires the `rates` permission in the workspace, or the organization's `org:billing` permission, with which the workspace can be left out. Without a credential the response is Bird's default rates, in `currency`; a credential that does not authenticate returns `401`, never default rates.
+ *
+ */
+export const listBillingLookupPhoneNumberRates = <
+  ThrowOnError extends boolean = false,
+>(
+  options?: Options<ListBillingLookupPhoneNumberRatesData, ThrowOnError>,
+): RequestResult<
+  ListBillingLookupPhoneNumberRatesResponses,
+  ListBillingLookupPhoneNumberRatesErrors,
+  ThrowOnError
+> =>
+  (options?.client ?? client).get<
+    ListBillingLookupPhoneNumberRatesResponses,
+    ListBillingLookupPhoneNumberRatesErrors,
+    ThrowOnError
+  >({
+    security: [
+      { scheme: "bearer", type: "http" },
+      {
+        in: "cookie",
+        name: "bird_session",
+        type: "apiKey",
+      },
+    ],
+    url: "/v1/billing/rates/lookup-phone-number",
+    ...options,
+  });
+
+/**
+ * List MMS receiving rates
+ *
+ * Returns what your organization pays to receive an MMS, per country of the receiving number, mobile network of the sender and type of the receiving number. Each rate has the fee to receive a message, the carrier fee where one applies, and their sum. Rates are net of tax, in your organization's billing currency, with your agreed prices applied. Only countries that have a rate are listed, and a network or number type gets a row of its own only where its rate differs from the fallback row. Returns `412` when your organization has no billing currency yet, a retryable `503` when the rates cannot be read, and a `500` with `RatesNotRepresentable` when a price cannot be shown on this card, which retrying does not fix; a page is never returned with rates missing. Requires the `rates` permission in the workspace, or the organization's `org:billing` permission, with which the workspace can be left out. Without a credential the response is Bird's default rates, in `currency`; a credential that does not authenticate returns `401`, never default rates.
+ *
+ */
+export const listBillingMmsInboundRates = <
+  ThrowOnError extends boolean = false,
+>(
+  options?: Options<ListBillingMmsInboundRatesData, ThrowOnError>,
+): RequestResult<
+  ListBillingMmsInboundRatesResponses,
+  ListBillingMmsInboundRatesErrors,
+  ThrowOnError
+> =>
+  (options?.client ?? client).get<
+    ListBillingMmsInboundRatesResponses,
+    ListBillingMmsInboundRatesErrors,
+    ThrowOnError
+  >({
+    security: [
+      { scheme: "bearer", type: "http" },
+      {
+        in: "cookie",
+        name: "bird_session",
+        type: "apiKey",
+      },
+    ],
+    url: "/v1/billing/rates/mms-inbound",
+    ...options,
+  });
+
+/**
+ * List MMS sending rates
+ *
+ * Returns what your organization pays to send an MMS, per destination country, sender type, message category and mobile network. Each rate has the fee to carry a message, the carrier fee where one applies, and their sum. An MMS can only be sent to a recipient with country calling code +1 and from a number that supports MMS, so only those countries and sender types are listed. Rates are net of tax, in your organization's billing currency, with your agreed prices applied. Only destinations that have a rate are listed, and a category or network gets a row of its own only where its rate differs from the fallback row. Returns `412` when your organization has no billing currency yet, a retryable `503` when the rates cannot be read, and a `500` with `RatesNotRepresentable` when a price cannot be shown on this card, which retrying does not fix; a page is never returned with rates missing. Requires the `rates` permission in the workspace, or the organization's `org:billing` permission, with which the workspace can be left out. Without a credential the response is Bird's default rates, in `currency`; a credential that does not authenticate returns `401`, never default rates.
+ *
+ */
+export const listBillingMmsOutboundRates = <
+  ThrowOnError extends boolean = false,
+>(
+  options?: Options<ListBillingMmsOutboundRatesData, ThrowOnError>,
+): RequestResult<
+  ListBillingMmsOutboundRatesResponses,
+  ListBillingMmsOutboundRatesErrors,
+  ThrowOnError
+> =>
+  (options?.client ?? client).get<
+    ListBillingMmsOutboundRatesResponses,
+    ListBillingMmsOutboundRatesErrors,
+    ThrowOnError
+  >({
+    security: [
+      { scheme: "bearer", type: "http" },
+      {
+        in: "cookie",
+        name: "bird_session",
+        type: "apiKey",
+      },
+    ],
+    url: "/v1/billing/rates/mms-outbound",
+    ...options,
+  });
+
+/**
+ * List number rates
+ *
+ * Returns what a phone number costs your organization to acquire, per country and number type: the one-off setup fee where one applies and the recurring price a new number is subscribed at. Rates are net of tax, in your organization's billing currency, with your agreed prices applied. Only countries and number types you can order at a price are listed. A number you already hold can carry its own price; read it on the number. Returns `412` when your organization has no billing currency yet, a retryable `503` when the rates cannot be read, and a `500` with `RatesNotRepresentable` when a price cannot be shown on this card, which retrying does not fix; a page is never returned with rates missing. Requires the `rates` permission in the workspace, or the organization's `org:billing` permission, with which the workspace can be left out. Without a credential the response is Bird's default rates, in `currency`; a credential that does not authenticate returns `401`, never default rates.
+ *
+ */
+export const listBillingNumberRates = <ThrowOnError extends boolean = false>(
+  options?: Options<ListBillingNumberRatesData, ThrowOnError>,
+): RequestResult<
+  ListBillingNumberRatesResponses,
+  ListBillingNumberRatesErrors,
+  ThrowOnError
+> =>
+  (options?.client ?? client).get<
+    ListBillingNumberRatesResponses,
+    ListBillingNumberRatesErrors,
+    ThrowOnError
+  >({
+    security: [
+      { scheme: "bearer", type: "http" },
+      {
+        in: "cookie",
+        name: "bird_session",
+        type: "apiKey",
+      },
+    ],
+    url: "/v1/billing/rates/numbers",
+    ...options,
+  });
+
+/**
+ * List US 10DLC registration rates
+ *
+ * Returns what registering for US 10DLC costs your organization: the brand registration fee per entity type, the recurring campaign fee per use case, and the campaign vetting fee. Rates are net of tax, in your organization's billing currency, with your agreed prices applied. A fee with no price for your organization is left out. A brand registration and a campaign vetting are charged once for each submission; a campaign is charged per `recurring_period` from its registration. Carrier fees on messages are on the SMS and MMS rates, and the fees of other sender registrations on the SMS sender rates. Returns `412` when your organization has no billing currency yet, and a retryable `503` when the rates cannot be read; a page is never returned with rates missing. Requires the `rates` permission in the workspace, or the organization's `org:billing` permission, with which the workspace can be left out. Without a credential the response is Bird's default rates, in `currency`; a credential that does not authenticate returns `401`, never default rates.
+ *
+ */
+export const listBillingSms10DlcRates = <ThrowOnError extends boolean = false>(
+  options?: Options<ListBillingSms10DlcRatesData, ThrowOnError>,
+): RequestResult<
+  ListBillingSms10DlcRatesResponses,
+  ListBillingSms10DlcRatesErrors,
+  ThrowOnError
+> =>
+  (options?.client ?? client).get<
+    ListBillingSms10DlcRatesResponses,
+    ListBillingSms10DlcRatesErrors,
+    ThrowOnError
+  >({
+    security: [
+      { scheme: "bearer", type: "http" },
+      {
+        in: "cookie",
+        name: "bird_session",
+        type: "apiKey",
+      },
+    ],
+    url: "/v1/billing/rates/sms-10dlc",
+    ...options,
+  });
+
+/**
+ * List SMS receiving rates
+ *
+ * Returns what your organization pays to receive an SMS, per country of the receiving number, mobile network of the sender and type of the receiving number. Each rate has the fee to receive a segment, the carrier fee where one applies, and their sum. Rates are net of tax, in your organization's billing currency, with your agreed prices applied. Only countries that have a rate are listed, and a network or number type gets a row of its own only where its rate differs from the fallback row. Returns `412` when your organization has no billing currency yet, a retryable `503` when the rates cannot be read, and a `500` with `RatesNotRepresentable` when a price cannot be shown on this card, which retrying does not fix; a page is never returned with rates missing. Requires the `rates` permission in the workspace, or the organization's `org:billing` permission, with which the workspace can be left out. Without a credential the response is Bird's default rates, in `currency`; a credential that does not authenticate returns `401`, never default rates.
+ *
+ */
+export const listBillingSmsInboundRates = <
+  ThrowOnError extends boolean = false,
+>(
+  options?: Options<ListBillingSmsInboundRatesData, ThrowOnError>,
+): RequestResult<
+  ListBillingSmsInboundRatesResponses,
+  ListBillingSmsInboundRatesErrors,
+  ThrowOnError
+> =>
+  (options?.client ?? client).get<
+    ListBillingSmsInboundRatesResponses,
+    ListBillingSmsInboundRatesErrors,
+    ThrowOnError
+  >({
+    security: [
+      { scheme: "bearer", type: "http" },
+      {
+        in: "cookie",
+        name: "bird_session",
+        type: "apiKey",
+      },
+    ],
+    url: "/v1/billing/rates/sms-inbound",
+    ...options,
+  });
+
+/**
+ * List SMS sending rates
+ *
+ * Returns what your organization pays to send an SMS, per destination country, sender type, message category and mobile network. Each rate has the fee to carry a segment, the carrier fee where one applies, and their sum. Rates are net of tax, in your organization's billing currency, with your agreed prices applied. Only destinations that have a rate are listed, and a category or network gets a row of its own only where its rate differs from the fallback row. Returns `412` when your organization has no billing currency yet, a retryable `503` when the rates cannot be read, and a `500` with `RatesNotRepresentable` when a price cannot be shown on this card, which retrying does not fix; a page is never returned with rates missing. Requires the `rates` permission in the workspace, or the organization's `org:billing` permission, with which the workspace can be left out. Without a credential the response is Bird's default rates, in `currency`; a credential that does not authenticate returns `401`, never default rates.
+ *
+ */
+export const listBillingSmsOutboundRates = <
+  ThrowOnError extends boolean = false,
+>(
+  options?: Options<ListBillingSmsOutboundRatesData, ThrowOnError>,
+): RequestResult<
+  ListBillingSmsOutboundRatesResponses,
+  ListBillingSmsOutboundRatesErrors,
+  ThrowOnError
+> =>
+  (options?.client ?? client).get<
+    ListBillingSmsOutboundRatesResponses,
+    ListBillingSmsOutboundRatesErrors,
+    ThrowOnError
+  >({
+    security: [
+      { scheme: "bearer", type: "http" },
+      {
+        in: "cookie",
+        name: "bird_session",
+        type: "apiKey",
+      },
+    ],
+    url: "/v1/billing/rates/sms-outbound",
+    ...options,
+  });
+
+/**
+ * List SMS sender rates
+ *
+ * Returns what registering an SMS sender for a destination country costs your organization, per country and sender type: the one-off registration fee and the recurring fee for keeping the sender registered. Rates are net of tax, in your organization's billing currency, with your agreed prices applied. A country and sender type that is not listed has no sender registration fee. The card does not cover the fees of other programmes a sender can need, such as US 10DLC brand and campaign fees and toll-free verification. A row with a `null` sender type applies to every sender type in the country without a row of its own. Whether a sender must be registered in a country at all is not stated here. Returns `412` when your organization has no billing currency yet, a retryable `503` when the rates cannot be read, and a `500` with `RatesNotRepresentable` when a price cannot be shown on this card, which retrying does not fix; a page is never returned with rates missing. Requires the `rates` permission in the workspace, or the organization's `org:billing` permission, with which the workspace can be left out. Without a credential the response is Bird's default rates, in `currency`; a credential that does not authenticate returns `401`, never default rates.
+ *
+ */
+export const listBillingSmsSenderRates = <ThrowOnError extends boolean = false>(
+  options?: Options<ListBillingSmsSenderRatesData, ThrowOnError>,
+): RequestResult<
+  ListBillingSmsSenderRatesResponses,
+  ListBillingSmsSenderRatesErrors,
+  ThrowOnError
+> =>
+  (options?.client ?? client).get<
+    ListBillingSmsSenderRatesResponses,
+    ListBillingSmsSenderRatesErrors,
+    ThrowOnError
+  >({
+    security: [
+      { scheme: "bearer", type: "http" },
+      {
+        in: "cookie",
+        name: "bird_session",
+        type: "apiKey",
+      },
+    ],
+    url: "/v1/billing/rates/sms-senders",
+    ...options,
+  });
+
+/**
+ * List call feature rates
+ *
+ * Returns what your organization pays per minute for the call features that are charged separately from the call itself: call handling, recording, transcription and text to speech. Rates are net of tax, in your organization's billing currency, with your agreed prices applied. A feature with no price is left out. Returns `412` when your organization has no billing currency yet, and a retryable `503` when the rates cannot be read; a page is never returned with rates missing. Requires the `rates` permission in the workspace, or the organization's `org:billing` permission, with which the workspace can be left out. Without a credential the response is Bird's default rates, in `currency`; a credential that does not authenticate returns `401`, never default rates.
+ *
+ */
+export const listBillingVoiceFeatureRates = <
+  ThrowOnError extends boolean = false,
+>(
+  options?: Options<ListBillingVoiceFeatureRatesData, ThrowOnError>,
+): RequestResult<
+  ListBillingVoiceFeatureRatesResponses,
+  ListBillingVoiceFeatureRatesErrors,
+  ThrowOnError
+> =>
+  (options?.client ?? client).get<
+    ListBillingVoiceFeatureRatesResponses,
+    ListBillingVoiceFeatureRatesErrors,
+    ThrowOnError
+  >({
+    security: [
+      { scheme: "bearer", type: "http" },
+      {
+        in: "cookie",
+        name: "bird_session",
+        type: "apiKey",
+      },
+    ],
+    url: "/v1/billing/rates/voice-features",
+    ...options,
+  });
+
+/**
+ * List inbound call rates
+ *
+ * Returns what your organization pays per minute for a call arriving on one of its numbers, per country and type of the number and, where it is priced separately, the caller's line. Rates are net of tax, in your organization's billing currency, with your agreed prices applied. Only countries that have a rate are listed, and a number type or caller line gets a row of its own only where its rate differs from the fallback row. This is the rate for the call arriving on the number only: the call handling fee on the voice features card is charged on top of it, as is any other feature the call uses. Returns `412` when your organization has no billing currency yet, a retryable `503` when the rates cannot be read, and a `500` with `RatesNotRepresentable` when a price cannot be shown on this card, which retrying does not fix; a page is never returned with rates missing. Requires the `rates` permission in the workspace, or the organization's `org:billing` permission, with which the workspace can be left out. Without a credential the response is Bird's default rates, in `currency`; a credential that does not authenticate returns `401`, never default rates.
+ *
+ */
+export const listBillingVoiceInboundRates = <
+  ThrowOnError extends boolean = false,
+>(
+  options?: Options<ListBillingVoiceInboundRatesData, ThrowOnError>,
+): RequestResult<
+  ListBillingVoiceInboundRatesResponses,
+  ListBillingVoiceInboundRatesErrors,
+  ThrowOnError
+> =>
+  (options?.client ?? client).get<
+    ListBillingVoiceInboundRatesResponses,
+    ListBillingVoiceInboundRatesErrors,
+    ThrowOnError
+  >({
+    security: [
+      { scheme: "bearer", type: "http" },
+      {
+        in: "cookie",
+        name: "bird_session",
+        type: "apiKey",
+      },
+    ],
+    url: "/v1/billing/rates/voice-inbound",
+    ...options,
+  });
+
+/**
+ * List outbound call rates
+ *
+ * Returns what your organization pays per minute for a call to a destination, per destination country, breakout code and call zone. A breakout code names a set of destination numbers that share a rate, such as the mobile numbers of one network; the prefixes download says which dialled numbers each code covers. The call zone says where the call comes from relative to the destination. Rates are net of tax, in your organization's billing currency, with your agreed prices applied. A code and zone with no rate is not listed, and neither is a country Voice does not offer; whether a particular call is placed also depends on your workspace's settings. A code is listed under the country the breakout codes label it with; a call is rated under the country of the dialled number, which can differ for a code that spans countries, such as one under `+1`. Rows of one read carry one `breakout_codes_version`; when it changes between pages, or a later page comes back empty, start the read again. This is the rate for the call itself: the call handling fee on the voice features card is charged on top of it, as is any other feature the call uses. Returns `412` when your organization has no billing currency yet, a retryable `503` when the rates cannot be read, and a `500` with `RatesNotRepresentable` when a price cannot be shown on this card, which retrying does not fix; a page is never returned with rates missing. Requires the `rates` permission in the workspace, or the organization's `org:billing` permission, with which the workspace can be left out. Without a credential the response is Bird's default rates, in `currency`; a credential that does not authenticate returns `401`, never default rates. The prefixes download requires a credential.
+ *
+ */
+export const listBillingVoiceOutboundRates = <
+  ThrowOnError extends boolean = false,
+>(
+  options?: Options<ListBillingVoiceOutboundRatesData, ThrowOnError>,
+): RequestResult<
+  ListBillingVoiceOutboundRatesResponses,
+  ListBillingVoiceOutboundRatesErrors,
+  ThrowOnError
+> =>
+  (options?.client ?? client).get<
+    ListBillingVoiceOutboundRatesResponses,
+    ListBillingVoiceOutboundRatesErrors,
+    ThrowOnError
+  >({
+    security: [
+      { scheme: "bearer", type: "http" },
+      {
+        in: "cookie",
+        name: "bird_session",
+        type: "apiKey",
+      },
+    ],
+    url: "/v1/billing/rates/voice-outbound",
+    ...options,
+  });
+
+/**
+ * List WhatsApp sending rates
+ *
+ * Returns what your organization pays to send a WhatsApp message, per destination country and message category. Each rate has our fee, Meta's fee where one applies, and their sum. Rates are net of tax, in your organization's billing currency, with your agreed prices applied. Only destinations and categories that have a rate are listed. Returns `412` when your organization has no billing currency yet, a retryable `503` when the rates cannot be read, and a `500` with `RatesNotRepresentable` when a price cannot be shown on this card, which retrying does not fix; a page is never returned with rates missing. Requires the `rates` permission in the workspace, or the organization's `org:billing` permission, with which the workspace can be left out. Without a credential the response is Bird's default rates, in `currency`; a credential that does not authenticate returns `401`, never default rates.
+ *
+ */
+export const listBillingWhatsAppOutboundRates = <
+  ThrowOnError extends boolean = false,
+>(
+  options?: Options<ListBillingWhatsAppOutboundRatesData, ThrowOnError>,
+): RequestResult<
+  ListBillingWhatsAppOutboundRatesResponses,
+  ListBillingWhatsAppOutboundRatesErrors,
+  ThrowOnError
+> =>
+  (options?.client ?? client).get<
+    ListBillingWhatsAppOutboundRatesResponses,
+    ListBillingWhatsAppOutboundRatesErrors,
+    ThrowOnError
+  >({
+    security: [
+      { scheme: "bearer", type: "http" },
+      {
+        in: "cookie",
+        name: "bird_session",
+        type: "apiKey",
+      },
+    ],
+    url: "/v1/billing/rates/whatsapp-outbound",
+    ...options,
+  });
+
+/**
+ * List operator networks
+ *
+ * Returns which operator each mobile network is grouped under, so the network rows of the SMS and MMS rate cards can be shown by operator. Each row has the network's `mcc_mnc`, the same as on the rate rows, the `operator` slug and the operator's display `name`, ordered by `mcc_mnc`. The list holds no prices and is the same for every caller. A network that is not listed belongs to no listed operator. Charging and the rates never depend on it. The whole list is returned in one response. Requires the `rates` permission in the workspace, or the organization's `org:billing` permission, with which the workspace can be left out. A request without a credential is served; a credential that does not authenticate returns `401`, never the list.
+ *
+ */
+export const listBillingOperatorNetworks = <
+  ThrowOnError extends boolean = false,
+>(
+  options?: Options<ListBillingOperatorNetworksData, ThrowOnError>,
+): RequestResult<
+  ListBillingOperatorNetworksResponses,
+  ListBillingOperatorNetworksErrors,
+  ThrowOnError
+> =>
+  (options?.client ?? client).get<
+    ListBillingOperatorNetworksResponses,
+    ListBillingOperatorNetworksErrors,
+    ThrowOnError
+  >({
+    security: [
+      { scheme: "bearer", type: "http" },
+      {
+        in: "cookie",
+        name: "bird_session",
+        type: "apiKey",
+      },
+    ],
+    url: "/v1/billing/operator-networks",
     ...options,
   });
 

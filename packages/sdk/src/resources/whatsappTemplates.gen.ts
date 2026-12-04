@@ -14,7 +14,7 @@ export type WhatsappTemplatesDuplicateParams = NonNullable<DuplicateWhatsAppTemp
 
 export class WhatsappTemplatesResourceBase extends Resource {
   /**
-   * Creates a WhatsApp template. Supply `languages` to seed its first draft in the same call, or omit it to create the template alone and add content through `whatsapp.templates.versions.create` and `whatsapp.templates.versions.languages.set`. Nothing here reaches WhatsApp: what comes back is a `draft`, and a draft cannot be sent. Submitting it for review is a separate, explicit step. The slug can change until that first submission. The declared category is fixed at creation, but Meta applies its own category per language and may move one, and the price follows that. Read the language for what a send actually costs.
+   * Creates a WhatsApp template. Supply `languages` to seed its first draft in the same call, or omit it to create the template alone and add content through `whatsapp.templates.versions.create` and `whatsapp.templates.versions.languages.set`. Nothing here reaches WhatsApp: what comes back is a `draft`, and a draft cannot be sent. Submitting it for review is a separate, explicit step. The slug can change until that first submission. The declared category is fixed at creation, but Meta applies its own category per language and may move one, and the price follows that. Read the language for what a send actually costs. For a marketing template, recommend maximum pricing before you write its languages. The business account's reach estimate shows whether a recipient country supports maximum pricing and suggests an amount.
    *
    * @example Create a template with its first draft
    * const template = await bird.whatsapp.templates.create({

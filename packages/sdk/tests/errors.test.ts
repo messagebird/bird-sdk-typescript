@@ -163,6 +163,25 @@ describe("mapResponseToError", () => {
     });
     expect(refused).toBeInstanceOf(BirdValidationError);
     expect(refused.quota).toEqual({ quota_key: "webhook_subscriptions_max", scope: "workspace" });
+    const enriched = mapResponseToError(422, {
+      type: "validation_error",
+      code: "E06009",
+      message: "x",
+      quota: {
+        quota_key: "email_monthly_max",
+        scope: "organization",
+        limit: 0,
+        usage: 0,
+        resets_at: "2027-01-01T00:00:00Z",
+      },
+    });
+    expect(enriched.quota).toEqual({
+      quota_key: "email_monthly_max",
+      scope: "organization",
+      limit: 0,
+      usage: 0,
+      resets_at: "2027-01-01T00:00:00Z",
+    });
     expect(mapResponseToError(422, { type: "validation_error", code: "E06009", message: "x" }).quota).toBeUndefined();
   });
 });

@@ -331,6 +331,18 @@ export type QuotaErrorContext = {
    */
   quota_key: string;
   scope: QuotaScope;
+  /**
+   * Effective limit for the refusing scope, when available.
+   */
+  limit?: number;
+  /**
+   * Current usage against the refusing scope before this request, when available.
+   */
+  usage?: number;
+  /**
+   * When the periodic allowance resets, for period-scoped quotas.
+   */
+  resets_at?: string;
 };
 
 export type ErrorBody = {
@@ -426,6 +438,8 @@ export type ListEnvelopeWithTotal = ListEnvelope & {
    */
   total?: number | null;
 };
+
+export type AssetId = string;
 
 /**
  * Machine-readable error category for coarse client branching, the closed vocabulary shared by the top-level error `type` and per-row bulk errors.
@@ -4993,6 +5007,11 @@ export type EmailEvent = {
    */
   recipient_id: RecipientId;
   /**
+   * The broadcast stored on this event, so you can attribute engagement to the broadcast without an extra lookup. Null when the send was not part of a broadcast or the event carried no broadcast. An opt-out Bird records itself can recover the broadcast from the recipient's stored send even when the unsubscribe link named none, so it can name a broadcast where the webhook event reported null. Current servers always include the field.
+   *
+   */
+  broadcast_id?: EmailBroadcastId | null;
+  /**
    * Bounce classification. Present on `email.bounced`, `email.out_of_band_bounce`, and
    * `email.deferred` events.
    *
@@ -6174,17 +6193,38 @@ export type EmailBroadcastValidationResult = {
 
 export type EmailBroadcastPreviewContact = {
   /**
-   * The workspace contact whose values fill `bird.contact.` inputs. Required when the template or envelope reads contact data. Present values are used as they are, and a property's fallback applies only when the contact has no value for it.
+   * The workspace contact whose values fill `bird.contact.` inputs. Required when the template or envelope reads contact data, unless a preview sets `validation` to `relaxed`. Present values are used as they are, and a property's fallback applies only when the contact has no value for it.
    */
   contact_id?: ContactId;
 };
+
+/**
+ * How a broadcast preview treats a missing value.
+ *
+ * A contact property's fallback applies first in both modes, so a property with a fallback is
+ * never missing. A value is missing when nothing fills it: a parameter with no value or contact
+ * data with no `contact_id`.
+ *
+ * `strict` returns `422` naming the first missing value, the same refusal a test or send gives.
+ *
+ * `relaxed` previews anyway. Each missing value renders blank and is listed in `problems`, and a
+ * test or send still refuses them.
+ *
+ */
+export type EmailBroadcastPreviewValidation = "strict" | "relaxed";
 
 /**
  * Replacements over the saved broadcast, and the contact to render this preview for. A supplied field replaces the saved value for this preview only and an omitted field keeps it; nothing is saved. A changed template ID clears the saved language and parameters before supplied replacements apply, and repeating the same ID keeps them.
  *
  */
 export type EmailBroadcastPreviewRequest = EmailBroadcastInputOverrides &
-  EmailBroadcastPreviewContact;
+  EmailBroadcastPreviewContact & {
+    /**
+     * How the preview treats a missing value: a parameter with no value or contact data with no `contact_id`. Contact property fallbacks apply first. `strict` returns `422` naming it. `relaxed` renders it blank and lists it in `problems`. Defaults to `strict`.
+     *
+     */
+    validation?: EmailBroadcastPreviewValidation;
+  };
 
 /**
  * The broadcast inputs this render used, by name, each with the string, number, boolean or null value it used. It holds the values taken from `template.parameters` or the selected language's `template.parameter_overrides` entry, and only for names the rendered content or envelope uses. Contact values are never included. A number keeps the digits it was supplied with.
@@ -8662,6 +8702,17 @@ export type SmsMessagingProfileUpdate = {
 };
 
 /**
+ * The legal-entity classification of the brand. This determines which other fields are required. Sole proprietors must supply `contact_first_name`, `contact_last_name`, and `contact_mobile_phone`. Publicly traded companies must supply `stock_symbol`, `stock_exchange`, and `business_verification_email`. All other types must supply `legal_entity_name` and `business_registration_number`.
+ *
+ */
+export type TcrEntityType =
+  | "sole_proprietor"
+  | "private_profit"
+  | "public_profit"
+  | "non_profit"
+  | "government";
+
+/**
  * The kind of value a requirement takes. The `string` value is a single line, while `text` runs to several. The `enum` value accepts only the values listed with the requirement. The `number`, `boolean`, and `date` values take their corresponding data types. The `url` value takes a link. The `country` value takes an uppercase ISO 3166-1 alpha-2 code, such as `NL`. The `document` value means a file you upload first and then reference. All other values are supplied inline.
  *
  */
@@ -8868,6 +8919,31 @@ export type ComplianceRequirementField = {
    */
   readonly reason: string | null;
 };
+
+/**
+ * The messaging use case the campaign runs. `mixed` and `low_volume` are umbrella use cases that require a set of sub-use-cases drawn from this same list. `m2m` is machine-to-machine messaging with no human recipient. `agents_franchises` covers messaging sent by a business's agents or franchises on the brand's behalf. `proxy` covers messages relayed between two parties through an intermediary number, such as a marketplace connecting a buyer and a seller, without exposing either party's own number.
+ *
+ */
+export type TcrCampaignUseCase =
+  | "two_factor_authentication"
+  | "account_notification"
+  | "agents_franchises"
+  | "charity"
+  | "customer_care"
+  | "delivery_notification"
+  | "fraud_alert"
+  | "higher_education"
+  | "k12_education"
+  | "low_volume"
+  | "m2m"
+  | "marketing"
+  | "mixed"
+  | "political"
+  | "polling_voting"
+  | "proxy"
+  | "public_service_announcement"
+  | "security_alert"
+  | "sweepstake";
 
 /**
  * Lifecycle of an attachment. `draft` is a file that has been uploaded but nothing
@@ -9077,8 +9153,6 @@ export type AssetUploadSessionId = string;
  */
 export type AssetUploadSessionState =
   "pending" | "finalizing" | "completed" | "rejected" | "cancelled" | "expired";
-
-export type AssetId = string;
 
 /**
  * Saved publication result. Retrying completion returns this receipt even if the asset has since been removed or become unavailable.
@@ -30267,22 +30341,10 @@ export type BillingPricingInterval = {
 };
 
 /**
- * How this product is priced.
- *
- * - `plan`: it comes with the organization's subscribed plan, with usage tracked
- *   against that plan's included allowance.
- * - `metered`: it is billed per unit beyond any included allowance.
- * - `rate_card`: the per-unit price varies by attributes of the usage, such as
- *   destination, instead of being flat.
- * - `unit_subscription`: it is a standalone add-on billed as its own recurring
- *   subscription, independent of the plan.
- * - `custom`: a pricing arrangement that does not fit the other models.
- * - `counter`: usage is recorded without enforcing a spending cap or blocking
- *   requests.
+ * Billing increment as `initial/continue` whole seconds, both 1–999, for example, '60/6' bills a 60-second minimum then in 6-second steps.
  *
  */
-export type BillingPricingModel =
-  "plan" | "metered" | "rate_card" | "unit_subscription" | "custom" | "counter";
+export type BillingPriceIncrement = string;
 
 /**
  * Physical type of a phone number. A `uifn` is a universal international freephone number (+800): it belongs to no country, so its `country_code` is `XX`, and it receives voice calls only. New number types may be added over time, so treat unrecognized values as supported types rather than errors.
@@ -30676,74 +30738,677 @@ export type NumberUpdate = {
  */
 export type AutomationPortKey = string;
 
-export type BillingResolvedPrice = {
+/**
+ * Field that orders a rate card listed by item.
+ */
+export type BillingRateItemSortField = "item";
+
+/**
+ * What an Apple Messages for Business rate is for:
+ * - `monthly_active_contact`: One contact of one business in one workspace, charged at your first message to it in a calendar month, counted in UTC. The same person messaged by two businesses is two contacts.
+ * - `invitation`: One invitation, charged once before it is sent. The fee stays when the send then fails.
+ */
+export type BillingAmbRateItem = "monthly_active_contact" | "invitation";
+
+/**
+ * What one `rate` pays for.
+ */
+export type BillingAmbRateUnit = "contact" | "invitation";
+
+/**
+ * The price of one unit on a rate card, net of tax, in `currency_code`. Every amount is a decimal string. Where the rate is made of our own fee and a third-party fee we pass on, the two are stated as well, under the names they have in `cost` on a message; a fee that does not apply is left out.
+ *
+ */
+export type BillingRate = {
   /**
-   * Whether a published price matched. True includes an explicitly published zero price. False means no price matched and the zero amounts are placeholders, not a quote.
+   * The price of one unit. Where the rate has two fees, it is the sum of the fees present.
    */
-  is_priced: boolean;
+  amount: string;
   /**
-   * The net unit price, before tax.
+   * Your organization's billing currency. Every amount is in it.
    */
-  unit_price: Money;
+  currency_code: CurrencyCode;
   /**
-   * The tax rate applied to this price for your organization, as a decimal (for example `0.21` for 21%). `0` if your organization is tax-exempt or no tax applies.
+   * Our own fee for one unit, on a rate made of two fees. It is the rate behind `cost.transaction_amount` on a message. Left out on a rate with a single fee, and where this fee is not priced.
+   *
    */
-  tax_rate: string;
+  transaction_amount?: string;
   /**
-   * The tax charged on one unit, computed from `unit_price` and `tax_rate`.
+   * The third-party fee passed on for one unit. It is the rate behind `cost.passthrough_amount` on a message. Left out on a rate with a single fee, and where no such fee applies.
+   *
    */
-  tax_amount: Money;
+  passthrough_amount?: string;
+};
+
+/**
+ * What your organization pays for one unit of an Apple Messages for Business fee.
+ *
+ */
+export type BillingAmbRate = {
+  item: BillingAmbRateItem;
+  unit: BillingAmbRateUnit;
   /**
-   * The total your organization is charged per unit, that is, `unit_price` plus `tax_amount`.
+   * The price of one `unit`, net of tax, in your organization's billing currency, after your agreed prices are applied.
+   *
    */
-  gross_price: Money;
+  rate: BillingRate;
+};
+
+export type BillingAmbRateList = {
+  data: Array<BillingAmbRate>;
+} & ListEnvelope;
+
+/**
+ * What an email rate is for:
+ * - `email`: One email charged to your balance: a message accepted for one recipient, sent on its own or in a broadcast, or one inbound email delivered to you. Email inside your plan's allowance is not charged at this rate.
+ * - `dedicated_ip`: One dedicated IP address, charged per `recurring_period` for as long as you keep it.
+ */
+export type BillingEmailRateItem = "email" | "dedicated_ip";
+
+/**
+ * What one `rate` pays for.
+ */
+export type BillingEmailRateUnit = "email" | "ip_address";
+
+/**
+ * What your organization pays for one unit of an email item: an email charged to your balance, or a dedicated IP address for one period.
+ *
+ */
+export type BillingEmailRate = {
+  item: BillingEmailRateItem;
+  unit: BillingEmailRateUnit;
   /**
-   * Number of units that form one chargeable block. Overage usage is ceiling-rounded to the nearest multiple of this value before the unit price is applied. A value of 1 charges per individual unit.
+   * The price of one `unit`, net of tax, in your organization's billing currency, after your agreed prices and your plan's rates are applied. On `dedicated_ip` it is the price of one IP address per `recurring_period`, the rate a new IP address is subscribed at; a renewal is charged the rate that applies when it renews, and an IP address your plan includes is not charged. On `email` it is the rate in effect when the card is read; a broadcast recipient is not charged on a legacy Email plan.
+   *
    */
-  billing_unit_size: number;
+  rate: BillingRate;
   /**
-   * The billing rounding window for time-based products, expressed as `{initial_seconds}/{continuation_seconds}`. For example, `60/60` means each unit covers 60 seconds. `null` for per-unit products.
+   * The period `rate` covers on `dedicated_ip`. `null` on `email`, which is charged per email.
    */
-  increment?: string | null;
+  recurring_period: BillingPricingInterval | null;
   /**
-   * Pricing dimensions that determined this price (for example, `country_code`, `sender_type`).
+   * How many `recurring_period`s one charge bills at once, so a charge for an IP address your plan does not include is `rate` multiplied by this. It is your signed contract's billing frequency where one applies, and the product's own count otherwise. `null` on `email`.
+   *
    */
-  dimensions: {
-    [key: string]: string;
-  };
+  intervals_per_charge: number | null;
+};
+
+export type BillingEmailRateList = {
+  data: Array<BillingEmailRate>;
+} & ListEnvelope;
+
+/**
+ * Field that orders a rate card listed by unit.
+ */
+export type BillingRateUnitSortField = "unit";
+
+/**
+ * What one `rate` pays for.
+ */
+export type BillingLookupEmailRateUnit = "lookup";
+
+/**
+ * What your organization pays for one answered email lookup, at the pay-as-you-go price charged to your wallet. Lookups made under a Lookup plan follow that plan's allowance and overage terms, which are not quoted here.
+ *
+ */
+export type BillingLookupEmailRate = {
+  unit: BillingLookupEmailRateUnit;
   /**
-   * Display name of the product this price was resolved for.
+   * The price of one `unit`, net of tax, in your organization's billing currency, after your agreed prices are applied.
+   *
+   */
+  rate: BillingRate;
+};
+
+export type BillingLookupEmailRateList = {
+  data: Array<BillingLookupEmailRate>;
+} & ListEnvelope;
+
+/**
+ * Field that orders a rate card listed by country.
+ */
+export type BillingRateCountrySortField = "country_code";
+
+/**
+ * What a phone number lookup rate is for:
+ * - `lookup`: The lookup itself, charged once per lookup.
+ * - `classification`, `porting`, `presence`, `roaming`, `sim_swap`, `score`: One property, charged in addition to the lookup when you request it and it is delivered.
+ */
+export type BillingLookupPhoneNumberRateItem =
+  | "lookup"
+  | "classification"
+  | "porting"
+  | "presence"
+  | "roaming"
+  | "sim_swap"
+  | "score";
+
+/**
+ * What one `rate` pays for.
+ */
+export type BillingLookupPhoneNumberRateUnit = "lookup" | "property";
+
+/**
+ * What your organization pays for one item of a phone number lookup. Rows with a `null` `country_code` or `mcc_mnc` are fallbacks. To find the rate of an item, look for its row with the number's country and network, then its country and a `null` network, then the row where both are `null`. The first row found is the rate.
+ *
+ */
+export type BillingLookupPhoneNumberRate = {
+  /**
+   * The country of the looked-up number this rate is specific to. `null` on a rate that applies to every country without a row of its own.
+   *
+   */
+  country_code: CountryCode | null;
+  /**
+   * The mobile network of the looked-up number this rate is specific to, as its MCC and MNC digits. `null` on a rate that applies to every network without a row of its own.
+   *
+   */
+  mcc_mnc: string | null;
+  item: BillingLookupPhoneNumberRateItem;
+  unit: BillingLookupPhoneNumberRateUnit;
+  /**
+   * The price of one `unit`, net of tax, in your organization's billing currency, after your agreed prices are applied.
+   *
+   */
+  rate: BillingRate;
+};
+
+export type BillingLookupPhoneNumberRateList = {
+  data: Array<BillingLookupPhoneNumberRate>;
+} & ListEnvelope;
+
+/**
+ * What a message rate is charged per:
+ * - `message`: One message, whatever its length.
+ */
+export type BillingMessageRateUnit = "message";
+
+/**
+ * What your organization pays to receive one MMS. Rows with a `null` `mcc_mnc` or `sender_type` are fallbacks. To find the rate for a message, take the rows for the country of the number that received it, then look for a row with the sender's network and the receiving number's type, then that network and a `null` type, then a `null` network and that type, then the row where both are `null`. The first row found is the rate.
+ *
+ */
+export type BillingMmsInboundRate = {
+  /**
+   * The country of the number that receives the message.
+   */
+  country_code: CountryCode;
+  /**
+   * The mobile network of the subscriber who sent the message, as its MCC and MNC digits, not the network of the receiving number. `null` on a rate that applies to every network without a row of its own.
+   *
+   */
+  mcc_mnc: string | null;
+  /**
+   * The type of the receiving number this rate is specific to. A number that receives messages is a `long_code`, `short_code` or `toll_free`. `null` on a rate that applies to every number type without a row of its own.
+   *
+   */
+  sender_type: SmsSenderType | null;
+  unit: BillingMessageRateUnit;
+  /**
+   * What one received message costs. `transaction_amount` is what we charge to receive it. It is left out where receiving is not priced at this row, with every fallback tried; the message is still received and its carrier fee still charged, and such a message has a `null` `cost`, because `cost` is only reported when the message fee priced. `passthrough_amount` is the carrier fee. It is left out when this row carries none, which on a row with a `null` `mcc_mnc` says nothing about the networks that have a row of their own. It is charged only when the message arrives with both a carrier name and a network code. `amount` is what a received message costs when both fees are charged at this row's network and number type.
+   *
+   */
+  rate: BillingRate;
+};
+
+export type BillingMmsInboundRateList = {
+  data: Array<BillingMmsInboundRate>;
+} & ListEnvelope;
+
+/**
+ * What your organization pays to send one MMS to a destination. Rows with a `null` `category` or `mcc_mnc` are fallbacks. To find the rate for a message, take the rows for its destination country and sender type, then look for a row with the message's category and network, then its category and a `null` network, then a `null` category and its network, then the row where both are `null`. The first row found is the rate.
+ *
+ */
+export type BillingMmsOutboundRate = {
+  /**
+   * The destination country.
+   */
+  country_code: CountryCode;
+  /**
+   * The destination mobile network this rate is specific to, as its MCC and MNC digits. `null` on a rate that applies to every network without a row of its own.
+   *
+   */
+  mcc_mnc: string | null;
+  sender_type: SmsSenderType;
+  /**
+   * The message category this rate is specific to. `null` on a rate that applies to every category without a row of its own.
+   *
+   */
+  category: SmsMessageCategory | null;
+  unit: BillingMessageRateUnit;
+  /**
+   * What one message costs. `transaction_amount` is what we charge to carry it and is always present on this card. It is charged when the message is sent, on the network a lookup of the destination number returns; when that lookup fails the message pays the `transaction_amount` of the row with a `null` `mcc_mnc`. `passthrough_amount` is the carrier fee. It is left out when this row carries none, which on a row with a `null` `mcc_mnc` says nothing about the networks that have a row of their own. It is charged only once the message is reported delivered, on the network the delivery report names, so an undelivered message does not pay it. `amount` is what a delivered message costs when both fees are charged on this row's network; a message whose two fees are charged on different rows pays the `transaction_amount` of one and the `passthrough_amount` of the other.
+   *
+   */
+  rate: BillingRate;
+};
+
+export type BillingMmsOutboundRateList = {
+  data: Array<BillingMmsOutboundRate>;
+} & ListEnvelope;
+
+/**
+ * What your organization pays for a new number, net of tax, in your billing currency. The fields have the meaning of the same fields on an available number's `pricing`.
+ *
+ */
+export type BillingNumberRatePricing = {
+  /**
+   * One-off setup fee, net of tax. Its `amount` is `"0"` when the published fee is zero. `null` when no setup fee applies to this country and number type.
+   *
+   */
+  setup_price: Money | null;
+  /**
+   * What your organization is charged for the number per `recurring_period`, net of tax, after your agreed prices are applied.
+   *
+   */
+  recurring_price: Money;
+  /**
+   * The period `recurring_price` covers.
+   */
+  recurring_period: BillingPricingInterval;
+  /**
+   * How many `recurring_period`s one charge bills at once. Your organization is charged `recurring_price` multiplied by this at purchase and at each renewal.
+   *
+   */
+  intervals_per_charge: number;
+};
+
+/**
+ * What a phone number costs your organization to acquire in a country, by number type. It is the price a new number is subscribed at. A number you already hold can carry its own price, which is on the number itself.
+ *
+ */
+export type BillingNumberRate = {
+  /**
+   * The country of the number.
+   */
+  country_code: CountryCode;
+  number_type: NumberType;
+  pricing: BillingNumberRatePricing;
+};
+
+export type BillingNumberRateList = {
+  data: Array<BillingNumberRate>;
+} & ListEnvelope;
+
+/**
+ * What a US 10DLC registration rate is for:
+ * - `brand_registration`: Registering a brand, charged once for each registration submitted. Priced by the brand's `entity_type`.
+ * - `campaign`: Keeping a campaign registered, charged per `recurring_period` from the campaign's registration. Priced by the campaign's `use_case`.
+ * - `campaign_vetting`: The review of a campaign, charged once for each submission of the campaign.
+ */
+export type BillingSms10DlcRateItem =
+  "brand_registration" | "campaign" | "campaign_vetting";
+
+/**
+ * What one fee pays for.
+ */
+export type BillingSms10DlcRateUnit =
+  "registration" | "campaign" | "submission";
+
+/**
+ * The fee of one `unit`, net of tax, in your organization's billing currency, after your agreed prices are applied, in the shape the SMS sender rates use. A `brand_registration` or `campaign_vetting` fee is the `setup_price` and a `campaign` fee the `recurring_price`; the other price is `null`.
+ *
+ */
+export type BillingSms10DlcRatePricing = {
+  /**
+   * The fee charged once for each `unit`: a brand registration, or a campaign's submission for vetting. `null` on a `campaign` rate.
+   *
+   */
+  setup_price: Money | null;
+  /**
+   * The price per `recurring_period` a new campaign is subscribed at. A renewal is charged the rate that applies when it renews. `null` on a fee charged once.
+   *
+   */
+  recurring_price: Money | null;
+  /**
+   * The period `recurring_price` covers. `null` on a fee charged once.
+   */
+  recurring_period: BillingPricingInterval | null;
+  /**
+   * How many `recurring_period`s one charge bills at once, so a charge is `recurring_price` multiplied by this. It is your signed contract's billing frequency where one applies, and the product's own count otherwise. `null` on a fee charged once.
+   *
+   */
+  intervals_per_charge: number | null;
+};
+
+/**
+ * What your organization pays for one US 10DLC registration fee. Carrier fees on messages and the fees of other sender registrations are not on this card.
+ *
+ */
+export type BillingSms10DlcRate = {
+  item: BillingSms10DlcRateItem;
+  /**
+   * The brand entity type a `brand_registration` rate applies to. `null` on other items. A sole proprietor is not listed, because a sole proprietor brand cannot be registered yet.
+   *
+   */
+  entity_type: TcrEntityType | null;
+  /**
+   * The campaign use case a `campaign` rate applies to. `null` on other items.
+   */
+  use_case: TcrCampaignUseCase | null;
+  unit: BillingSms10DlcRateUnit;
+  pricing: BillingSms10DlcRatePricing;
+};
+
+export type BillingSms10DlcRateList = {
+  data: Array<BillingSms10DlcRate>;
+} & ListEnvelope;
+
+/**
+ * What an SMS rate is charged per:
+ * - `segment`: One message segment. A long message is sent as several segments and charged for each.
+ */
+export type BillingSmsRateUnit = "segment";
+
+/**
+ * What your organization pays to receive one SMS segment. Rows with a `null` `mcc_mnc` or `sender_type` are fallbacks. To find the rate for a message, take the rows for the country of the number that received it, then look for a row with the sender's network and the receiving number's type, then that network and a `null` type, then a `null` network and that type, then the row where both are `null`. The first row found is the rate.
+ *
+ */
+export type BillingSmsInboundRate = {
+  /**
+   * The country of the number that receives the message.
+   */
+  country_code: CountryCode;
+  /**
+   * The mobile network of the subscriber who sent the message, as its MCC and MNC digits, not the network of the receiving number. `null` on a rate that applies to every network without a row of its own.
+   *
+   */
+  mcc_mnc: string | null;
+  /**
+   * The type of the receiving number this rate is specific to. A number that receives messages is a `long_code`, `short_code` or `toll_free`. `null` on a rate that applies to every number type without a row of its own.
+   *
+   */
+  sender_type: SmsSenderType | null;
+  unit: BillingSmsRateUnit;
+  /**
+   * What one received segment costs. `transaction_amount` is what we charge to receive it. It is left out where receiving is not priced at this row, with every fallback tried; the message is still received and its carrier fee still charged, and such a message has a `null` `cost`, because `cost` is only reported when the message fee priced. `passthrough_amount` is the carrier fee. It is left out when this row carries none, which on a row with a `null` `mcc_mnc` says nothing about the networks that have a row of their own. It is charged only when the message arrives with both a carrier name and a network code. `amount` is what a received segment costs when both fees are charged at this row's network and number type.
+   *
+   */
+  rate: BillingRate;
+};
+
+export type BillingSmsInboundRateList = {
+  data: Array<BillingSmsInboundRate>;
+} & ListEnvelope;
+
+/**
+ * What your organization pays to send one SMS segment to a destination. Rows with a `null` `category` or `mcc_mnc` are fallbacks. To find the rate for a message, take the rows for its destination country and sender type, then look for a row with the message's category and network, then its category and a `null` network, then a `null` category and its network, then the row where both are `null`. The first row found is the rate.
+ *
+ */
+export type BillingSmsOutboundRate = {
+  /**
+   * The destination country.
+   */
+  country_code: CountryCode;
+  /**
+   * The destination mobile network this rate is specific to, as its MCC and MNC digits. `null` on a rate that applies to every network without a row of its own.
+   *
+   */
+  mcc_mnc: string | null;
+  sender_type: SmsSenderType;
+  /**
+   * The message category this rate is specific to. `null` on a rate that applies to every category without a row of its own.
+   *
+   */
+  category: SmsMessageCategory | null;
+  unit: BillingSmsRateUnit;
+  /**
+   * What one segment costs. `transaction_amount` is what we charge to carry it and is always present on this card. It is charged when the message is sent, on the network a lookup of the destination number returns; when that lookup fails the message pays the `transaction_amount` of the row with a `null` `mcc_mnc`. `passthrough_amount` is the carrier fee. It is left out when this row carries none, which on a row with a `null` `mcc_mnc` says nothing about the networks that have a row of their own. It is charged only once the message is reported delivered, on the network the delivery report names, so an undelivered message does not pay it. `amount` is what a delivered segment costs when both fees are charged on this row's network; a message whose two fees are charged on different rows pays the `transaction_amount` of one and the `passthrough_amount` of the other.
+   *
+   */
+  rate: BillingRate;
+};
+
+export type BillingSmsOutboundRateList = {
+  data: Array<BillingSmsOutboundRate>;
+} & ListEnvelope;
+
+/**
+ * What your organization pays for a sender registration, net of tax, in your billing currency. At least one of the two fees is present on a row.
+ *
+ */
+export type BillingSmsSenderRatePricing = {
+  /**
+   * One-off fee charged once for the registration, net of tax. Its `amount` is `"0"` when the published fee is zero. `null` when no registration fee applies.
+   *
+   */
+  setup_price: Money | null;
+  /**
+   * The rate per `recurring_period` a new registration is subscribed at for keeping the sender registered, net of tax, after your agreed prices are applied. It is the rate before any registrations your plan includes, which are not charged. A renewal is charged the rate that applies when it renews. `null` when no recurring fee applies.
+   *
+   */
+  recurring_price: Money | null;
+  /**
+   * The period `recurring_price` covers. `null` when no recurring fee applies.
+   */
+  recurring_period: BillingPricingInterval | null;
+  /**
+   * How many `recurring_period`s one charge bills at once, so a charge is `recurring_price` multiplied by this. It is your signed contract's billing frequency where one applies, and the product's own count otherwise. `null` when no recurring fee applies.
+   *
+   */
+  intervals_per_charge: number | null;
+};
+
+/**
+ * What registering an SMS sender for a destination country costs your organization. Rows with a `null` `sender_type` are fallbacks: to find the fees of a sender, take the row for its destination country and sender type, then the row for that country with a `null` sender type. A country and sender type with no row has no sender registration fee; fees of other programmes, such as US 10DLC and toll-free verification, are not on this card.
+ *
+ */
+export type BillingSmsSenderRate = {
+  /**
+   * The destination country the sender is registered for.
+   */
+  country_code: CountryCode;
+  /**
+   * The sender type these fees are specific to. `null` on a row that applies to every sender type in the country without a row of its own.
+   *
+   */
+  sender_type: SmsSenderType | null;
+  pricing: BillingSmsSenderRatePricing;
+};
+
+export type BillingSmsSenderRateList = {
+  data: Array<BillingSmsSenderRate>;
+} & ListEnvelope;
+
+/**
+ * A call feature that is charged separately from the call rate:
+ * - `call_handling`: Bird's per-minute fee for carrying a call. A call pays it once, however many legs it has.
+ * - `recording`: Recording a call's audio.
+ * - `transcription`: Turning a recording into text.
+ * - `text_to_speech`: Speech prepared for a call. The full length of the prepared audio is charged, including audio reused from an earlier prompt and audio the caller hangs up on before it has played.
+ */
+export type BillingVoiceFeature =
+  "call_handling" | "recording" | "transcription" | "text_to_speech";
+
+/**
+ * The time a rate is quoted for:
+ * - `minute`: The rate is the price of one minute.
+ */
+export type BillingRateTimeUnit = "minute";
+
+/**
+ * What your organization pays for one call feature. The feature is charged separately from the rate of the call itself and from the other features.
+ *
+ */
+export type BillingVoiceFeatureRate = {
+  item: BillingVoiceFeature;
+  unit: BillingRateTimeUnit;
+  /**
+   * How the feature's duration is rounded before it is priced, as `{first}/{subsequent}` whole seconds. For example, `1/1` charges by the second and `60/60` charges whole minutes. To price a duration, round it up by the increment, multiply the seconds by `rate` and divide by 60. `null` when the price carries no increment.
+   *
+   */
+  increment: BillingPriceIncrement | null;
+  /**
+   * The price of one `unit`, net of tax, in your organization's billing currency, after your agreed prices are applied.
+   *
+   */
+  rate: BillingRate;
+};
+
+export type BillingVoiceFeatureRateList = {
+  data: Array<BillingVoiceFeatureRate>;
+} & ListEnvelope;
+
+/**
+ * The kind of line a caller rings from:
+ * - `fixed`: A landline.
+ * - `mobile`: A mobile phone.
+ * - `payphone`: A public payphone.
+ */
+export type BillingVoiceCallerLineType = "fixed" | "mobile" | "payphone";
+
+/**
+ * What your organization pays per minute for a call arriving on one of its numbers. It does not include the call handling fee or any other call feature, which are charged separately. Rows with a `null` `number_type` or `caller_line_type` are fallbacks. To find the rate for a call, take the rows for the country of the number that received it, then look for a row with the number's type and the caller's line, then that type and a `null` line, then a `null` type and that line, then the row where both are `null`. The first row found is the rate.
+ *
+ */
+export type BillingVoiceInboundRate = {
+  /**
+   * The country of the number that receives the call.
+   */
+  country_code: CountryCode;
+  /**
+   * The type of the receiving number this rate is specific to. `null` on a rate that applies to every number type without a row of its own.
+   *
+   */
+  number_type: NumberType | null;
+  /**
+   * The caller's line this rate is specific to. A line-specific rate applies only when the caller is in the number's own country; every other call pays the row with a `null` line. `null` on a rate that applies to every caller without a row of their own.
+   *
+   */
+  caller_line_type: BillingVoiceCallerLineType | null;
+  unit: BillingRateTimeUnit;
+  /**
+   * How the call's duration is rounded before it is priced, as `{first}/{subsequent}` whole seconds. For example, `1/1` charges by the second and `60/60` charges whole minutes. To price a call, round its duration up by the increment, multiply the seconds by `rate` and divide by 60. `null` when the price carries no increment.
+   *
+   */
+  increment: BillingPriceIncrement | null;
+  /**
+   * The price of one `unit`, net of tax, in your organization's billing currency, after your agreed prices are applied.
+   *
+   */
+  rate: BillingRate;
+};
+
+export type BillingVoiceInboundRateList = {
+  data: Array<BillingVoiceInboundRate>;
+} & ListEnvelope;
+
+/**
+ * The kind of line a call goes to:
+ * - `mobile`: A mobile line.
+ * - `fixed`: A fixed line, such as a landline.
+ * - `toll_free`: A line that is free for its callers.
+ */
+export type BillingVoiceDestinationType = "mobile" | "fixed" | "toll_free";
+
+/**
+ * Where a call comes from relative to its destination, decided from the country of the caller
+ * ID the call presents:
+ * - `domestic`: The caller is in the destination country.
+ * - `eea`: The caller and the destination are in different countries of the European calling zone, which is the European Economic Area and the United Kingdom.
+ * - `international`: Any other call, and any call whose caller ID is absent, is not verified or has no known country.
+ */
+export type BillingVoiceCallZone = "domestic" | "eea" | "international";
+
+/**
+ * What your organization pays per minute for a call to the numbers of one breakout code, from one call zone. To find the rate for a call, find the breakout code of the dialled number in the prefixes download, then take the row with that code and the call's zone.
+ *
+ */
+export type BillingVoiceOutboundRate = {
+  /**
+   * The country the breakout code is labelled with. It is the country of the numbers the code covers, except for a code that spans countries, where a number can belong to another one.
+   *
+   */
+  country_code: CountryCode;
+  /**
+   * The set of destination numbers this rate applies to. Codes can be renamed, split or merged when the breakout codes are revised, which changes `breakout_codes_version`.
+   *
+   */
+  breakout_code: string;
+  /**
+   * The kind of line the code's numbers are. `null` when the code covers more than one kind of line, or lines Bird cannot classify; its rate still applies to every number its prefixes cover.
+   *
+   */
+  line_type: BillingVoiceDestinationType | null;
+  call_zone: BillingVoiceCallZone;
+  unit: BillingRateTimeUnit;
+  /**
+   * How the call's duration is rounded before it is priced, as `{first}/{subsequent}` whole seconds. For example, `1/1` charges by the second and `60/60` charges whole minutes. To price a call, round its duration up by the increment, multiply the seconds by `rate` and divide by 60. `null` when the price carries no increment, and on a free rate, which is charged without one.
+   *
+   */
+  increment: BillingPriceIncrement | null;
+  /**
+   * The price of one `unit`, net of tax, in your organization's billing currency, after your agreed prices are applied.
+   *
+   */
+  rate: BillingRate;
+  /**
+   * The version of the breakout codes this row's code belongs to. The prefixes download carries the same number; when your copy has another, download it again.
+   *
+   */
+  breakout_codes_version: number;
+};
+
+export type BillingVoiceOutboundRateList = {
+  data: Array<BillingVoiceOutboundRate>;
+} & ListEnvelope;
+
+/**
+ * The category a WhatsApp message is charged under:
+ * - `service`: A message that is not a template, and any message a Meta Business Agent sends.
+ * - `authentication`: A template message that delivers a one-time passcode.
+ * - `authentication_international`: An authentication message to a recipient in another country, as Meta bills it.
+ * - `utility`: A template message about something the recipient did or asked for.
+ * - `marketing`: A promotional template message.
+ */
+export type BillingWhatsAppRateCategory =
+  | "service"
+  | "authentication"
+  | "authentication_international"
+  | "utility"
+  | "marketing";
+
+/**
+ * What your organization pays to send one WhatsApp message to a country in a category.
+ *
+ */
+export type BillingWhatsAppOutboundRate = {
+  /**
+   * The destination country.
+   */
+  country_code: CountryCode;
+  category: BillingWhatsAppRateCategory;
+  unit: BillingMessageRateUnit;
+  /**
+   * What one message costs. `transaction_amount` is our fee and is always present on this card. It is charged when the message is processed for sending, after the send request returned `202`, so a message rejected in processing does not pay it. It is charged under the category of its template, or under `service` for a free-form message and for any message a Meta Business Agent sends. We never charge under `authentication_international`, so on that row it is our `authentication` fee for the same country, which is what such a message pays. `passthrough_amount` is Meta's fee. It is left out when Meta prices none for this category and country. It is charged when Meta reports the message delivered or read as a regular-priced message, under the category and country Meta reports, so a free conversation or an undelivered message does not pay it, and a marketing message sent with a maximum price pays the cost Meta reports for that delivery instead. `amount` is what a one-to-one message costs when Meta bills it in this row's category and country; when Meta bills another category the message pays the `transaction_amount` of one row and the `passthrough_amount` of another. In a group, our fee is charged once per message at the rate of the sending number's country, and Meta's fee once per participant reached, in that participant's country. This card lists only the countries you can send to one-to-one, so a participant's country with no row here can still pay Meta's fee: a missing row does not mean that fee is zero.
+   *
+   */
+  rate: BillingRate;
+};
+
+export type BillingWhatsAppOutboundRateList = {
+  data: Array<BillingWhatsAppOutboundRate>;
+} & ListEnvelope;
+
+/**
+ * The operator one mobile network is grouped under when the network rows of the SMS and MMS rate cards are shown by operator.
+ *
+ */
+export type BillingOperatorNetwork = {
+  /**
+   * The mobile network, as its MCC and MNC digits, the same as on the SMS and MMS rate rows.
+   */
+  mcc_mnc: string;
+  /**
+   * The slug of the operator the network is grouped under.
+   */
+  operator: string;
+  /**
+   * The operator's display name. Every network of one operator carries the same name.
    */
   name: string;
-  /**
-   * Customer-facing description of the product this price was resolved for, when set.
-   */
-  readonly external_description?: string | null;
-  pricing_model: BillingPricingModel;
-  /**
-   * Whether your organization's next unit of this `unit_subscription` product, with the requested `dimensions`, is free because a plan includes it. It reflects the organization's current active entitlements, whatever `plan_id` is requested, so it does not describe a candidate plan. A unit with dimensions that no included pattern matches is not free. `unit_price` and `gross_price` stay the published price a unit pays beyond the included units. Always `false` for other pricing models.
-   */
-  included: boolean;
-  /**
-   * Compatibility alias for `pricing_interval.unit`. Only present when `pricing_model` is `unit_subscription`, or `plan` with configured recurring terms. Omitted for other pricing models and plans without configured terms.
-   *
-   * @deprecated
-   */
-  readonly billing_interval?: BillingInterval;
-  /**
-   * Compatibility alias for `intervals_per_charge`. Only present when `pricing_model` is `unit_subscription`, or `plan` with configured recurring terms. Omitted for other pricing models and plans without configured terms.
-   *
-   * @deprecated
-   */
-  readonly billing_interval_count?: number;
-  /**
-   * Period covered by the resolved recurring rate. Present for `unit_subscription` products and plans with configured recurring terms. Omitted for other pricing models and plans without configured terms.
-   */
-  pricing_interval?: BillingPricingInterval;
-  /**
-   * Number of complete pricing intervals bought by each recurring charge. Renewal duration is `pricing_interval.count` multiplied by this value. Present alongside `pricing_interval` for `unit_subscription` products and plans with configured recurring terms; omitted otherwise.
-   */
-  intervals_per_charge?: number;
+};
+
+export type BillingOperatorNetworkList = {
+  data: Array<BillingOperatorNetwork>;
 };
 
 /**
@@ -35008,6 +35673,11 @@ export type EmailEventWritable = {
    * Recipient this event applies to.
    */
   recipient_id: RecipientId;
+  /**
+   * The broadcast stored on this event, so you can attribute engagement to the broadcast without an extra lookup. Null when the send was not part of a broadcast or the event carried no broadcast. An opt-out Bird records itself can recover the broadcast from the recipient's stored send even when the unsubscribe link named none, so it can name a broadcast where the webhook event reported null. Current servers always include the field.
+   *
+   */
+  broadcast_id?: EmailBroadcastId | null;
   /**
    * Bounce classification. Present on `email.bounced`, `email.out_of_band_bounce`, and
    * `email.deferred` events.
@@ -40760,60 +41430,6 @@ export type NumbersOrderWritable = {
 export type NumbersOrderListWritable = {
   data: Array<NumbersOrderWritable>;
 } & ListEnvelope;
-
-export type BillingResolvedPriceWritable = {
-  /**
-   * Whether a published price matched. True includes an explicitly published zero price. False means no price matched and the zero amounts are placeholders, not a quote.
-   */
-  is_priced: boolean;
-  /**
-   * The net unit price, before tax.
-   */
-  unit_price: Money;
-  /**
-   * The tax rate applied to this price for your organization, as a decimal (for example `0.21` for 21%). `0` if your organization is tax-exempt or no tax applies.
-   */
-  tax_rate: string;
-  /**
-   * The tax charged on one unit, computed from `unit_price` and `tax_rate`.
-   */
-  tax_amount: Money;
-  /**
-   * The total your organization is charged per unit, that is, `unit_price` plus `tax_amount`.
-   */
-  gross_price: Money;
-  /**
-   * Number of units that form one chargeable block. Overage usage is ceiling-rounded to the nearest multiple of this value before the unit price is applied. A value of 1 charges per individual unit.
-   */
-  billing_unit_size: number;
-  /**
-   * The billing rounding window for time-based products, expressed as `{initial_seconds}/{continuation_seconds}`. For example, `60/60` means each unit covers 60 seconds. `null` for per-unit products.
-   */
-  increment?: string | null;
-  /**
-   * Pricing dimensions that determined this price (for example, `country_code`, `sender_type`).
-   */
-  dimensions: {
-    [key: string]: string;
-  };
-  /**
-   * Display name of the product this price was resolved for.
-   */
-  name: string;
-  pricing_model: BillingPricingModel;
-  /**
-   * Whether your organization's next unit of this `unit_subscription` product, with the requested `dimensions`, is free because a plan includes it. It reflects the organization's current active entitlements, whatever `plan_id` is requested, so it does not describe a candidate plan. A unit with dimensions that no included pattern matches is not free. `unit_price` and `gross_price` stay the published price a unit pays beyond the included units. Always `false` for other pricing models.
-   */
-  included: boolean;
-  /**
-   * Period covered by the resolved recurring rate. Present for `unit_subscription` products and plans with configured recurring terms. Omitted for other pricing models and plans without configured terms.
-   */
-  pricing_interval?: BillingPricingInterval;
-  /**
-   * Number of complete pricing intervals bought by each recurring charge. Renewal duration is `pricing_interval.count` multiplied by this value. Present alongside `pricing_interval` for `unit_subscription` products and plans with configured recurring terms; omitted otherwise.
-   */
-  intervals_per_charge?: number;
-};
 
 export type BillingWalletWritable = {
   id: WalletId;
@@ -61979,6 +62595,11 @@ export type ListAmbBusinessAccountEventsErrors = {
    * Internal server error
    */
   500: Error;
+  /**
+   * The service is temporarily unavailable. If `Retry-After` is present, wait for that delay before retrying; otherwise, retry with exponential backoff. Reuse the same idempotency key and request when retrying a mutation.
+   *
+   */
+  503: Error;
 };
 
 export type ListAmbBusinessAccountEventsError =
@@ -62067,6 +62688,11 @@ export type ListAmbBusinessAccountsErrors = {
    * Internal server error
    */
   500: Error;
+  /**
+   * The service is temporarily unavailable. If `Retry-After` is present, wait for that delay before retrying; otherwise, retry with exponential backoff. Reuse the same idempotency key and request when retrying a mutation.
+   *
+   */
+  503: Error;
 };
 
 export type ListAmbBusinessAccountsError =
@@ -62329,6 +62955,11 @@ export type GetAmbBusinessAccountErrors = {
    * Internal server error
    */
   500: Error;
+  /**
+   * The service is temporarily unavailable. If `Retry-After` is present, wait for that delay before retrying; otherwise, retry with exponential backoff. Reuse the same idempotency key and request when retrying a mutation.
+   *
+   */
+  503: Error;
 };
 
 export type GetAmbBusinessAccountError =
@@ -62522,6 +63153,11 @@ export type ListAmbBusinessAccountSubmissionsErrors = {
    * Internal server error
    */
   500: Error;
+  /**
+   * The service is temporarily unavailable. If `Retry-After` is present, wait for that delay before retrying; otherwise, retry with exponential backoff. Reuse the same idempotency key and request when retrying a mutation.
+   *
+   */
+  503: Error;
 };
 
 export type ListAmbBusinessAccountSubmissionsError =
@@ -62689,6 +63325,11 @@ export type GetAmbChannelSettingsErrors = {
    * Internal server error
    */
   500: Error;
+  /**
+   * The service is temporarily unavailable. If `Retry-After` is present, wait for that delay before retrying; otherwise, retry with exponential backoff. Reuse the same idempotency key and request when retrying a mutation.
+   *
+   */
+  503: Error;
 };
 
 export type GetAmbChannelSettingsError =
@@ -62857,6 +63498,11 @@ export type ListAmbRoutingRulesErrors = {
    * Internal server error
    */
   500: Error;
+  /**
+   * The service is temporarily unavailable. If `Retry-After` is present, wait for that delay before retrying; otherwise, retry with exponential backoff. Reuse the same idempotency key and request when retrying a mutation.
+   *
+   */
+  503: Error;
 };
 
 export type ListAmbRoutingRulesError =
@@ -63119,6 +63765,11 @@ export type GetAmbRoutingRuleErrors = {
    * Internal server error
    */
   500: Error;
+  /**
+   * The service is temporarily unavailable. If `Retry-After` is present, wait for that delay before retrying; otherwise, retry with exponential backoff. Reuse the same idempotency key and request when retrying a mutation.
+   *
+   */
+  503: Error;
 };
 
 export type GetAmbRoutingRuleError =
@@ -63693,6 +64344,11 @@ export type ListAmbConversationsErrors = {
    * Internal server error
    */
   500: Error;
+  /**
+   * The service is temporarily unavailable. If `Retry-After` is present, wait for that delay before retrying; otherwise, retry with exponential backoff. Reuse the same idempotency key and request when retrying a mutation.
+   *
+   */
+  503: Error;
 };
 
 export type ListAmbConversationsError =
@@ -63760,6 +64416,11 @@ export type GetAmbConversationErrors = {
    * Internal server error
    */
   500: Error;
+  /**
+   * The service is temporarily unavailable. If `Retry-After` is present, wait for that delay before retrying; otherwise, retry with exponential backoff. Reuse the same idempotency key and request when retrying a mutation.
+   *
+   */
+  503: Error;
 };
 
 export type GetAmbConversationError =
@@ -64035,6 +64696,11 @@ export type GetAmbAuthenticationErrors = {
    * Internal server error
    */
   500: Error;
+  /**
+   * The service is temporarily unavailable. If `Retry-After` is present, wait for that delay before retrying; otherwise, retry with exponential backoff. Reuse the same idempotency key and request when retrying a mutation.
+   *
+   */
+  503: Error;
 };
 
 export type GetAmbAuthenticationError =
@@ -64321,6 +64987,11 @@ export type ListAmbSuppressionsErrors = {
    * Internal server error
    */
   500: Error;
+  /**
+   * The service is temporarily unavailable. If `Retry-After` is present, wait for that delay before retrying; otherwise, retry with exponential backoff. Reuse the same idempotency key and request when retrying a mutation.
+   *
+   */
+  503: Error;
 };
 
 export type ListAmbSuppressionsError =
@@ -64589,6 +65260,11 @@ export type GetAmbSuppressionErrors = {
    * Internal server error
    */
   500: Error;
+  /**
+   * The service is temporarily unavailable. If `Retry-After` is present, wait for that delay before retrying; otherwise, retry with exponential backoff. Reuse the same idempotency key and request when retrying a mutation.
+   *
+   */
+  503: Error;
 };
 
 export type GetAmbSuppressionError =
@@ -66302,6 +66978,11 @@ export type ListAmbTemplatesErrors = {
    * Internal server error
    */
   500: Error;
+  /**
+   * The service is temporarily unavailable. If `Retry-After` is present, wait for that delay before retrying; otherwise, retry with exponential backoff. Reuse the same idempotency key and request when retrying a mutation.
+   *
+   */
+  503: Error;
 };
 
 export type ListAmbTemplatesError =
@@ -66370,6 +67051,11 @@ export type GetAmbTemplateErrors = {
    * Internal server error
    */
   500: Error;
+  /**
+   * The service is temporarily unavailable. If `Retry-After` is present, wait for that delay before retrying; otherwise, retry with exponential backoff. Reuse the same idempotency key and request when retrying a mutation.
+   *
+   */
+  503: Error;
 };
 
 export type GetAmbTemplateError =
@@ -66459,6 +67145,11 @@ export type ListAmbTemplateVersionsErrors = {
    * Internal server error
    */
   500: Error;
+  /**
+   * The service is temporarily unavailable. If `Retry-After` is present, wait for that delay before retrying; otherwise, retry with exponential backoff. Reuse the same idempotency key and request when retrying a mutation.
+   *
+   */
+  503: Error;
 };
 
 export type ListAmbTemplateVersionsError =
@@ -66530,6 +67221,11 @@ export type GetAmbTemplateVersionErrors = {
    * Internal server error
    */
   500: Error;
+  /**
+   * The service is temporarily unavailable. If `Retry-After` is present, wait for that delay before retrying; otherwise, retry with exponential backoff. Reuse the same idempotency key and request when retrying a mutation.
+   *
+   */
+  503: Error;
 };
 
 export type GetAmbTemplateVersionError =
@@ -66601,6 +67297,11 @@ export type ListAmbTemplateVersionLanguagesErrors = {
    * Internal server error
    */
   500: Error;
+  /**
+   * The service is temporarily unavailable. If `Retry-After` is present, wait for that delay before retrying; otherwise, retry with exponential backoff. Reuse the same idempotency key and request when retrying a mutation.
+   *
+   */
+  503: Error;
 };
 
 export type ListAmbTemplateVersionLanguagesError =
@@ -66676,6 +67377,11 @@ export type GetAmbTemplateVersionLanguageErrors = {
    * Internal server error
    */
   500: Error;
+  /**
+   * The service is temporarily unavailable. If `Retry-After` is present, wait for that delay before retrying; otherwise, retry with exponential backoff. Reuse the same idempotency key and request when retrying a mutation.
+   *
+   */
+  503: Error;
 };
 
 export type GetAmbTemplateVersionLanguageError =
@@ -80442,9 +81148,13 @@ export type ReleaseWorkspaceNumberResponses = {
 export type ReleaseWorkspaceNumberResponse =
   ReleaseWorkspaceNumberResponses[keyof ReleaseWorkspaceNumberResponses];
 
-export type GetBillingResolvedPriceData = {
+export type ListBillingAmbRatesData = {
   body?: never;
   headers?: {
+    /**
+     * Workspace context for the request. Required for dashboard authentication and master keys. Workspace keys and access tokens already identify their workspace; send that workspace or omit the header. A different one is rejected.
+     */
+    "X-Workspace-Id"?: string;
     /**
      * Organization context for the request. Required for dashboard authentication. An API key or access token carries its own organization, so send either that organization or no header at all; a different one is rejected.
      */
@@ -80453,32 +81163,1584 @@ export type GetBillingResolvedPriceData = {
   path?: never;
   query?: {
     /**
-     * Product ID to price. Provide exactly one of `product_id` or `product_slug`.
+     * Field to sort by. Rates are ordered by item, the monthly active contact before the invitation.
      */
-    product_id?: ProductId;
+    sort?: BillingRateItemSortField;
     /**
-     * Product slug to price. Provide exactly one of `product_id` or `product_slug`.
+     * Sort direction. Defaults to `asc`, which sorts alphabetically or from oldest to newest, depending on the selected sort field.
+     *
      */
-    product_slug?: string;
+    order?: SortOrder;
     /**
-     * Published self-serve plan to price under in place of your current plan. Returns `404` if the plan is not an active self-serve plan. The response's `included` flag still reflects your current entitlements, not this plan.
+     * Maximum number of items to return per page.
      */
-    plan_id?: ProductId;
+    limit?: number;
     /**
-     * Key-value pairs that refine attribute-based pricing, such as destination country or sender type. For example, `dimensions[country_code]=US`.
+     * Cursor from the `next_cursor` field of a previous list response. Returns items immediately after the cursor position in the current sort order.
      */
-    dimensions?: {
-      [key: string]: string;
-    };
+    starting_after?: string;
     /**
-     * Three-letter ISO currency code. Defaults to your organization's billing currency.
+     * Cursor from the `prev_cursor` or `refresh_cursor` field of a previous list response. Returns items immediately before the cursor position in the current sort order. `prev_cursor` returns the preceding page. `refresh_cursor` anchors at the first row of that response, which on a newest-first sort is how to fetch the items that have appeared since.
      */
-    currency?: string;
+    ending_before?: string;
+    /**
+     * Return only the rate of this item.
+     */
+    item?: BillingAmbRateItem;
+    /**
+     * The currency of the rates when the request carries no credential, `USD` when left out. With a credential the rates are in the organization's billing currency, and a different `currency` returns `422`.
+     */
+    currency?: CurrencyCode;
   };
-  url: "/v1/organization/billing/prices/resolve";
+  url: "/v1/billing/rates/amb";
 };
 
-export type GetBillingResolvedPriceErrors = {
+export type ListBillingAmbRatesErrors = {
+  /**
+   * Bad request
+   */
+  400: Error;
+  /**
+   * Authentication required
+   */
+  401: Error;
+  /**
+   * Insufficient permissions
+   */
+  403: Error;
+  /**
+   * Resource not found
+   */
+  404: Error;
+  /**
+   * Precondition failed
+   */
+  412: Error;
+  /**
+   * The request has invalid field values, violates a business rule, or carries a query parameter the endpoint does not declare. Field validation errors use `type: validation_error` and include the affected fields in `details`. Business-rule errors identify the failed rule in `type`.
+   *
+   */
+  422: Error;
+  /**
+   * Rate limit exceeded
+   */
+  429: Error;
+  /**
+   * Internal server error
+   */
+  500: Error;
+  /**
+   * The service is temporarily unavailable. If `Retry-After` is present, wait for that delay before retrying; otherwise, retry with exponential backoff. Reuse the same idempotency key and request when retrying a mutation.
+   *
+   */
+  503: Error;
+};
+
+export type ListBillingAmbRatesError =
+  ListBillingAmbRatesErrors[keyof ListBillingAmbRatesErrors];
+
+export type ListBillingAmbRatesResponses = {
+  /**
+   * A page of Apple Messages for Business rates.
+   */
+  200: BillingAmbRateList;
+};
+
+export type ListBillingAmbRatesResponse =
+  ListBillingAmbRatesResponses[keyof ListBillingAmbRatesResponses];
+
+export type ListBillingEmailRatesData = {
+  body?: never;
+  headers?: {
+    /**
+     * Workspace context for the request. Required for dashboard authentication and master keys. Workspace keys and access tokens already identify their workspace; send that workspace or omit the header. A different one is rejected.
+     */
+    "X-Workspace-Id"?: string;
+    /**
+     * Organization context for the request. Required for dashboard authentication. An API key or access token carries its own organization, so send either that organization or no header at all; a different one is rejected.
+     */
+    "X-Organization-Id"?: string;
+  };
+  path?: never;
+  query?: {
+    /**
+     * Field to sort by. Rates are ordered by item, the email before the dedicated IP address.
+     */
+    sort?: BillingRateItemSortField;
+    /**
+     * Sort direction. Defaults to `asc`, which sorts alphabetically or from oldest to newest, depending on the selected sort field.
+     *
+     */
+    order?: SortOrder;
+    /**
+     * Maximum number of items to return per page.
+     */
+    limit?: number;
+    /**
+     * Cursor from the `next_cursor` field of a previous list response. Returns items immediately after the cursor position in the current sort order.
+     */
+    starting_after?: string;
+    /**
+     * Cursor from the `prev_cursor` or `refresh_cursor` field of a previous list response. Returns items immediately before the cursor position in the current sort order. `prev_cursor` returns the preceding page. `refresh_cursor` anchors at the first row of that response, which on a newest-first sort is how to fetch the items that have appeared since.
+     */
+    ending_before?: string;
+    /**
+     * Return only the rate of this item.
+     */
+    item?: BillingEmailRateItem;
+    /**
+     * The currency of the rates when the request carries no credential, `USD` when left out. With a credential the rates are in the organization's billing currency, and a different `currency` returns `422`.
+     */
+    currency?: CurrencyCode;
+  };
+  url: "/v1/billing/rates/email";
+};
+
+export type ListBillingEmailRatesErrors = {
+  /**
+   * Bad request
+   */
+  400: Error;
+  /**
+   * Authentication required
+   */
+  401: Error;
+  /**
+   * Insufficient permissions
+   */
+  403: Error;
+  /**
+   * Resource not found
+   */
+  404: Error;
+  /**
+   * Precondition failed
+   */
+  412: Error;
+  /**
+   * The request has invalid field values, violates a business rule, or carries a query parameter the endpoint does not declare. Field validation errors use `type: validation_error` and include the affected fields in `details`. Business-rule errors identify the failed rule in `type`.
+   *
+   */
+  422: Error;
+  /**
+   * Rate limit exceeded
+   */
+  429: Error;
+  /**
+   * Internal server error
+   */
+  500: Error;
+  /**
+   * The service is temporarily unavailable. If `Retry-After` is present, wait for that delay before retrying; otherwise, retry with exponential backoff. Reuse the same idempotency key and request when retrying a mutation.
+   *
+   */
+  503: Error;
+};
+
+export type ListBillingEmailRatesError =
+  ListBillingEmailRatesErrors[keyof ListBillingEmailRatesErrors];
+
+export type ListBillingEmailRatesResponses = {
+  /**
+   * A page of email rates.
+   */
+  200: BillingEmailRateList;
+};
+
+export type ListBillingEmailRatesResponse =
+  ListBillingEmailRatesResponses[keyof ListBillingEmailRatesResponses];
+
+export type ListBillingLookupEmailRatesData = {
+  body?: never;
+  headers?: {
+    /**
+     * Workspace context for the request. Required for dashboard authentication and master keys. Workspace keys and access tokens already identify their workspace; send that workspace or omit the header. A different one is rejected.
+     */
+    "X-Workspace-Id"?: string;
+    /**
+     * Organization context for the request. Required for dashboard authentication. An API key or access token carries its own organization, so send either that organization or no header at all; a different one is rejected.
+     */
+    "X-Organization-Id"?: string;
+  };
+  path?: never;
+  query?: {
+    /**
+     * Field to sort by. The card has one row, so the order does not change it.
+     */
+    sort?: BillingRateUnitSortField;
+    /**
+     * Sort direction. Defaults to `asc`, which sorts alphabetically or from oldest to newest, depending on the selected sort field.
+     *
+     */
+    order?: SortOrder;
+    /**
+     * Maximum number of items to return per page.
+     */
+    limit?: number;
+    /**
+     * Cursor from the `next_cursor` field of a previous list response. Returns items immediately after the cursor position in the current sort order.
+     */
+    starting_after?: string;
+    /**
+     * Cursor from the `prev_cursor` or `refresh_cursor` field of a previous list response. Returns items immediately before the cursor position in the current sort order. `prev_cursor` returns the preceding page. `refresh_cursor` anchors at the first row of that response, which on a newest-first sort is how to fetch the items that have appeared since.
+     */
+    ending_before?: string;
+    /**
+     * The currency of the rates when the request carries no credential, `USD` when left out. With a credential the rates are in the organization's billing currency, and a different `currency` returns `422`.
+     */
+    currency?: CurrencyCode;
+  };
+  url: "/v1/billing/rates/lookup-email";
+};
+
+export type ListBillingLookupEmailRatesErrors = {
+  /**
+   * Bad request
+   */
+  400: Error;
+  /**
+   * Authentication required
+   */
+  401: Error;
+  /**
+   * Insufficient permissions
+   */
+  403: Error;
+  /**
+   * Resource not found
+   */
+  404: Error;
+  /**
+   * Precondition failed
+   */
+  412: Error;
+  /**
+   * The request has invalid field values, violates a business rule, or carries a query parameter the endpoint does not declare. Field validation errors use `type: validation_error` and include the affected fields in `details`. Business-rule errors identify the failed rule in `type`.
+   *
+   */
+  422: Error;
+  /**
+   * Rate limit exceeded
+   */
+  429: Error;
+  /**
+   * Internal server error
+   */
+  500: Error;
+  /**
+   * The service is temporarily unavailable. If `Retry-After` is present, wait for that delay before retrying; otherwise, retry with exponential backoff. Reuse the same idempotency key and request when retrying a mutation.
+   *
+   */
+  503: Error;
+};
+
+export type ListBillingLookupEmailRatesError =
+  ListBillingLookupEmailRatesErrors[keyof ListBillingLookupEmailRatesErrors];
+
+export type ListBillingLookupEmailRatesResponses = {
+  /**
+   * A page holding the email lookup rate, when it has a price.
+   */
+  200: BillingLookupEmailRateList;
+};
+
+export type ListBillingLookupEmailRatesResponse =
+  ListBillingLookupEmailRatesResponses[keyof ListBillingLookupEmailRatesResponses];
+
+export type ListBillingLookupPhoneNumberRatesData = {
+  body?: never;
+  headers?: {
+    /**
+     * Workspace context for the request. Required for dashboard authentication and master keys. Workspace keys and access tokens already identify their workspace; send that workspace or omit the header. A different one is rejected.
+     */
+    "X-Workspace-Id"?: string;
+    /**
+     * Organization context for the request. Required for dashboard authentication. An API key or access token carries its own organization, so send either that organization or no header at all; a different one is rejected.
+     */
+    "X-Organization-Id"?: string;
+  };
+  path?: never;
+  query?: {
+    /**
+     * Field to sort by. Rates are ordered by country, then item and network. The rates that apply to every country sort before every country in ascending order.
+     */
+    sort?: BillingRateCountrySortField;
+    /**
+     * Sort direction. Defaults to `asc`, which sorts alphabetically or from oldest to newest, depending on the selected sort field.
+     *
+     */
+    order?: SortOrder;
+    /**
+     * Maximum number of items to return per page.
+     */
+    limit?: number;
+    /**
+     * Cursor from the `next_cursor` field of a previous list response. Returns items immediately after the cursor position in the current sort order.
+     */
+    starting_after?: string;
+    /**
+     * Cursor from the `prev_cursor` or `refresh_cursor` field of a previous list response. Returns items immediately before the cursor position in the current sort order. `prev_cursor` returns the preceding page. `refresh_cursor` anchors at the first row of that response, which on a newest-first sort is how to fetch the items that have appeared since.
+     */
+    ending_before?: string;
+    /**
+     * Return the rates that apply to numbers of this country: the rates specific to it, and the rates with a `null` country, which apply wherever the country has no rate of its own.
+     */
+    country_code?: CountryCode;
+    /**
+     * Return only the rates of this item.
+     */
+    item?: BillingLookupPhoneNumberRateItem;
+    /**
+     * The currency of the rates when the request carries no credential, `USD` when left out. With a credential the rates are in the organization's billing currency, and a different `currency` returns `422`.
+     */
+    currency?: CurrencyCode;
+  };
+  url: "/v1/billing/rates/lookup-phone-number";
+};
+
+export type ListBillingLookupPhoneNumberRatesErrors = {
+  /**
+   * Bad request
+   */
+  400: Error;
+  /**
+   * Authentication required
+   */
+  401: Error;
+  /**
+   * Insufficient permissions
+   */
+  403: Error;
+  /**
+   * Resource not found
+   */
+  404: Error;
+  /**
+   * Precondition failed
+   */
+  412: Error;
+  /**
+   * The request has invalid field values, violates a business rule, or carries a query parameter the endpoint does not declare. Field validation errors use `type: validation_error` and include the affected fields in `details`. Business-rule errors identify the failed rule in `type`.
+   *
+   */
+  422: Error;
+  /**
+   * Rate limit exceeded
+   */
+  429: Error;
+  /**
+   * Internal server error
+   */
+  500: Error;
+  /**
+   * The service is temporarily unavailable. If `Retry-After` is present, wait for that delay before retrying; otherwise, retry with exponential backoff. Reuse the same idempotency key and request when retrying a mutation.
+   *
+   */
+  503: Error;
+};
+
+export type ListBillingLookupPhoneNumberRatesError =
+  ListBillingLookupPhoneNumberRatesErrors[keyof ListBillingLookupPhoneNumberRatesErrors];
+
+export type ListBillingLookupPhoneNumberRatesResponses = {
+  /**
+   * A page of phone number lookup rates.
+   */
+  200: BillingLookupPhoneNumberRateList;
+};
+
+export type ListBillingLookupPhoneNumberRatesResponse =
+  ListBillingLookupPhoneNumberRatesResponses[keyof ListBillingLookupPhoneNumberRatesResponses];
+
+export type ListBillingMmsInboundRatesData = {
+  body?: never;
+  headers?: {
+    /**
+     * Workspace context for the request. Required for dashboard authentication and master keys. Workspace keys and access tokens already identify their workspace; send that workspace or omit the header. A different one is rejected.
+     */
+    "X-Workspace-Id"?: string;
+    /**
+     * Organization context for the request. Required for dashboard authentication. An API key or access token carries its own organization, so send either that organization or no header at all; a different one is rejected.
+     */
+    "X-Organization-Id"?: string;
+  };
+  path?: never;
+  query?: {
+    /**
+     * Field to sort by. Rates are ordered by country, then network and receiving number type.
+     */
+    sort?: BillingRateCountrySortField;
+    /**
+     * Sort direction. Defaults to `asc`, which sorts alphabetically or from oldest to newest, depending on the selected sort field.
+     *
+     */
+    order?: SortOrder;
+    /**
+     * Maximum number of items to return per page.
+     */
+    limit?: number;
+    /**
+     * Cursor from the `next_cursor` field of a previous list response. Returns items immediately after the cursor position in the current sort order.
+     */
+    starting_after?: string;
+    /**
+     * Cursor from the `prev_cursor` or `refresh_cursor` field of a previous list response. Returns items immediately before the cursor position in the current sort order. `prev_cursor` returns the preceding page. `refresh_cursor` anchors at the first row of that response, which on a newest-first sort is how to fetch the items that have appeared since.
+     */
+    ending_before?: string;
+    /**
+     * Return only rates for receiving numbers in this country.
+     */
+    country_code?: CountryCode;
+    /**
+     * Return the rates that apply to receiving numbers of this type: the rates specific to it, and the rates with a `null` sender type, which apply wherever the type has no rate of its own. `alphanumeric` is rejected: such a sender cannot receive messages.
+     */
+    sender_type?: SmsSenderType;
+    /**
+     * The currency of the rates when the request carries no credential, `USD` when left out. With a credential the rates are in the organization's billing currency, and a different `currency` returns `422`.
+     */
+    currency?: CurrencyCode;
+  };
+  url: "/v1/billing/rates/mms-inbound";
+};
+
+export type ListBillingMmsInboundRatesErrors = {
+  /**
+   * Bad request
+   */
+  400: Error;
+  /**
+   * Authentication required
+   */
+  401: Error;
+  /**
+   * Insufficient permissions
+   */
+  403: Error;
+  /**
+   * Resource not found
+   */
+  404: Error;
+  /**
+   * Precondition failed
+   */
+  412: Error;
+  /**
+   * The request has invalid field values, violates a business rule, or carries a query parameter the endpoint does not declare. Field validation errors use `type: validation_error` and include the affected fields in `details`. Business-rule errors identify the failed rule in `type`.
+   *
+   */
+  422: Error;
+  /**
+   * Rate limit exceeded
+   */
+  429: Error;
+  /**
+   * Internal server error
+   */
+  500: Error;
+  /**
+   * The service is temporarily unavailable. If `Retry-After` is present, wait for that delay before retrying; otherwise, retry with exponential backoff. Reuse the same idempotency key and request when retrying a mutation.
+   *
+   */
+  503: Error;
+};
+
+export type ListBillingMmsInboundRatesError =
+  ListBillingMmsInboundRatesErrors[keyof ListBillingMmsInboundRatesErrors];
+
+export type ListBillingMmsInboundRatesResponses = {
+  /**
+   * A page of MMS receiving rates.
+   */
+  200: BillingMmsInboundRateList;
+};
+
+export type ListBillingMmsInboundRatesResponse =
+  ListBillingMmsInboundRatesResponses[keyof ListBillingMmsInboundRatesResponses];
+
+export type ListBillingMmsOutboundRatesData = {
+  body?: never;
+  headers?: {
+    /**
+     * Workspace context for the request. Required for dashboard authentication and master keys. Workspace keys and access tokens already identify their workspace; send that workspace or omit the header. A different one is rejected.
+     */
+    "X-Workspace-Id"?: string;
+    /**
+     * Organization context for the request. Required for dashboard authentication. An API key or access token carries its own organization, so send either that organization or no header at all; a different one is rejected.
+     */
+    "X-Organization-Id"?: string;
+  };
+  path?: never;
+  query?: {
+    /**
+     * Field to sort by. Rates are ordered by destination country, then sender type, category and network.
+     */
+    sort?: BillingRateCountrySortField;
+    /**
+     * Sort direction. Defaults to `asc`, which sorts alphabetically or from oldest to newest, depending on the selected sort field.
+     *
+     */
+    order?: SortOrder;
+    /**
+     * Maximum number of items to return per page.
+     */
+    limit?: number;
+    /**
+     * Cursor from the `next_cursor` field of a previous list response. Returns items immediately after the cursor position in the current sort order.
+     */
+    starting_after?: string;
+    /**
+     * Cursor from the `prev_cursor` or `refresh_cursor` field of a previous list response. Returns items immediately before the cursor position in the current sort order. `prev_cursor` returns the preceding page. `refresh_cursor` anchors at the first row of that response, which on a newest-first sort is how to fetch the items that have appeared since.
+     */
+    ending_before?: string;
+    /**
+     * Return only rates for this destination country.
+     */
+    country_code?: CountryCode;
+    /**
+     * Return only rates for this sender type. `alphanumeric` is rejected, because an MMS is sent from a number.
+     */
+    sender_type?: SmsSenderType;
+    /**
+     * Return the rates that apply to this message category: the rates specific to it, and the rates with a `null` category, which apply wherever the category has no rate of its own.
+     */
+    category?: SmsMessageCategory;
+    /**
+     * The currency of the rates when the request carries no credential, `USD` when left out. With a credential the rates are in the organization's billing currency, and a different `currency` returns `422`.
+     */
+    currency?: CurrencyCode;
+  };
+  url: "/v1/billing/rates/mms-outbound";
+};
+
+export type ListBillingMmsOutboundRatesErrors = {
+  /**
+   * Bad request
+   */
+  400: Error;
+  /**
+   * Authentication required
+   */
+  401: Error;
+  /**
+   * Insufficient permissions
+   */
+  403: Error;
+  /**
+   * Resource not found
+   */
+  404: Error;
+  /**
+   * Precondition failed
+   */
+  412: Error;
+  /**
+   * The request has invalid field values, violates a business rule, or carries a query parameter the endpoint does not declare. Field validation errors use `type: validation_error` and include the affected fields in `details`. Business-rule errors identify the failed rule in `type`.
+   *
+   */
+  422: Error;
+  /**
+   * Rate limit exceeded
+   */
+  429: Error;
+  /**
+   * Internal server error
+   */
+  500: Error;
+  /**
+   * The service is temporarily unavailable. If `Retry-After` is present, wait for that delay before retrying; otherwise, retry with exponential backoff. Reuse the same idempotency key and request when retrying a mutation.
+   *
+   */
+  503: Error;
+};
+
+export type ListBillingMmsOutboundRatesError =
+  ListBillingMmsOutboundRatesErrors[keyof ListBillingMmsOutboundRatesErrors];
+
+export type ListBillingMmsOutboundRatesResponses = {
+  /**
+   * A page of MMS sending rates.
+   */
+  200: BillingMmsOutboundRateList;
+};
+
+export type ListBillingMmsOutboundRatesResponse =
+  ListBillingMmsOutboundRatesResponses[keyof ListBillingMmsOutboundRatesResponses];
+
+export type ListBillingNumberRatesData = {
+  body?: never;
+  headers?: {
+    /**
+     * Workspace context for the request. Required for dashboard authentication and master keys. Workspace keys and access tokens already identify their workspace; send that workspace or omit the header. A different one is rejected.
+     */
+    "X-Workspace-Id"?: string;
+    /**
+     * Organization context for the request. Required for dashboard authentication. An API key or access token carries its own organization, so send either that organization or no header at all; a different one is rejected.
+     */
+    "X-Organization-Id"?: string;
+  };
+  path?: never;
+  query?: {
+    /**
+     * Field to sort by. Rates are ordered by country, then number type.
+     */
+    sort?: BillingRateCountrySortField;
+    /**
+     * Sort direction. Defaults to `asc`, which sorts alphabetically or from oldest to newest, depending on the selected sort field.
+     *
+     */
+    order?: SortOrder;
+    /**
+     * Maximum number of items to return per page.
+     */
+    limit?: number;
+    /**
+     * Cursor from the `next_cursor` field of a previous list response. Returns items immediately after the cursor position in the current sort order.
+     */
+    starting_after?: string;
+    /**
+     * Cursor from the `prev_cursor` or `refresh_cursor` field of a previous list response. Returns items immediately before the cursor position in the current sort order. `prev_cursor` returns the preceding page. `refresh_cursor` anchors at the first row of that response, which on a newest-first sort is how to fetch the items that have appeared since.
+     */
+    ending_before?: string;
+    /**
+     * Return only rates for numbers in this country.
+     */
+    country_code?: CountryCode;
+    /**
+     * Return only rates for numbers of this type.
+     */
+    number_type?: NumberType;
+    /**
+     * The currency of the rates when the request carries no credential, `USD` when left out. With a credential the rates are in the organization's billing currency, and a different `currency` returns `422`.
+     */
+    currency?: CurrencyCode;
+  };
+  url: "/v1/billing/rates/numbers";
+};
+
+export type ListBillingNumberRatesErrors = {
+  /**
+   * Bad request
+   */
+  400: Error;
+  /**
+   * Authentication required
+   */
+  401: Error;
+  /**
+   * Insufficient permissions
+   */
+  403: Error;
+  /**
+   * Resource not found
+   */
+  404: Error;
+  /**
+   * Precondition failed
+   */
+  412: Error;
+  /**
+   * The request has invalid field values, violates a business rule, or carries a query parameter the endpoint does not declare. Field validation errors use `type: validation_error` and include the affected fields in `details`. Business-rule errors identify the failed rule in `type`.
+   *
+   */
+  422: Error;
+  /**
+   * Rate limit exceeded
+   */
+  429: Error;
+  /**
+   * Internal server error
+   */
+  500: Error;
+  /**
+   * The service is temporarily unavailable. If `Retry-After` is present, wait for that delay before retrying; otherwise, retry with exponential backoff. Reuse the same idempotency key and request when retrying a mutation.
+   *
+   */
+  503: Error;
+};
+
+export type ListBillingNumberRatesError =
+  ListBillingNumberRatesErrors[keyof ListBillingNumberRatesErrors];
+
+export type ListBillingNumberRatesResponses = {
+  /**
+   * A page of number rates.
+   */
+  200: BillingNumberRateList;
+};
+
+export type ListBillingNumberRatesResponse =
+  ListBillingNumberRatesResponses[keyof ListBillingNumberRatesResponses];
+
+export type ListBillingSms10DlcRatesData = {
+  body?: never;
+  headers?: {
+    /**
+     * Workspace context for the request. Required for dashboard authentication and master keys. Workspace keys and access tokens already identify their workspace; send that workspace or omit the header. A different one is rejected.
+     */
+    "X-Workspace-Id"?: string;
+    /**
+     * Organization context for the request. Required for dashboard authentication. An API key or access token carries its own organization, so send either that organization or no header at all; a different one is rejected.
+     */
+    "X-Organization-Id"?: string;
+  };
+  path?: never;
+  query?: {
+    /**
+     * Field to sort by. Rates are ordered by item, the brand registration first and the campaign vetting last, then by entity type or use case.
+     */
+    sort?: BillingRateItemSortField;
+    /**
+     * Sort direction. Defaults to `asc`, which sorts alphabetically or from oldest to newest, depending on the selected sort field.
+     *
+     */
+    order?: SortOrder;
+    /**
+     * Maximum number of items to return per page.
+     */
+    limit?: number;
+    /**
+     * Cursor from the `next_cursor` field of a previous list response. Returns items immediately after the cursor position in the current sort order.
+     */
+    starting_after?: string;
+    /**
+     * Cursor from the `prev_cursor` or `refresh_cursor` field of a previous list response. Returns items immediately before the cursor position in the current sort order. `prev_cursor` returns the preceding page. `refresh_cursor` anchors at the first row of that response, which on a newest-first sort is how to fetch the items that have appeared since.
+     */
+    ending_before?: string;
+    /**
+     * Return only the rates of this item.
+     */
+    item?: BillingSms10DlcRateItem;
+    /**
+     * Return only the brand registration rate of this entity type.
+     */
+    entity_type?: TcrEntityType;
+    /**
+     * Return only the campaign rate of this use case.
+     */
+    use_case?: TcrCampaignUseCase;
+    /**
+     * The currency of the rates when the request carries no credential, `USD` when left out. With a credential the rates are in the organization's billing currency, and a different `currency` returns `422`.
+     */
+    currency?: CurrencyCode;
+  };
+  url: "/v1/billing/rates/sms-10dlc";
+};
+
+export type ListBillingSms10DlcRatesErrors = {
+  /**
+   * Bad request
+   */
+  400: Error;
+  /**
+   * Authentication required
+   */
+  401: Error;
+  /**
+   * Insufficient permissions
+   */
+  403: Error;
+  /**
+   * Resource not found
+   */
+  404: Error;
+  /**
+   * Precondition failed
+   */
+  412: Error;
+  /**
+   * The request has invalid field values, violates a business rule, or carries a query parameter the endpoint does not declare. Field validation errors use `type: validation_error` and include the affected fields in `details`. Business-rule errors identify the failed rule in `type`.
+   *
+   */
+  422: Error;
+  /**
+   * Rate limit exceeded
+   */
+  429: Error;
+  /**
+   * Internal server error
+   */
+  500: Error;
+  /**
+   * The service is temporarily unavailable. If `Retry-After` is present, wait for that delay before retrying; otherwise, retry with exponential backoff. Reuse the same idempotency key and request when retrying a mutation.
+   *
+   */
+  503: Error;
+};
+
+export type ListBillingSms10DlcRatesError =
+  ListBillingSms10DlcRatesErrors[keyof ListBillingSms10DlcRatesErrors];
+
+export type ListBillingSms10DlcRatesResponses = {
+  /**
+   * A page of US 10DLC registration rates.
+   */
+  200: BillingSms10DlcRateList;
+};
+
+export type ListBillingSms10DlcRatesResponse =
+  ListBillingSms10DlcRatesResponses[keyof ListBillingSms10DlcRatesResponses];
+
+export type ListBillingSmsInboundRatesData = {
+  body?: never;
+  headers?: {
+    /**
+     * Workspace context for the request. Required for dashboard authentication and master keys. Workspace keys and access tokens already identify their workspace; send that workspace or omit the header. A different one is rejected.
+     */
+    "X-Workspace-Id"?: string;
+    /**
+     * Organization context for the request. Required for dashboard authentication. An API key or access token carries its own organization, so send either that organization or no header at all; a different one is rejected.
+     */
+    "X-Organization-Id"?: string;
+  };
+  path?: never;
+  query?: {
+    /**
+     * Field to sort by. Rates are ordered by country, then network and receiving number type.
+     */
+    sort?: BillingRateCountrySortField;
+    /**
+     * Sort direction. Defaults to `asc`, which sorts alphabetically or from oldest to newest, depending on the selected sort field.
+     *
+     */
+    order?: SortOrder;
+    /**
+     * Maximum number of items to return per page.
+     */
+    limit?: number;
+    /**
+     * Cursor from the `next_cursor` field of a previous list response. Returns items immediately after the cursor position in the current sort order.
+     */
+    starting_after?: string;
+    /**
+     * Cursor from the `prev_cursor` or `refresh_cursor` field of a previous list response. Returns items immediately before the cursor position in the current sort order. `prev_cursor` returns the preceding page. `refresh_cursor` anchors at the first row of that response, which on a newest-first sort is how to fetch the items that have appeared since.
+     */
+    ending_before?: string;
+    /**
+     * Return only rates for receiving numbers in this country.
+     */
+    country_code?: CountryCode;
+    /**
+     * Return the rates that apply to receiving numbers of this type: the rates specific to it, and the rates with a `null` sender type, which apply wherever the type has no rate of its own. `alphanumeric` is rejected: such a sender cannot receive messages.
+     */
+    sender_type?: SmsSenderType;
+    /**
+     * The currency of the rates when the request carries no credential, `USD` when left out. With a credential the rates are in the organization's billing currency, and a different `currency` returns `422`.
+     */
+    currency?: CurrencyCode;
+  };
+  url: "/v1/billing/rates/sms-inbound";
+};
+
+export type ListBillingSmsInboundRatesErrors = {
+  /**
+   * Bad request
+   */
+  400: Error;
+  /**
+   * Authentication required
+   */
+  401: Error;
+  /**
+   * Insufficient permissions
+   */
+  403: Error;
+  /**
+   * Resource not found
+   */
+  404: Error;
+  /**
+   * Precondition failed
+   */
+  412: Error;
+  /**
+   * The request has invalid field values, violates a business rule, or carries a query parameter the endpoint does not declare. Field validation errors use `type: validation_error` and include the affected fields in `details`. Business-rule errors identify the failed rule in `type`.
+   *
+   */
+  422: Error;
+  /**
+   * Rate limit exceeded
+   */
+  429: Error;
+  /**
+   * Internal server error
+   */
+  500: Error;
+  /**
+   * The service is temporarily unavailable. If `Retry-After` is present, wait for that delay before retrying; otherwise, retry with exponential backoff. Reuse the same idempotency key and request when retrying a mutation.
+   *
+   */
+  503: Error;
+};
+
+export type ListBillingSmsInboundRatesError =
+  ListBillingSmsInboundRatesErrors[keyof ListBillingSmsInboundRatesErrors];
+
+export type ListBillingSmsInboundRatesResponses = {
+  /**
+   * A page of SMS receiving rates.
+   */
+  200: BillingSmsInboundRateList;
+};
+
+export type ListBillingSmsInboundRatesResponse =
+  ListBillingSmsInboundRatesResponses[keyof ListBillingSmsInboundRatesResponses];
+
+export type ListBillingSmsOutboundRatesData = {
+  body?: never;
+  headers?: {
+    /**
+     * Workspace context for the request. Required for dashboard authentication and master keys. Workspace keys and access tokens already identify their workspace; send that workspace or omit the header. A different one is rejected.
+     */
+    "X-Workspace-Id"?: string;
+    /**
+     * Organization context for the request. Required for dashboard authentication. An API key or access token carries its own organization, so send either that organization or no header at all; a different one is rejected.
+     */
+    "X-Organization-Id"?: string;
+  };
+  path?: never;
+  query?: {
+    /**
+     * Field to sort by. Rates are ordered by destination country, then sender type, category and network.
+     */
+    sort?: BillingRateCountrySortField;
+    /**
+     * Sort direction. Defaults to `asc`, which sorts alphabetically or from oldest to newest, depending on the selected sort field.
+     *
+     */
+    order?: SortOrder;
+    /**
+     * Maximum number of items to return per page.
+     */
+    limit?: number;
+    /**
+     * Cursor from the `next_cursor` field of a previous list response. Returns items immediately after the cursor position in the current sort order.
+     */
+    starting_after?: string;
+    /**
+     * Cursor from the `prev_cursor` or `refresh_cursor` field of a previous list response. Returns items immediately before the cursor position in the current sort order. `prev_cursor` returns the preceding page. `refresh_cursor` anchors at the first row of that response, which on a newest-first sort is how to fetch the items that have appeared since.
+     */
+    ending_before?: string;
+    /**
+     * Return only rates for this destination country.
+     */
+    country_code?: CountryCode;
+    /**
+     * Return only rates for this sender type.
+     */
+    sender_type?: SmsSenderType;
+    /**
+     * Return the rates that apply to this message category: the rates specific to it, and the rates with a `null` category, which apply wherever the category has no rate of its own.
+     */
+    category?: SmsMessageCategory;
+    /**
+     * The currency of the rates when the request carries no credential, `USD` when left out. With a credential the rates are in the organization's billing currency, and a different `currency` returns `422`.
+     */
+    currency?: CurrencyCode;
+  };
+  url: "/v1/billing/rates/sms-outbound";
+};
+
+export type ListBillingSmsOutboundRatesErrors = {
+  /**
+   * Bad request
+   */
+  400: Error;
+  /**
+   * Authentication required
+   */
+  401: Error;
+  /**
+   * Insufficient permissions
+   */
+  403: Error;
+  /**
+   * Resource not found
+   */
+  404: Error;
+  /**
+   * Precondition failed
+   */
+  412: Error;
+  /**
+   * The request has invalid field values, violates a business rule, or carries a query parameter the endpoint does not declare. Field validation errors use `type: validation_error` and include the affected fields in `details`. Business-rule errors identify the failed rule in `type`.
+   *
+   */
+  422: Error;
+  /**
+   * Rate limit exceeded
+   */
+  429: Error;
+  /**
+   * Internal server error
+   */
+  500: Error;
+  /**
+   * The service is temporarily unavailable. If `Retry-After` is present, wait for that delay before retrying; otherwise, retry with exponential backoff. Reuse the same idempotency key and request when retrying a mutation.
+   *
+   */
+  503: Error;
+};
+
+export type ListBillingSmsOutboundRatesError =
+  ListBillingSmsOutboundRatesErrors[keyof ListBillingSmsOutboundRatesErrors];
+
+export type ListBillingSmsOutboundRatesResponses = {
+  /**
+   * A page of SMS sending rates.
+   */
+  200: BillingSmsOutboundRateList;
+};
+
+export type ListBillingSmsOutboundRatesResponse =
+  ListBillingSmsOutboundRatesResponses[keyof ListBillingSmsOutboundRatesResponses];
+
+export type ListBillingSmsSenderRatesData = {
+  body?: never;
+  headers?: {
+    /**
+     * Workspace context for the request. Required for dashboard authentication and master keys. Workspace keys and access tokens already identify their workspace; send that workspace or omit the header. A different one is rejected.
+     */
+    "X-Workspace-Id"?: string;
+    /**
+     * Organization context for the request. Required for dashboard authentication. An API key or access token carries its own organization, so send either that organization or no header at all; a different one is rejected.
+     */
+    "X-Organization-Id"?: string;
+  };
+  path?: never;
+  query?: {
+    /**
+     * Field to sort by. Rates are ordered by destination country, then sender type.
+     */
+    sort?: BillingRateCountrySortField;
+    /**
+     * Sort direction. Defaults to `asc`, which sorts alphabetically or from oldest to newest, depending on the selected sort field.
+     *
+     */
+    order?: SortOrder;
+    /**
+     * Maximum number of items to return per page.
+     */
+    limit?: number;
+    /**
+     * Cursor from the `next_cursor` field of a previous list response. Returns items immediately after the cursor position in the current sort order.
+     */
+    starting_after?: string;
+    /**
+     * Cursor from the `prev_cursor` or `refresh_cursor` field of a previous list response. Returns items immediately before the cursor position in the current sort order. `prev_cursor` returns the preceding page. `refresh_cursor` anchors at the first row of that response, which on a newest-first sort is how to fetch the items that have appeared since.
+     */
+    ending_before?: string;
+    /**
+     * Return only rates for senders registered for this destination country.
+     */
+    country_code?: CountryCode;
+    /**
+     * Return the rates that apply to this sender type: the rates specific to it, and the rates with a `null` sender type.
+     */
+    sender_type?: SmsSenderType;
+    /**
+     * The currency of the rates when the request carries no credential, `USD` when left out. With a credential the rates are in the organization's billing currency, and a different `currency` returns `422`.
+     */
+    currency?: CurrencyCode;
+  };
+  url: "/v1/billing/rates/sms-senders";
+};
+
+export type ListBillingSmsSenderRatesErrors = {
+  /**
+   * Bad request
+   */
+  400: Error;
+  /**
+   * Authentication required
+   */
+  401: Error;
+  /**
+   * Insufficient permissions
+   */
+  403: Error;
+  /**
+   * Resource not found
+   */
+  404: Error;
+  /**
+   * Precondition failed
+   */
+  412: Error;
+  /**
+   * The request has invalid field values, violates a business rule, or carries a query parameter the endpoint does not declare. Field validation errors use `type: validation_error` and include the affected fields in `details`. Business-rule errors identify the failed rule in `type`.
+   *
+   */
+  422: Error;
+  /**
+   * Rate limit exceeded
+   */
+  429: Error;
+  /**
+   * Internal server error
+   */
+  500: Error;
+  /**
+   * The service is temporarily unavailable. If `Retry-After` is present, wait for that delay before retrying; otherwise, retry with exponential backoff. Reuse the same idempotency key and request when retrying a mutation.
+   *
+   */
+  503: Error;
+};
+
+export type ListBillingSmsSenderRatesError =
+  ListBillingSmsSenderRatesErrors[keyof ListBillingSmsSenderRatesErrors];
+
+export type ListBillingSmsSenderRatesResponses = {
+  /**
+   * A page of SMS sender rates.
+   */
+  200: BillingSmsSenderRateList;
+};
+
+export type ListBillingSmsSenderRatesResponse =
+  ListBillingSmsSenderRatesResponses[keyof ListBillingSmsSenderRatesResponses];
+
+export type ListBillingVoiceFeatureRatesData = {
+  body?: never;
+  headers?: {
+    /**
+     * Workspace context for the request. Required for dashboard authentication and master keys. Workspace keys and access tokens already identify their workspace; send that workspace or omit the header. A different one is rejected.
+     */
+    "X-Workspace-Id"?: string;
+    /**
+     * Organization context for the request. Required for dashboard authentication. An API key or access token carries its own organization, so send either that organization or no header at all; a different one is rejected.
+     */
+    "X-Organization-Id"?: string;
+  };
+  path?: never;
+  query?: {
+    /**
+     * Field to sort by. Rates are ordered by item, in the order call handling, recording, transcription, text to speech.
+     */
+    sort?: BillingRateItemSortField;
+    /**
+     * Sort direction. Defaults to `asc`, which sorts alphabetically or from oldest to newest, depending on the selected sort field.
+     *
+     */
+    order?: SortOrder;
+    /**
+     * Maximum number of items to return per page.
+     */
+    limit?: number;
+    /**
+     * Cursor from the `next_cursor` field of a previous list response. Returns items immediately after the cursor position in the current sort order.
+     */
+    starting_after?: string;
+    /**
+     * Cursor from the `prev_cursor` or `refresh_cursor` field of a previous list response. Returns items immediately before the cursor position in the current sort order. `prev_cursor` returns the preceding page. `refresh_cursor` anchors at the first row of that response, which on a newest-first sort is how to fetch the items that have appeared since.
+     */
+    ending_before?: string;
+    /**
+     * Return only the rate of this item.
+     */
+    item?: BillingVoiceFeature;
+    /**
+     * The currency of the rates when the request carries no credential, `USD` when left out. With a credential the rates are in the organization's billing currency, and a different `currency` returns `422`.
+     */
+    currency?: CurrencyCode;
+  };
+  url: "/v1/billing/rates/voice-features";
+};
+
+export type ListBillingVoiceFeatureRatesErrors = {
+  /**
+   * Bad request
+   */
+  400: Error;
+  /**
+   * Authentication required
+   */
+  401: Error;
+  /**
+   * Insufficient permissions
+   */
+  403: Error;
+  /**
+   * Resource not found
+   */
+  404: Error;
+  /**
+   * Precondition failed
+   */
+  412: Error;
+  /**
+   * The request has invalid field values, violates a business rule, or carries a query parameter the endpoint does not declare. Field validation errors use `type: validation_error` and include the affected fields in `details`. Business-rule errors identify the failed rule in `type`.
+   *
+   */
+  422: Error;
+  /**
+   * Rate limit exceeded
+   */
+  429: Error;
+  /**
+   * Internal server error
+   */
+  500: Error;
+  /**
+   * The service is temporarily unavailable. If `Retry-After` is present, wait for that delay before retrying; otherwise, retry with exponential backoff. Reuse the same idempotency key and request when retrying a mutation.
+   *
+   */
+  503: Error;
+};
+
+export type ListBillingVoiceFeatureRatesError =
+  ListBillingVoiceFeatureRatesErrors[keyof ListBillingVoiceFeatureRatesErrors];
+
+export type ListBillingVoiceFeatureRatesResponses = {
+  /**
+   * A page of call feature rates.
+   */
+  200: BillingVoiceFeatureRateList;
+};
+
+export type ListBillingVoiceFeatureRatesResponse =
+  ListBillingVoiceFeatureRatesResponses[keyof ListBillingVoiceFeatureRatesResponses];
+
+export type ListBillingVoiceInboundRatesData = {
+  body?: never;
+  headers?: {
+    /**
+     * Workspace context for the request. Required for dashboard authentication and master keys. Workspace keys and access tokens already identify their workspace; send that workspace or omit the header. A different one is rejected.
+     */
+    "X-Workspace-Id"?: string;
+    /**
+     * Organization context for the request. Required for dashboard authentication. An API key or access token carries its own organization, so send either that organization or no header at all; a different one is rejected.
+     */
+    "X-Organization-Id"?: string;
+  };
+  path?: never;
+  query?: {
+    /**
+     * Field to sort by. Rates are ordered by country, then number type and caller line.
+     */
+    sort?: BillingRateCountrySortField;
+    /**
+     * Sort direction. Defaults to `asc`, which sorts alphabetically or from oldest to newest, depending on the selected sort field.
+     *
+     */
+    order?: SortOrder;
+    /**
+     * Maximum number of items to return per page.
+     */
+    limit?: number;
+    /**
+     * Cursor from the `next_cursor` field of a previous list response. Returns items immediately after the cursor position in the current sort order.
+     */
+    starting_after?: string;
+    /**
+     * Cursor from the `prev_cursor` or `refresh_cursor` field of a previous list response. Returns items immediately before the cursor position in the current sort order. `prev_cursor` returns the preceding page. `refresh_cursor` anchors at the first row of that response, which on a newest-first sort is how to fetch the items that have appeared since.
+     */
+    ending_before?: string;
+    /**
+     * Return only rates for numbers in this country.
+     */
+    country_code?: CountryCode;
+    /**
+     * Return the rates that apply to numbers of this type: the rates specific to it, and the rates with a `null` number type, which apply wherever the type has no rate of its own. Only `mobile`, `local`, `national`, `toll_free` and `uifn` are accepted: a short code cannot receive calls. A `uifn` call is rated at the number's own country, `XX`, with no caller line.
+     */
+    number_type?: NumberType;
+    /**
+     * Return the rates specific to this kind of caller line, and the rates with a `null` caller line. A line-specific rate is charged only when the caller is in the receiving number's own country; every other call, and a line with no rate of its own, pays the `null` row.
+     */
+    caller_line_type?: BillingVoiceCallerLineType;
+    /**
+     * The currency of the rates when the request carries no credential, `USD` when left out. With a credential the rates are in the organization's billing currency, and a different `currency` returns `422`.
+     */
+    currency?: CurrencyCode;
+  };
+  url: "/v1/billing/rates/voice-inbound";
+};
+
+export type ListBillingVoiceInboundRatesErrors = {
+  /**
+   * Bad request
+   */
+  400: Error;
+  /**
+   * Authentication required
+   */
+  401: Error;
+  /**
+   * Insufficient permissions
+   */
+  403: Error;
+  /**
+   * Resource not found
+   */
+  404: Error;
+  /**
+   * Precondition failed
+   */
+  412: Error;
+  /**
+   * The request has invalid field values, violates a business rule, or carries a query parameter the endpoint does not declare. Field validation errors use `type: validation_error` and include the affected fields in `details`. Business-rule errors identify the failed rule in `type`.
+   *
+   */
+  422: Error;
+  /**
+   * Rate limit exceeded
+   */
+  429: Error;
+  /**
+   * Internal server error
+   */
+  500: Error;
+  /**
+   * The service is temporarily unavailable. If `Retry-After` is present, wait for that delay before retrying; otherwise, retry with exponential backoff. Reuse the same idempotency key and request when retrying a mutation.
+   *
+   */
+  503: Error;
+};
+
+export type ListBillingVoiceInboundRatesError =
+  ListBillingVoiceInboundRatesErrors[keyof ListBillingVoiceInboundRatesErrors];
+
+export type ListBillingVoiceInboundRatesResponses = {
+  /**
+   * A page of inbound call rates.
+   */
+  200: BillingVoiceInboundRateList;
+};
+
+export type ListBillingVoiceInboundRatesResponse =
+  ListBillingVoiceInboundRatesResponses[keyof ListBillingVoiceInboundRatesResponses];
+
+export type ListBillingVoiceOutboundRatesData = {
+  body?: never;
+  headers?: {
+    /**
+     * Workspace context for the request. Required for dashboard authentication and master keys. Workspace keys and access tokens already identify their workspace; send that workspace or omit the header. A different one is rejected.
+     */
+    "X-Workspace-Id"?: string;
+    /**
+     * Organization context for the request. Required for dashboard authentication. An API key or access token carries its own organization, so send either that organization or no header at all; a different one is rejected.
+     */
+    "X-Organization-Id"?: string;
+  };
+  path?: never;
+  query?: {
+    /**
+     * Field to sort by. Rates are ordered by destination country, then line type, breakout code and call zone.
+     */
+    sort?: BillingRateCountrySortField;
+    /**
+     * Sort direction. Defaults to `asc`, which sorts alphabetically or from oldest to newest, depending on the selected sort field.
+     *
+     */
+    order?: SortOrder;
+    /**
+     * Maximum number of items to return per page.
+     */
+    limit?: number;
+    /**
+     * Cursor from the `next_cursor` field of a previous list response. Returns items immediately after the cursor position in the current sort order.
+     */
+    starting_after?: string;
+    /**
+     * Cursor from the `prev_cursor` or `refresh_cursor` field of a previous list response. Returns items immediately before the cursor position in the current sort order. `prev_cursor` returns the preceding page. `refresh_cursor` anchors at the first row of that response, which on a newest-first sort is how to fetch the items that have appeared since.
+     */
+    ending_before?: string;
+    /**
+     * Return only rates whose `country_code` is this country. It is the country the breakout code is labelled with, the one on the prefix row a dialled number matches, which for a code that spans countries is not always the country of the number.
+     */
+    country_code?: CountryCode;
+    /**
+     * Return only rates for codes of this kind of line. Codes with a `null` line type are left out, so read without this filter to see them.
+     */
+    line_type?: BillingVoiceDestinationType;
+    /**
+     * Return only rates for calls from this zone. A destination outside the European calling zone has no `eea` rate, so it has no rows under that filter.
+     */
+    call_zone?: BillingVoiceCallZone;
+    /**
+     * The currency of the rates when the request carries no credential, `USD` when left out. With a credential the rates are in the organization's billing currency, and a different `currency` returns `422`.
+     */
+    currency?: CurrencyCode;
+  };
+  url: "/v1/billing/rates/voice-outbound";
+};
+
+export type ListBillingVoiceOutboundRatesErrors = {
+  /**
+   * Bad request
+   */
+  400: Error;
+  /**
+   * Authentication required
+   */
+  401: Error;
+  /**
+   * Insufficient permissions
+   */
+  403: Error;
+  /**
+   * Resource not found
+   */
+  404: Error;
+  /**
+   * Precondition failed
+   */
+  412: Error;
+  /**
+   * The request has invalid field values, violates a business rule, or carries a query parameter the endpoint does not declare. Field validation errors use `type: validation_error` and include the affected fields in `details`. Business-rule errors identify the failed rule in `type`.
+   *
+   */
+  422: Error;
+  /**
+   * Rate limit exceeded
+   */
+  429: Error;
+  /**
+   * Internal server error
+   */
+  500: Error;
+  /**
+   * The service is temporarily unavailable. If `Retry-After` is present, wait for that delay before retrying; otherwise, retry with exponential backoff. Reuse the same idempotency key and request when retrying a mutation.
+   *
+   */
+  503: Error;
+};
+
+export type ListBillingVoiceOutboundRatesError =
+  ListBillingVoiceOutboundRatesErrors[keyof ListBillingVoiceOutboundRatesErrors];
+
+export type ListBillingVoiceOutboundRatesResponses = {
+  /**
+   * A page of outbound call rates.
+   */
+  200: BillingVoiceOutboundRateList;
+};
+
+export type ListBillingVoiceOutboundRatesResponse =
+  ListBillingVoiceOutboundRatesResponses[keyof ListBillingVoiceOutboundRatesResponses];
+
+export type ListBillingWhatsAppOutboundRatesData = {
+  body?: never;
+  headers?: {
+    /**
+     * Workspace context for the request. Required for dashboard authentication and master keys. Workspace keys and access tokens already identify their workspace; send that workspace or omit the header. A different one is rejected.
+     */
+    "X-Workspace-Id"?: string;
+    /**
+     * Organization context for the request. Required for dashboard authentication. An API key or access token carries its own organization, so send either that organization or no header at all; a different one is rejected.
+     */
+    "X-Organization-Id"?: string;
+  };
+  path?: never;
+  query?: {
+    /**
+     * Field to sort by. Rates are ordered by destination country, then category.
+     */
+    sort?: BillingRateCountrySortField;
+    /**
+     * Sort direction. Defaults to `asc`, which sorts alphabetically or from oldest to newest, depending on the selected sort field.
+     *
+     */
+    order?: SortOrder;
+    /**
+     * Maximum number of items to return per page.
+     */
+    limit?: number;
+    /**
+     * Cursor from the `next_cursor` field of a previous list response. Returns items immediately after the cursor position in the current sort order.
+     */
+    starting_after?: string;
+    /**
+     * Cursor from the `prev_cursor` or `refresh_cursor` field of a previous list response. Returns items immediately before the cursor position in the current sort order. `prev_cursor` returns the preceding page. `refresh_cursor` anchors at the first row of that response, which on a newest-first sort is how to fetch the items that have appeared since.
+     */
+    ending_before?: string;
+    /**
+     * Return only rates for this destination country.
+     */
+    country_code?: CountryCode;
+    /**
+     * Return only rates for this message category.
+     */
+    category?: BillingWhatsAppRateCategory;
+    /**
+     * The currency of the rates when the request carries no credential, `USD` when left out. With a credential the rates are in the organization's billing currency, and a different `currency` returns `422`.
+     */
+    currency?: CurrencyCode;
+  };
+  url: "/v1/billing/rates/whatsapp-outbound";
+};
+
+export type ListBillingWhatsAppOutboundRatesErrors = {
+  /**
+   * Bad request
+   */
+  400: Error;
+  /**
+   * Authentication required
+   */
+  401: Error;
+  /**
+   * Insufficient permissions
+   */
+  403: Error;
+  /**
+   * Resource not found
+   */
+  404: Error;
+  /**
+   * Precondition failed
+   */
+  412: Error;
+  /**
+   * The request has invalid field values, violates a business rule, or carries a query parameter the endpoint does not declare. Field validation errors use `type: validation_error` and include the affected fields in `details`. Business-rule errors identify the failed rule in `type`.
+   *
+   */
+  422: Error;
+  /**
+   * Rate limit exceeded
+   */
+  429: Error;
+  /**
+   * Internal server error
+   */
+  500: Error;
+  /**
+   * The service is temporarily unavailable. If `Retry-After` is present, wait for that delay before retrying; otherwise, retry with exponential backoff. Reuse the same idempotency key and request when retrying a mutation.
+   *
+   */
+  503: Error;
+};
+
+export type ListBillingWhatsAppOutboundRatesError =
+  ListBillingWhatsAppOutboundRatesErrors[keyof ListBillingWhatsAppOutboundRatesErrors];
+
+export type ListBillingWhatsAppOutboundRatesResponses = {
+  /**
+   * A page of WhatsApp sending rates.
+   */
+  200: BillingWhatsAppOutboundRateList;
+};
+
+export type ListBillingWhatsAppOutboundRatesResponse =
+  ListBillingWhatsAppOutboundRatesResponses[keyof ListBillingWhatsAppOutboundRatesResponses];
+
+export type ListBillingOperatorNetworksData = {
+  body?: never;
+  headers?: {
+    /**
+     * Workspace context for the request. Required for dashboard authentication and master keys. Workspace keys and access tokens already identify their workspace; send that workspace or omit the header. A different one is rejected.
+     */
+    "X-Workspace-Id"?: string;
+    /**
+     * Organization context for the request. Required for dashboard authentication. An API key or access token carries its own organization, so send either that organization or no header at all; a different one is rejected.
+     */
+    "X-Organization-Id"?: string;
+  };
+  path?: never;
+  query?: never;
+  url: "/v1/billing/operator-networks";
+};
+
+export type ListBillingOperatorNetworksErrors = {
   /**
    * Bad request
    */
@@ -80510,18 +82772,18 @@ export type GetBillingResolvedPriceErrors = {
   500: Error;
 };
 
-export type GetBillingResolvedPriceError =
-  GetBillingResolvedPriceErrors[keyof GetBillingResolvedPriceErrors];
+export type ListBillingOperatorNetworksError =
+  ListBillingOperatorNetworksErrors[keyof ListBillingOperatorNetworksErrors];
 
-export type GetBillingResolvedPriceResponses = {
+export type ListBillingOperatorNetworksResponses = {
   /**
-   * The resolved price.
+   * Every network and the operator it is grouped under.
    */
-  200: BillingResolvedPrice;
+  200: BillingOperatorNetworkList;
 };
 
-export type GetBillingResolvedPriceResponse =
-  GetBillingResolvedPriceResponses[keyof GetBillingResolvedPriceResponses];
+export type ListBillingOperatorNetworksResponse =
+  ListBillingOperatorNetworksResponses[keyof ListBillingOperatorNetworksResponses];
 
 export type ListBillingWalletsData = {
   body?: never;

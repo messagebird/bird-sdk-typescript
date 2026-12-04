@@ -47,7 +47,7 @@ export class BroadcastsResourceBase extends Resource {
   }
 
   /**
-   * Render the template's published content using the saved broadcast, the changes supplied in this request and contact values the caller can read. Supplied fields replace the saved values for this preview only. Requires template read permission. Supply contact_id when the template uses contact data. The preview's unsubscribe link does not unsubscribe a contact. This does not send mail. Each call renders a fresh result; an Idempotency-Key header does not replay an earlier preview.
+   * Render the template's published content using the saved broadcast, the changes supplied in this request and contact values the caller can read. Supplied fields replace the saved values for this preview only. Requires template read permission. A template or envelope that reads contact data also requires contact read permission, and a `contact_id` unless `validation` is `relaxed`. Contact property fallbacks apply first. A missing value (a parameter with no value or contact data with no `contact_id`) returns `422` naming it, as a test or send would. Set `validation` to `relaxed` to preview a draft anyway, with each missing value blank and listed in `problems`. The preview's unsubscribe link does not unsubscribe a contact. This does not send mail. Each call renders a fresh result; an Idempotency-Key header does not replay an earlier preview.
    *
    * @example 
    * const params = {

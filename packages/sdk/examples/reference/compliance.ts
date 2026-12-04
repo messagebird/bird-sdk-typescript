@@ -117,12 +117,6 @@ export async function sms_sender_registrations_create() {
   await bird.smsSenderRegistrations.create("snd_01krdgeqcxet5s7t44vh8rt9mg", {country_code: "NL"});
 }
 
-export async function billing_prices_resolve() {
-  // Use a delegated user OAuth token with org:billing:read in its issuing region.
-  const bird = new BirdClient({ apiKey: process.env.BIRD_OAUTH_ACCESS_TOKEN!, region: "eu1" });
-  await bird.billingPrices.resolve({ product_slug: "sms_sender_registration", dimensions: {country_code: "NL", sender_type: "alphanumeric"} });
-}
-
 export async function billing_wallets_list() {
   // Use a delegated user OAuth token with org:billing:read in its issuing region.
   const bird = new BirdClient({ apiKey: process.env.BIRD_OAUTH_ACCESS_TOKEN!, region: "eu1" });

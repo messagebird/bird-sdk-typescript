@@ -106,6 +106,12 @@ export interface NextAction {
 export interface QuotaContext {
   quota_key: string;
   scope: string;
+  /** Effective limit for the refusing scope, when available. */
+  limit?: number;
+  /** Current usage against the refusing scope before this request, when available. */
+  usage?: number;
+  /** ISO-8601 timestamp when a periodic allowance resets, when applicable. */
+  resets_at?: string;
 }
 
 /** One verification requirement blocking the action, with the flow that resolves it. */

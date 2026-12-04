@@ -59,7 +59,7 @@ import { ComplianceSubmissionsResource } from "./resources/complianceSubmissions
 import { SmsSendersResource } from "./resources/smsSenders.gen.js";
 import { SmsSenderRequirementsResource } from "./resources/smsSenderRequirements.gen.js";
 import { SmsSenderRegistrationsResource } from "./resources/smsSenderRegistrations.gen.js";
-import { BillingPricesResource } from "./resources/billingPrices.gen.js";
+import { BillingRatesResource } from "./resources/billingRates.gen.js";
 import { BillingWalletsResource } from "./resources/billingWallets.gen.js";
 import { ComplianceAttachmentsResource } from "./resources/complianceAttachments.js";
 import { ComplianceDocumentTemplatesResource } from "./resources/complianceDocumentTemplates.js";
@@ -289,7 +289,7 @@ export class BirdClient<const O extends BirdClientOptions = BirdClientOptions> {
   readonly complianceAttachments: ComplianceAttachmentsResource;
   readonly complianceIdentities: ComplianceIdentitiesResource;
   readonly billingWallets: BillingWalletsResource;
-  readonly billingPrices: BillingPricesResource;
+  readonly billingRates: BillingRatesResource;
   readonly smsSenderRegistrations: SmsSenderRegistrationsResource;
   readonly smsSenderRequirements: SmsSenderRequirementsResource;
   readonly smsSenders: SmsSendersResource;
@@ -480,7 +480,7 @@ export class BirdClient<const O extends BirdClientOptions = BirdClientOptions> {
       this.core,
       this.#client,
     );
-    this.billingPrices = new BillingPricesResource(this.core, this.#client);
+    this.billingRates = new BillingRatesResource(this.core, this.#client);
     this.billingWallets = new BillingWalletsResource(this.core, this.#client);
     this.complianceDocumentTemplates = new ComplianceDocumentTemplatesResource(
       this.core,

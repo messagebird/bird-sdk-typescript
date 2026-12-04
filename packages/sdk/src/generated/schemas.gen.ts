@@ -471,6 +471,28 @@ export const QuotaErrorContextSchema = {
     scope: {
       $ref: "#/components/schemas/QuotaScope",
     },
+    limit: {
+      type: "integer",
+      format: "int64",
+      minimum: 0,
+      example: 10,
+      description: "Effective limit for the refusing scope, when available.",
+    },
+    usage: {
+      type: "integer",
+      format: "int64",
+      minimum: 0,
+      example: 10,
+      description:
+        "Current usage against the refusing scope before this request, when available.",
+    },
+    resets_at: {
+      type: "string",
+      format: "date-time",
+      example: "2026-12-01T00:00:00Z",
+      description:
+        "When the periodic allowance resets, for period-scoped quotas.",
+    },
   },
 } as const;
 
@@ -635,6 +657,13 @@ export const _ListEnvelopeWithTotalSchema = {
       },
     },
   ],
+} as const;
+
+export const AssetIDSchema = {
+  type: "string",
+  minLength: 1,
+  pattern: "^ast_[0-9a-hjkmnp-tv-z]{26}$",
+  example: "ast_01krdgeqcxet5s7t44vh8rt9mg",
 } as const;
 
 export const ErrorTypeSchema = {
@@ -8933,6 +8962,19 @@ export const EmailEventSchema = {
       $ref: "#/components/schemas/RecipientID",
       description: "Recipient this event applies to.",
     },
+    broadcast_id: {
+      oneOf: [
+        {
+          $ref: "#/components/schemas/EmailBroadcastID",
+        },
+        {
+          type: "null",
+        },
+      ],
+      description:
+        "The broadcast stored on this event, so you can attribute engagement to the broadcast without an extra lookup. Null when the send was not part of a broadcast or the event carried no broadcast. An opt-out Bird records itself can recover the broadcast from the recipient's stored send even when the unsubscribe link named none, so it can name a broadcast where the webhook event reported null. Current servers always include the field.\n",
+      example: "eb_01krdgeqcxet5s7t44vh8rt9mg",
+    },
     bounce_type: {
       type: ["string", "null"],
       enum: ["hard", "soft", "undetermined", "admin", "block", null],
@@ -10716,9 +10758,22 @@ export const EmailBroadcastPreviewContactSchema = {
     contact_id: {
       $ref: "#/components/schemas/ContactID",
       description:
-        "The workspace contact whose values fill `bird.contact.` inputs. Required when the template or envelope reads contact data. Present values are used as they are, and a property's fallback applies only when the contact has no value for it.",
+        "The workspace contact whose values fill `bird.contact.` inputs. Required when the template or envelope reads contact data, unless a preview sets `validation` to `relaxed`. Present values are used as they are, and a property's fallback applies only when the contact has no value for it.",
     },
   },
+} as const;
+
+export const EmailBroadcastPreviewValidationSchema = {
+  type: "string",
+  minLength: 1,
+  enum: ["strict", "relaxed"],
+  "x-enum-varnames": [
+    "EmailBroadcastPreviewValidationStrict",
+    "EmailBroadcastPreviewValidationRelaxed",
+  ],
+  description:
+    "How a broadcast preview treats a missing value.\n\nA contact property's fallback applies first in both modes, so a property with a fallback is\nnever missing. A value is missing when nothing fills it: a parameter with no value or contact\ndata with no `contact_id`.\n\n`strict` returns `422` naming the first missing value, the same refusal a test or send gives.\n\n`relaxed` previews anyway. Each missing value renders blank and is listed in `problems`, and a\ntest or send still refuses them.\n",
+  example: "strict",
 } as const;
 
 export const EmailBroadcastPreviewRequestSchema = {
@@ -10731,6 +10786,21 @@ export const EmailBroadcastPreviewRequestSchema = {
     },
     {
       $ref: "#/components/schemas/EmailBroadcastPreviewContact",
+    },
+    {
+      type: "object",
+      properties: {
+        validation: {
+          allOf: [
+            {
+              $ref: "#/components/schemas/EmailBroadcastPreviewValidation",
+            },
+          ],
+          default: "strict",
+          description:
+            "How the preview treats a missing value: a parameter with no value or contact data with no `contact_id`. Contact property fallbacks apply first. `strict` returns `422` naming it. `relaxed` renders it blank and lists it in `problems`. Defaults to `strict`.\n",
+        },
+      },
     },
   ],
   unevaluatedProperties: false,
@@ -15506,6 +15576,20 @@ export const SMSMessagingProfileUpdateSchema = {
   },
 } as const;
 
+export const TCREntityTypeSchema = {
+  type: "string",
+  minLength: 1,
+  enum: [
+    "sole_proprietor",
+    "private_profit",
+    "public_profit",
+    "non_profit",
+    "government",
+  ],
+  description:
+    "The legal-entity classification of the brand. This determines which other fields are required. Sole proprietors must supply `contact_first_name`, `contact_last_name`, and `contact_mobile_phone`. Publicly traded companies must supply `stock_symbol`, `stock_exchange`, and `business_verification_email`. All other types must supply `legal_entity_name` and `business_registration_number`.\n",
+} as const;
+
 export const ComplianceDataTypeSchema = {
   type: "string",
   minLength: 1,
@@ -15839,6 +15923,34 @@ export const ComplianceRequirementFieldSchema = {
         "Why this requirement was rejected, when it was. `null` otherwise.",
     },
   },
+} as const;
+
+export const TCRCampaignUseCaseSchema = {
+  type: "string",
+  minLength: 1,
+  enum: [
+    "two_factor_authentication",
+    "account_notification",
+    "agents_franchises",
+    "charity",
+    "customer_care",
+    "delivery_notification",
+    "fraud_alert",
+    "higher_education",
+    "k12_education",
+    "low_volume",
+    "m2m",
+    "marketing",
+    "mixed",
+    "political",
+    "polling_voting",
+    "proxy",
+    "public_service_announcement",
+    "security_alert",
+    "sweepstake",
+  ],
+  description:
+    "The messaging use case the campaign runs. `mixed` and `low_volume` are umbrella use cases that require a set of sub-use-cases drawn from this same list. `m2m` is machine-to-machine messaging with no human recipient. `agents_franchises` covers messaging sent by a business's agents or franchises on the brand's behalf. `proxy` covers messages relayed between two parties through an intermediary number, such as a marketplace connecting a buyer and a seller, without exposing either party's own number.\n",
 } as const;
 
 export const AttachmentStatusSchema = {
@@ -16252,13 +16364,6 @@ export const AssetUploadSessionStateSchema = {
     "cancelled",
     "expired",
   ],
-} as const;
-
-export const AssetIDSchema = {
-  type: "string",
-  minLength: 1,
-  pattern: "^ast_[0-9a-hjkmnp-tv-z]{26}$",
-  example: "ast_01krdgeqcxet5s7t44vh8rt9mg",
 } as const;
 
 export const AssetUploadReceiptSchema = {
@@ -54883,20 +54988,12 @@ export const BillingPricingIntervalSchema = {
   },
 } as const;
 
-export const BillingPricingModelSchema = {
+export const BillingPriceIncrementSchema = {
   type: "string",
-  minLength: 1,
-  enum: [
-    "plan",
-    "metered",
-    "rate_card",
-    "unit_subscription",
-    "custom",
-    "counter",
-  ],
+  pattern: "^[1-9][0-9]{0,2}/[1-9][0-9]{0,2}$",
   description:
-    "How this product is priced.\n\n- `plan`: it comes with the organization's subscribed plan, with usage tracked\n  against that plan's included allowance.\n- `metered`: it is billed per unit beyond any included allowance.\n- `rate_card`: the per-unit price varies by attributes of the usage, such as\n  destination, instead of being flat.\n- `unit_subscription`: it is a standalone add-on billed as its own recurring\n  subscription, independent of the plan.\n- `custom`: a pricing arrangement that does not fit the other models.\n- `counter`: usage is recorded without enforcing a spending cap or blocking\n  requests.\n",
-  example: "rate_card",
+    "Billing increment as `initial/continue` whole seconds, both 1–999, for example, '60/6' bills a 60-second minimum then in 6-second steps.\n",
+  example: "60/6",
 } as const;
 
 export const NumberTypeSchema = {
@@ -55696,122 +55793,1363 @@ export const AutomationPortKeySchema = {
   example: "success",
 } as const;
 
-export const BillingResolvedPriceSchema = {
+export const BillingRateItemSortFieldSchema = {
+  type: "string",
+  description: "Field that orders a rate card listed by item.",
+  enum: ["item"],
+  default: "item",
+} as const;
+
+export const BillingAMBRateItemSchema = {
+  type: "string",
+  minLength: 1,
+  description:
+    "What an Apple Messages for Business rate is for:\n- `monthly_active_contact`: One contact of one business in one workspace, charged at your first message to it in a calendar month, counted in UTC. The same person messaged by two businesses is two contacts.\n- `invitation`: One invitation, charged once before it is sent. The fee stays when the send then fails.",
+  enum: ["monthly_active_contact", "invitation"],
+} as const;
+
+export const BillingAMBRateUnitSchema = {
+  type: "string",
+  minLength: 1,
+  description: "What one `rate` pays for.",
+  enum: ["contact", "invitation"],
+} as const;
+
+export const BillingRateSchema = {
   type: "object",
   additionalProperties: false,
+  description:
+    "The price of one unit on a rate card, net of tax, in `currency_code`. Every amount is a decimal string. Where the rate is made of our own fee and a third-party fee we pass on, the two are stated as well, under the names they have in `cost` on a message; a fee that does not apply is left out.\n",
+  required: ["amount", "currency_code"],
+  properties: {
+    amount: {
+      type: "string",
+      minLength: 1,
+      description:
+        "The price of one unit. Where the rate has two fees, it is the sum of the fees present.",
+      example: "0.0097",
+    },
+    currency_code: {
+      $ref: "#/components/schemas/CurrencyCode",
+      description:
+        "Your organization's billing currency. Every amount is in it.",
+      example: "USD",
+    },
+    transaction_amount: {
+      type: "string",
+      minLength: 1,
+      description:
+        "Our own fee for one unit, on a rate made of two fees. It is the rate behind `cost.transaction_amount` on a message. Left out on a rate with a single fee, and where this fee is not priced.\n",
+      example: "0.0062",
+    },
+    passthrough_amount: {
+      type: "string",
+      minLength: 1,
+      description:
+        "The third-party fee passed on for one unit. It is the rate behind `cost.passthrough_amount` on a message. Left out on a rate with a single fee, and where no such fee applies.\n",
+      example: "0.0035",
+    },
+  },
+} as const;
+
+export const BillingAMBRateSchema = {
+  type: "object",
+  additionalProperties: false,
+  description:
+    "What your organization pays for one unit of an Apple Messages for Business fee.\n",
+  required: ["item", "unit", "rate"],
+  properties: {
+    item: {
+      $ref: "#/components/schemas/BillingAMBRateItem",
+    },
+    unit: {
+      $ref: "#/components/schemas/BillingAMBRateUnit",
+    },
+    rate: {
+      $ref: "#/components/schemas/BillingRate",
+      description:
+        "The price of one `unit`, net of tax, in your organization's billing currency, after your agreed prices are applied.\n",
+      example: {
+        amount: "0.004",
+        currency_code: "USD",
+      },
+    },
+  },
+} as const;
+
+export const BillingAMBRateListSchema = {
+  allOf: [
+    {
+      type: "object",
+      required: ["data"],
+      properties: {
+        data: {
+          type: "array",
+          items: {
+            $ref: "#/components/schemas/BillingAMBRate",
+          },
+        },
+      },
+    },
+    {
+      $ref: "#/components/schemas/_ListEnvelope",
+    },
+  ],
+  unevaluatedProperties: false,
+} as const;
+
+export const BillingEmailRateItemSchema = {
+  type: "string",
+  minLength: 1,
+  description:
+    "What an email rate is for:\n- `email`: One email charged to your balance: a message accepted for one recipient, sent on its own or in a broadcast, or one inbound email delivered to you. Email inside your plan's allowance is not charged at this rate.\n- `dedicated_ip`: One dedicated IP address, charged per `recurring_period` for as long as you keep it.",
+  enum: ["email", "dedicated_ip"],
+} as const;
+
+export const BillingEmailRateUnitSchema = {
+  type: "string",
+  minLength: 1,
+  description: "What one `rate` pays for.",
+  enum: ["email", "ip_address"],
+} as const;
+
+export const BillingEmailRateSchema = {
+  type: "object",
+  additionalProperties: false,
+  description:
+    "What your organization pays for one unit of an email item: an email charged to your balance, or a dedicated IP address for one period.\n",
   required: [
-    "is_priced",
-    "unit_price",
-    "tax_rate",
-    "tax_amount",
-    "gross_price",
-    "billing_unit_size",
-    "dimensions",
-    "name",
-    "pricing_model",
-    "included",
+    "item",
+    "unit",
+    "rate",
+    "recurring_period",
+    "intervals_per_charge",
   ],
   properties: {
-    is_priced: {
-      type: "boolean",
-      description:
-        "Whether a published price matched. True includes an explicitly published zero price. False means no price matched and the zero amounts are placeholders, not a quote.",
-      example: true,
+    item: {
+      $ref: "#/components/schemas/BillingEmailRateItem",
     },
-    unit_price: {
-      $ref: "#/components/schemas/Money",
-      description: "The net unit price, before tax.",
+    unit: {
+      $ref: "#/components/schemas/BillingEmailRateUnit",
     },
-    tax_rate: {
-      type: "string",
-      minLength: 1,
+    rate: {
+      $ref: "#/components/schemas/BillingRate",
       description:
-        "The tax rate applied to this price for your organization, as a decimal (for example `0.21` for 21%). `0` if your organization is tax-exempt or no tax applies.",
-      example: "0.21",
-    },
-    tax_amount: {
-      $ref: "#/components/schemas/Money",
-      description:
-        "The tax charged on one unit, computed from `unit_price` and `tax_rate`.",
-    },
-    gross_price: {
-      $ref: "#/components/schemas/Money",
-      description:
-        "The total your organization is charged per unit, that is, `unit_price` plus `tax_amount`.",
-    },
-    billing_unit_size: {
-      type: "integer",
-      format: "int64",
-      minimum: 1,
-      description:
-        "Number of units that form one chargeable block. Overage usage is ceiling-rounded to the nearest multiple of this value before the unit price is applied. A value of 1 charges per individual unit.",
-      example: 1000,
-    },
-    increment: {
-      type: ["string", "null"],
-      description:
-        "The billing rounding window for time-based products, expressed as `{initial_seconds}/{continuation_seconds}`. For example, `60/60` means each unit covers 60 seconds. `null` for per-unit products.",
-      example: "60/60",
-    },
-    dimensions: {
-      type: "object",
-      additionalProperties: {
-        type: "string",
-      },
-      description:
-        "Pricing dimensions that determined this price (for example, `country_code`, `sender_type`).",
+        "The price of one `unit`, net of tax, in your organization's billing currency, after your agreed prices and your plan's rates are applied. On `dedicated_ip` it is the price of one IP address per `recurring_period`, the rate a new IP address is subscribed at; a renewal is charged the rate that applies when it renews, and an IP address your plan includes is not charged. On `email` it is the rate in effect when the card is read; a broadcast recipient is not charged on a legacy Email plan.\n",
       example: {
-        country_code: "US",
+        amount: "0.0009",
+        currency_code: "USD",
       },
     },
-    name: {
-      type: "string",
-      minLength: 1,
-      description: "Display name of the product this price was resolved for.",
-      example: "10DLC Brand Registration",
-    },
-    external_description: {
-      readOnly: true,
-      type: ["string", "null"],
+    recurring_period: {
       description:
-        "Customer-facing description of the product this price was resolved for, when set.",
+        "The period `rate` covers on `dedicated_ip`. `null` on `email`, which is charged per email.",
+      oneOf: [
+        {
+          $ref: "#/components/schemas/BillingPricingInterval",
+        },
+        {
+          type: "null",
+        },
+      ],
+      example: null,
     },
-    pricing_model: {
-      $ref: "#/components/schemas/BillingPricingModel",
-    },
-    included: {
-      type: "boolean",
-      description:
-        "Whether your organization's next unit of this `unit_subscription` product, with the requested `dimensions`, is free because a plan includes it. It reflects the organization's current active entitlements, whatever `plan_id` is requested, so it does not describe a candidate plan. A unit with dimensions that no included pattern matches is not free. `unit_price` and `gross_price` stay the published price a unit pays beyond the included units. Always `false` for other pricing models.",
-      example: false,
-    },
-    billing_interval: {
-      deprecated: true,
-      $ref: "#/components/schemas/BillingInterval",
-      readOnly: true,
-      description:
-        "Compatibility alias for `pricing_interval.unit`. Only present when `pricing_model` is `unit_subscription`, or `plan` with configured recurring terms. Omitted for other pricing models and plans without configured terms.",
-    },
-    billing_interval_count: {
-      deprecated: true,
-      type: "integer",
+    intervals_per_charge: {
+      type: ["integer", "null"],
       minimum: 1,
-      readOnly: true,
       description:
-        "Compatibility alias for `intervals_per_charge`. Only present when `pricing_model` is `unit_subscription`, or `plan` with configured recurring terms. Omitted for other pricing models and plans without configured terms.",
-      example: 1,
+        "How many `recurring_period`s one charge bills at once, so a charge for an IP address your plan does not include is `rate` multiplied by this. It is your signed contract's billing frequency where one applies, and the product's own count otherwise. `null` on `email`.\n",
+      example: null,
     },
-    pricing_interval: {
-      $ref: "#/components/schemas/BillingPricingInterval",
+  },
+} as const;
+
+export const BillingEmailRateListSchema = {
+  allOf: [
+    {
+      type: "object",
+      required: ["data"],
+      properties: {
+        data: {
+          type: "array",
+          items: {
+            $ref: "#/components/schemas/BillingEmailRate",
+          },
+        },
+      },
+    },
+    {
+      $ref: "#/components/schemas/_ListEnvelope",
+    },
+  ],
+  unevaluatedProperties: false,
+} as const;
+
+export const BillingRateUnitSortFieldSchema = {
+  type: "string",
+  description: "Field that orders a rate card listed by unit.",
+  enum: ["unit"],
+  default: "unit",
+} as const;
+
+export const BillingLookupEmailRateUnitSchema = {
+  type: "string",
+  minLength: 1,
+  description: "What one `rate` pays for.",
+  enum: ["lookup"],
+} as const;
+
+export const BillingLookupEmailRateSchema = {
+  type: "object",
+  additionalProperties: false,
+  description:
+    "What your organization pays for one answered email lookup, at the pay-as-you-go price charged to your wallet. Lookups made under a Lookup plan follow that plan's allowance and overage terms, which are not quoted here.\n",
+  required: ["unit", "rate"],
+  properties: {
+    unit: {
+      $ref: "#/components/schemas/BillingLookupEmailRateUnit",
+    },
+    rate: {
+      $ref: "#/components/schemas/BillingRate",
       description:
-        "Period covered by the resolved recurring rate. Present for `unit_subscription` products and plans with configured recurring terms. Omitted for other pricing models and plans without configured terms.",
+        "The price of one `unit`, net of tax, in your organization's billing currency, after your agreed prices are applied.\n",
+      example: {
+        amount: "0.004",
+        currency_code: "USD",
+      },
+    },
+  },
+} as const;
+
+export const BillingLookupEmailRateListSchema = {
+  allOf: [
+    {
+      type: "object",
+      required: ["data"],
+      properties: {
+        data: {
+          type: "array",
+          items: {
+            $ref: "#/components/schemas/BillingLookupEmailRate",
+          },
+        },
+      },
+    },
+    {
+      $ref: "#/components/schemas/_ListEnvelope",
+    },
+  ],
+  unevaluatedProperties: false,
+} as const;
+
+export const BillingRateCountrySortFieldSchema = {
+  type: "string",
+  description: "Field that orders a rate card listed by country.",
+  enum: ["country_code"],
+  default: "country_code",
+} as const;
+
+export const BillingLookupPhoneNumberRateItemSchema = {
+  type: "string",
+  minLength: 1,
+  description:
+    "What a phone number lookup rate is for:\n- `lookup`: The lookup itself, charged once per lookup.\n- `classification`, `porting`, `presence`, `roaming`, `sim_swap`, `score`: One property, charged in addition to the lookup when you request it and it is delivered.",
+  enum: [
+    "lookup",
+    "classification",
+    "porting",
+    "presence",
+    "roaming",
+    "sim_swap",
+    "score",
+  ],
+} as const;
+
+export const BillingLookupPhoneNumberRateUnitSchema = {
+  type: "string",
+  minLength: 1,
+  description: "What one `rate` pays for.",
+  enum: ["lookup", "property"],
+} as const;
+
+export const BillingLookupPhoneNumberRateSchema = {
+  type: "object",
+  additionalProperties: false,
+  description:
+    "What your organization pays for one item of a phone number lookup. Rows with a `null` `country_code` or `mcc_mnc` are fallbacks. To find the rate of an item, look for its row with the number's country and network, then its country and a `null` network, then the row where both are `null`. The first row found is the rate.\n",
+  required: ["country_code", "mcc_mnc", "item", "unit", "rate"],
+  properties: {
+    country_code: {
+      description:
+        "The country of the looked-up number this rate is specific to. `null` on a rate that applies to every country without a row of its own.\n",
+      oneOf: [
+        {
+          $ref: "#/components/schemas/CountryCode",
+        },
+        {
+          type: "null",
+        },
+      ],
+      example: null,
+    },
+    mcc_mnc: {
+      type: ["string", "null"],
+      minLength: 1,
+      description:
+        "The mobile network of the looked-up number this rate is specific to, as its MCC and MNC digits. `null` on a rate that applies to every network without a row of its own.\n",
+      example: null,
+    },
+    item: {
+      $ref: "#/components/schemas/BillingLookupPhoneNumberRateItem",
+    },
+    unit: {
+      $ref: "#/components/schemas/BillingLookupPhoneNumberRateUnit",
+    },
+    rate: {
+      $ref: "#/components/schemas/BillingRate",
+      description:
+        "The price of one `unit`, net of tax, in your organization's billing currency, after your agreed prices are applied.\n",
+      example: {
+        amount: "0.004",
+        currency_code: "USD",
+      },
+    },
+  },
+} as const;
+
+export const BillingLookupPhoneNumberRateListSchema = {
+  allOf: [
+    {
+      type: "object",
+      required: ["data"],
+      properties: {
+        data: {
+          type: "array",
+          items: {
+            $ref: "#/components/schemas/BillingLookupPhoneNumberRate",
+          },
+        },
+      },
+    },
+    {
+      $ref: "#/components/schemas/_ListEnvelope",
+    },
+  ],
+  unevaluatedProperties: false,
+} as const;
+
+export const BillingMessageRateUnitSchema = {
+  type: "string",
+  minLength: 1,
+  description:
+    "What a message rate is charged per:\n- `message`: One message, whatever its length.",
+  enum: ["message"],
+} as const;
+
+export const BillingMMSInboundRateSchema = {
+  type: "object",
+  additionalProperties: false,
+  description:
+    "What your organization pays to receive one MMS. Rows with a `null` `mcc_mnc` or `sender_type` are fallbacks. To find the rate for a message, take the rows for the country of the number that received it, then look for a row with the sender's network and the receiving number's type, then that network and a `null` type, then a `null` network and that type, then the row where both are `null`. The first row found is the rate.\n",
+  required: ["country_code", "mcc_mnc", "sender_type", "unit", "rate"],
+  properties: {
+    country_code: {
+      $ref: "#/components/schemas/CountryCode",
+      description: "The country of the number that receives the message.",
+    },
+    mcc_mnc: {
+      type: ["string", "null"],
+      minLength: 1,
+      description:
+        "The mobile network of the subscriber who sent the message, as its MCC and MNC digits, not the network of the receiving number. `null` on a rate that applies to every network without a row of its own.\n",
+      example: "310260",
+    },
+    sender_type: {
+      description:
+        "The type of the receiving number this rate is specific to. A number that receives messages is a `long_code`, `short_code` or `toll_free`. `null` on a rate that applies to every number type without a row of its own.\n",
+      oneOf: [
+        {
+          $ref: "#/components/schemas/SMSSenderType",
+        },
+        {
+          type: "null",
+        },
+      ],
+    },
+    unit: {
+      $ref: "#/components/schemas/BillingMessageRateUnit",
+    },
+    rate: {
+      $ref: "#/components/schemas/BillingRate",
+      description:
+        "What one received message costs. `transaction_amount` is what we charge to receive it. It is left out where receiving is not priced at this row, with every fallback tried; the message is still received and its carrier fee still charged, and such a message has a `null` `cost`, because `cost` is only reported when the message fee priced. `passthrough_amount` is the carrier fee. It is left out when this row carries none, which on a row with a `null` `mcc_mnc` says nothing about the networks that have a row of their own. It is charged only when the message arrives with both a carrier name and a network code. `amount` is what a received message costs when both fees are charged at this row's network and number type.\n",
+    },
+  },
+} as const;
+
+export const BillingMMSInboundRateListSchema = {
+  allOf: [
+    {
+      type: "object",
+      required: ["data"],
+      properties: {
+        data: {
+          type: "array",
+          items: {
+            $ref: "#/components/schemas/BillingMMSInboundRate",
+          },
+        },
+      },
+    },
+    {
+      $ref: "#/components/schemas/_ListEnvelope",
+    },
+  ],
+  unevaluatedProperties: false,
+} as const;
+
+export const BillingMMSOutboundRateSchema = {
+  type: "object",
+  additionalProperties: false,
+  description:
+    "What your organization pays to send one MMS to a destination. Rows with a `null` `category` or `mcc_mnc` are fallbacks. To find the rate for a message, take the rows for its destination country and sender type, then look for a row with the message's category and network, then its category and a `null` network, then a `null` category and its network, then the row where both are `null`. The first row found is the rate.\n",
+  required: [
+    "country_code",
+    "mcc_mnc",
+    "sender_type",
+    "category",
+    "unit",
+    "rate",
+  ],
+  properties: {
+    country_code: {
+      $ref: "#/components/schemas/CountryCode",
+      description: "The destination country.",
+    },
+    mcc_mnc: {
+      type: ["string", "null"],
+      minLength: 1,
+      description:
+        "The destination mobile network this rate is specific to, as its MCC and MNC digits. `null` on a rate that applies to every network without a row of its own.\n",
+      example: "310260",
+    },
+    sender_type: {
+      $ref: "#/components/schemas/SMSSenderType",
+    },
+    category: {
+      description:
+        "The message category this rate is specific to. `null` on a rate that applies to every category without a row of its own.\n",
+      oneOf: [
+        {
+          $ref: "#/components/schemas/SMSMessageCategory",
+        },
+        {
+          type: "null",
+        },
+      ],
+    },
+    unit: {
+      $ref: "#/components/schemas/BillingMessageRateUnit",
+    },
+    rate: {
+      $ref: "#/components/schemas/BillingRate",
+      description:
+        "What one message costs. `transaction_amount` is what we charge to carry it and is always present on this card. It is charged when the message is sent, on the network a lookup of the destination number returns; when that lookup fails the message pays the `transaction_amount` of the row with a `null` `mcc_mnc`. `passthrough_amount` is the carrier fee. It is left out when this row carries none, which on a row with a `null` `mcc_mnc` says nothing about the networks that have a row of their own. It is charged only once the message is reported delivered, on the network the delivery report names, so an undelivered message does not pay it. `amount` is what a delivered message costs when both fees are charged on this row's network; a message whose two fees are charged on different rows pays the `transaction_amount` of one and the `passthrough_amount` of the other.\n",
+    },
+  },
+} as const;
+
+export const BillingMMSOutboundRateListSchema = {
+  allOf: [
+    {
+      type: "object",
+      required: ["data"],
+      properties: {
+        data: {
+          type: "array",
+          items: {
+            $ref: "#/components/schemas/BillingMMSOutboundRate",
+          },
+        },
+      },
+    },
+    {
+      $ref: "#/components/schemas/_ListEnvelope",
+    },
+  ],
+  unevaluatedProperties: false,
+} as const;
+
+export const BillingNumberRatePricingSchema = {
+  type: "object",
+  additionalProperties: false,
+  description:
+    "What your organization pays for a new number, net of tax, in your billing currency. The fields have the meaning of the same fields on an available number's `pricing`.\n",
+  required: [
+    "setup_price",
+    "recurring_price",
+    "recurring_period",
+    "intervals_per_charge",
+  ],
+  properties: {
+    setup_price: {
+      description:
+        'One-off setup fee, net of tax. Its `amount` is `"0"` when the published fee is zero. `null` when no setup fee applies to this country and number type.\n',
+      oneOf: [
+        {
+          $ref: "#/components/schemas/Money",
+        },
+        {
+          type: "null",
+        },
+      ],
+    },
+    recurring_price: {
+      $ref: "#/components/schemas/Money",
+      description:
+        "What your organization is charged for the number per `recurring_period`, net of tax, after your agreed prices are applied.\n",
+    },
+    recurring_period: {
+      $ref: "#/components/schemas/BillingPricingInterval",
+      description: "The period `recurring_price` covers.",
+      example: {
+        unit: "month",
+        count: 1,
+      },
     },
     intervals_per_charge: {
       type: "integer",
       minimum: 1,
       description:
-        "Number of complete pricing intervals bought by each recurring charge. Renewal duration is `pricing_interval.count` multiplied by this value. Present alongside `pricing_interval` for `unit_subscription` products and plans with configured recurring terms; omitted otherwise.",
+        "How many `recurring_period`s one charge bills at once. Your organization is charged `recurring_price` multiplied by this at purchase and at each renewal.\n",
+      example: 12,
+    },
+  },
+} as const;
+
+export const BillingNumberRateSchema = {
+  type: "object",
+  additionalProperties: false,
+  description:
+    "What a phone number costs your organization to acquire in a country, by number type. It is the price a new number is subscribed at. A number you already hold can carry its own price, which is on the number itself.\n",
+  required: ["country_code", "number_type", "pricing"],
+  properties: {
+    country_code: {
+      $ref: "#/components/schemas/CountryCode",
+      description: "The country of the number.",
+    },
+    number_type: {
+      $ref: "#/components/schemas/NumberType",
+    },
+    pricing: {
+      $ref: "#/components/schemas/BillingNumberRatePricing",
+    },
+  },
+} as const;
+
+export const BillingNumberRateListSchema = {
+  allOf: [
+    {
+      type: "object",
+      required: ["data"],
+      properties: {
+        data: {
+          type: "array",
+          items: {
+            $ref: "#/components/schemas/BillingNumberRate",
+          },
+        },
+      },
+    },
+    {
+      $ref: "#/components/schemas/_ListEnvelope",
+    },
+  ],
+  unevaluatedProperties: false,
+} as const;
+
+export const BillingSMS10DLCRateItemSchema = {
+  type: "string",
+  minLength: 1,
+  description:
+    "What a US 10DLC registration rate is for:\n- `brand_registration`: Registering a brand, charged once for each registration submitted. Priced by the brand's `entity_type`.\n- `campaign`: Keeping a campaign registered, charged per `recurring_period` from the campaign's registration. Priced by the campaign's `use_case`.\n- `campaign_vetting`: The review of a campaign, charged once for each submission of the campaign.",
+  enum: ["brand_registration", "campaign", "campaign_vetting"],
+} as const;
+
+export const BillingSMS10DLCRateUnitSchema = {
+  type: "string",
+  minLength: 1,
+  description: "What one fee pays for.",
+  enum: ["registration", "campaign", "submission"],
+} as const;
+
+export const BillingSMS10DLCRatePricingSchema = {
+  type: "object",
+  additionalProperties: false,
+  description:
+    "The fee of one `unit`, net of tax, in your organization's billing currency, after your agreed prices are applied, in the shape the SMS sender rates use. A `brand_registration` or `campaign_vetting` fee is the `setup_price` and a `campaign` fee the `recurring_price`; the other price is `null`.\n",
+  required: [
+    "setup_price",
+    "recurring_price",
+    "recurring_period",
+    "intervals_per_charge",
+  ],
+  properties: {
+    setup_price: {
+      description:
+        "The fee charged once for each `unit`: a brand registration, or a campaign's submission for vetting. `null` on a `campaign` rate.\n",
+      oneOf: [
+        {
+          $ref: "#/components/schemas/Money",
+        },
+        {
+          type: "null",
+        },
+      ],
+    },
+    recurring_price: {
+      description:
+        "The price per `recurring_period` a new campaign is subscribed at. A renewal is charged the rate that applies when it renews. `null` on a fee charged once.\n",
+      oneOf: [
+        {
+          $ref: "#/components/schemas/Money",
+        },
+        {
+          type: "null",
+        },
+      ],
+      example: null,
+    },
+    recurring_period: {
+      description:
+        "The period `recurring_price` covers. `null` on a fee charged once.",
+      oneOf: [
+        {
+          $ref: "#/components/schemas/BillingPricingInterval",
+        },
+        {
+          type: "null",
+        },
+      ],
+      example: null,
+    },
+    intervals_per_charge: {
+      type: ["integer", "null"],
+      minimum: 1,
+      description:
+        "How many `recurring_period`s one charge bills at once, so a charge is `recurring_price` multiplied by this. It is your signed contract's billing frequency where one applies, and the product's own count otherwise. `null` on a fee charged once.\n",
+      example: null,
+    },
+  },
+} as const;
+
+export const BillingSMS10DLCRateSchema = {
+  type: "object",
+  additionalProperties: false,
+  description:
+    "What your organization pays for one US 10DLC registration fee. Carrier fees on messages and the fees of other sender registrations are not on this card.\n",
+  required: ["item", "entity_type", "use_case", "unit", "pricing"],
+  properties: {
+    item: {
+      $ref: "#/components/schemas/BillingSMS10DLCRateItem",
+    },
+    entity_type: {
+      description:
+        "The brand entity type a `brand_registration` rate applies to. `null` on other items. A sole proprietor is not listed, because a sole proprietor brand cannot be registered yet.\n",
+      oneOf: [
+        {
+          $ref: "#/components/schemas/TCREntityType",
+        },
+        {
+          type: "null",
+        },
+      ],
+      example: "private_profit",
+    },
+    use_case: {
+      description:
+        "The campaign use case a `campaign` rate applies to. `null` on other items.",
+      oneOf: [
+        {
+          $ref: "#/components/schemas/TCRCampaignUseCase",
+        },
+        {
+          type: "null",
+        },
+      ],
+      example: null,
+    },
+    unit: {
+      $ref: "#/components/schemas/BillingSMS10DLCRateUnit",
+    },
+    pricing: {
+      $ref: "#/components/schemas/BillingSMS10DLCRatePricing",
+    },
+  },
+} as const;
+
+export const BillingSMS10DLCRateListSchema = {
+  allOf: [
+    {
+      type: "object",
+      required: ["data"],
+      properties: {
+        data: {
+          type: "array",
+          items: {
+            $ref: "#/components/schemas/BillingSMS10DLCRate",
+          },
+        },
+      },
+    },
+    {
+      $ref: "#/components/schemas/_ListEnvelope",
+    },
+  ],
+  unevaluatedProperties: false,
+} as const;
+
+export const BillingSMSRateUnitSchema = {
+  type: "string",
+  minLength: 1,
+  description:
+    "What an SMS rate is charged per:\n- `segment`: One message segment. A long message is sent as several segments and charged for each.",
+  enum: ["segment"],
+} as const;
+
+export const BillingSMSInboundRateSchema = {
+  type: "object",
+  additionalProperties: false,
+  description:
+    "What your organization pays to receive one SMS segment. Rows with a `null` `mcc_mnc` or `sender_type` are fallbacks. To find the rate for a message, take the rows for the country of the number that received it, then look for a row with the sender's network and the receiving number's type, then that network and a `null` type, then a `null` network and that type, then the row where both are `null`. The first row found is the rate.\n",
+  required: ["country_code", "mcc_mnc", "sender_type", "unit", "rate"],
+  properties: {
+    country_code: {
+      $ref: "#/components/schemas/CountryCode",
+      description: "The country of the number that receives the message.",
+    },
+    mcc_mnc: {
+      type: ["string", "null"],
+      minLength: 1,
+      description:
+        "The mobile network of the subscriber who sent the message, as its MCC and MNC digits, not the network of the receiving number. `null` on a rate that applies to every network without a row of its own.\n",
+      example: "310260",
+    },
+    sender_type: {
+      description:
+        "The type of the receiving number this rate is specific to. A number that receives messages is a `long_code`, `short_code` or `toll_free`. `null` on a rate that applies to every number type without a row of its own.\n",
+      oneOf: [
+        {
+          $ref: "#/components/schemas/SMSSenderType",
+        },
+        {
+          type: "null",
+        },
+      ],
+    },
+    unit: {
+      $ref: "#/components/schemas/BillingSMSRateUnit",
+    },
+    rate: {
+      $ref: "#/components/schemas/BillingRate",
+      description:
+        "What one received segment costs. `transaction_amount` is what we charge to receive it. It is left out where receiving is not priced at this row, with every fallback tried; the message is still received and its carrier fee still charged, and such a message has a `null` `cost`, because `cost` is only reported when the message fee priced. `passthrough_amount` is the carrier fee. It is left out when this row carries none, which on a row with a `null` `mcc_mnc` says nothing about the networks that have a row of their own. It is charged only when the message arrives with both a carrier name and a network code. `amount` is what a received segment costs when both fees are charged at this row's network and number type.\n",
+    },
+  },
+} as const;
+
+export const BillingSMSInboundRateListSchema = {
+  allOf: [
+    {
+      type: "object",
+      required: ["data"],
+      properties: {
+        data: {
+          type: "array",
+          items: {
+            $ref: "#/components/schemas/BillingSMSInboundRate",
+          },
+        },
+      },
+    },
+    {
+      $ref: "#/components/schemas/_ListEnvelope",
+    },
+  ],
+  unevaluatedProperties: false,
+} as const;
+
+export const BillingSMSOutboundRateSchema = {
+  type: "object",
+  additionalProperties: false,
+  description:
+    "What your organization pays to send one SMS segment to a destination. Rows with a `null` `category` or `mcc_mnc` are fallbacks. To find the rate for a message, take the rows for its destination country and sender type, then look for a row with the message's category and network, then its category and a `null` network, then a `null` category and its network, then the row where both are `null`. The first row found is the rate.\n",
+  required: [
+    "country_code",
+    "mcc_mnc",
+    "sender_type",
+    "category",
+    "unit",
+    "rate",
+  ],
+  properties: {
+    country_code: {
+      $ref: "#/components/schemas/CountryCode",
+      description: "The destination country.",
+    },
+    mcc_mnc: {
+      type: ["string", "null"],
+      minLength: 1,
+      description:
+        "The destination mobile network this rate is specific to, as its MCC and MNC digits. `null` on a rate that applies to every network without a row of its own.\n",
+      example: "310260",
+    },
+    sender_type: {
+      $ref: "#/components/schemas/SMSSenderType",
+    },
+    category: {
+      description:
+        "The message category this rate is specific to. `null` on a rate that applies to every category without a row of its own.\n",
+      oneOf: [
+        {
+          $ref: "#/components/schemas/SMSMessageCategory",
+        },
+        {
+          type: "null",
+        },
+      ],
+    },
+    unit: {
+      $ref: "#/components/schemas/BillingSMSRateUnit",
+    },
+    rate: {
+      $ref: "#/components/schemas/BillingRate",
+      description:
+        "What one segment costs. `transaction_amount` is what we charge to carry it and is always present on this card. It is charged when the message is sent, on the network a lookup of the destination number returns; when that lookup fails the message pays the `transaction_amount` of the row with a `null` `mcc_mnc`. `passthrough_amount` is the carrier fee. It is left out when this row carries none, which on a row with a `null` `mcc_mnc` says nothing about the networks that have a row of their own. It is charged only once the message is reported delivered, on the network the delivery report names, so an undelivered message does not pay it. `amount` is what a delivered segment costs when both fees are charged on this row's network; a message whose two fees are charged on different rows pays the `transaction_amount` of one and the `passthrough_amount` of the other.\n",
+    },
+  },
+} as const;
+
+export const BillingSMSOutboundRateListSchema = {
+  allOf: [
+    {
+      type: "object",
+      required: ["data"],
+      properties: {
+        data: {
+          type: "array",
+          items: {
+            $ref: "#/components/schemas/BillingSMSOutboundRate",
+          },
+        },
+      },
+    },
+    {
+      $ref: "#/components/schemas/_ListEnvelope",
+    },
+  ],
+  unevaluatedProperties: false,
+} as const;
+
+export const BillingSMSSenderRatePricingSchema = {
+  type: "object",
+  additionalProperties: false,
+  description:
+    "What your organization pays for a sender registration, net of tax, in your billing currency. At least one of the two fees is present on a row.\n",
+  required: [
+    "setup_price",
+    "recurring_price",
+    "recurring_period",
+    "intervals_per_charge",
+  ],
+  properties: {
+    setup_price: {
+      description:
+        'One-off fee charged once for the registration, net of tax. Its `amount` is `"0"` when the published fee is zero. `null` when no registration fee applies.\n',
+      oneOf: [
+        {
+          $ref: "#/components/schemas/Money",
+        },
+        {
+          type: "null",
+        },
+      ],
+    },
+    recurring_price: {
+      description:
+        "The rate per `recurring_period` a new registration is subscribed at for keeping the sender registered, net of tax, after your agreed prices are applied. It is the rate before any registrations your plan includes, which are not charged. A renewal is charged the rate that applies when it renews. `null` when no recurring fee applies.\n",
+      oneOf: [
+        {
+          $ref: "#/components/schemas/Money",
+        },
+        {
+          type: "null",
+        },
+      ],
+    },
+    recurring_period: {
+      description:
+        "The period `recurring_price` covers. `null` when no recurring fee applies.",
+      oneOf: [
+        {
+          $ref: "#/components/schemas/BillingPricingInterval",
+        },
+        {
+          type: "null",
+        },
+      ],
+      example: {
+        unit: "month",
+        count: 1,
+      },
+    },
+    intervals_per_charge: {
+      type: ["integer", "null"],
+      minimum: 1,
+      description:
+        "How many `recurring_period`s one charge bills at once, so a charge is `recurring_price` multiplied by this. It is your signed contract's billing frequency where one applies, and the product's own count otherwise. `null` when no recurring fee applies.\n",
       example: 1,
+    },
+  },
+} as const;
+
+export const BillingSMSSenderRateSchema = {
+  type: "object",
+  additionalProperties: false,
+  description:
+    "What registering an SMS sender for a destination country costs your organization. Rows with a `null` `sender_type` are fallbacks: to find the fees of a sender, take the row for its destination country and sender type, then the row for that country with a `null` sender type. A country and sender type with no row has no sender registration fee; fees of other programmes, such as US 10DLC and toll-free verification, are not on this card.\n",
+  required: ["country_code", "sender_type", "pricing"],
+  properties: {
+    country_code: {
+      $ref: "#/components/schemas/CountryCode",
+      description: "The destination country the sender is registered for.",
+    },
+    sender_type: {
+      description:
+        "The sender type these fees are specific to. `null` on a row that applies to every sender type in the country without a row of its own.\n",
+      oneOf: [
+        {
+          $ref: "#/components/schemas/SMSSenderType",
+        },
+        {
+          type: "null",
+        },
+      ],
+    },
+    pricing: {
+      $ref: "#/components/schemas/BillingSMSSenderRatePricing",
+    },
+  },
+} as const;
+
+export const BillingSMSSenderRateListSchema = {
+  allOf: [
+    {
+      type: "object",
+      required: ["data"],
+      properties: {
+        data: {
+          type: "array",
+          items: {
+            $ref: "#/components/schemas/BillingSMSSenderRate",
+          },
+        },
+      },
+    },
+    {
+      $ref: "#/components/schemas/_ListEnvelope",
+    },
+  ],
+  unevaluatedProperties: false,
+} as const;
+
+export const BillingVoiceFeatureSchema = {
+  type: "string",
+  minLength: 1,
+  description:
+    "A call feature that is charged separately from the call rate:\n- `call_handling`: Bird's per-minute fee for carrying a call. A call pays it once, however many legs it has.\n- `recording`: Recording a call's audio.\n- `transcription`: Turning a recording into text.\n- `text_to_speech`: Speech prepared for a call. The full length of the prepared audio is charged, including audio reused from an earlier prompt and audio the caller hangs up on before it has played.",
+  enum: ["call_handling", "recording", "transcription", "text_to_speech"],
+} as const;
+
+export const BillingRateTimeUnitSchema = {
+  type: "string",
+  minLength: 1,
+  description:
+    "The time a rate is quoted for:\n- `minute`: The rate is the price of one minute.",
+  enum: ["minute"],
+} as const;
+
+export const BillingVoiceFeatureRateSchema = {
+  type: "object",
+  additionalProperties: false,
+  description:
+    "What your organization pays for one call feature. The feature is charged separately from the rate of the call itself and from the other features.\n",
+  required: ["item", "unit", "increment", "rate"],
+  properties: {
+    item: {
+      $ref: "#/components/schemas/BillingVoiceFeature",
+    },
+    unit: {
+      $ref: "#/components/schemas/BillingRateTimeUnit",
+    },
+    increment: {
+      description:
+        "How the feature's duration is rounded before it is priced, as `{first}/{subsequent}` whole seconds. For example, `1/1` charges by the second and `60/60` charges whole minutes. To price a duration, round it up by the increment, multiply the seconds by `rate` and divide by 60. `null` when the price carries no increment.\n",
+      oneOf: [
+        {
+          $ref: "#/components/schemas/BillingPriceIncrement",
+        },
+        {
+          type: "null",
+        },
+      ],
+    },
+    rate: {
+      $ref: "#/components/schemas/BillingRate",
+      description:
+        "The price of one `unit`, net of tax, in your organization's billing currency, after your agreed prices are applied.\n",
+      example: {
+        amount: "0.004",
+        currency_code: "USD",
+      },
+    },
+  },
+} as const;
+
+export const BillingVoiceFeatureRateListSchema = {
+  allOf: [
+    {
+      type: "object",
+      required: ["data"],
+      properties: {
+        data: {
+          type: "array",
+          items: {
+            $ref: "#/components/schemas/BillingVoiceFeatureRate",
+          },
+        },
+      },
+    },
+    {
+      $ref: "#/components/schemas/_ListEnvelope",
+    },
+  ],
+  unevaluatedProperties: false,
+} as const;
+
+export const BillingVoiceCallerLineTypeSchema = {
+  type: "string",
+  minLength: 1,
+  description:
+    "The kind of line a caller rings from:\n- `fixed`: A landline.\n- `mobile`: A mobile phone.\n- `payphone`: A public payphone.",
+  enum: ["fixed", "mobile", "payphone"],
+} as const;
+
+export const BillingVoiceInboundRateSchema = {
+  type: "object",
+  additionalProperties: false,
+  description:
+    "What your organization pays per minute for a call arriving on one of its numbers. It does not include the call handling fee or any other call feature, which are charged separately. Rows with a `null` `number_type` or `caller_line_type` are fallbacks. To find the rate for a call, take the rows for the country of the number that received it, then look for a row with the number's type and the caller's line, then that type and a `null` line, then a `null` type and that line, then the row where both are `null`. The first row found is the rate.\n",
+  required: [
+    "country_code",
+    "number_type",
+    "caller_line_type",
+    "unit",
+    "increment",
+    "rate",
+  ],
+  properties: {
+    country_code: {
+      $ref: "#/components/schemas/CountryCode",
+      description: "The country of the number that receives the call.",
+    },
+    number_type: {
+      description:
+        "The type of the receiving number this rate is specific to. `null` on a rate that applies to every number type without a row of its own.\n",
+      oneOf: [
+        {
+          $ref: "#/components/schemas/NumberType",
+        },
+        {
+          type: "null",
+        },
+      ],
+    },
+    caller_line_type: {
+      description:
+        "The caller's line this rate is specific to. A line-specific rate applies only when the caller is in the number's own country; every other call pays the row with a `null` line. `null` on a rate that applies to every caller without a row of their own.\n",
+      oneOf: [
+        {
+          $ref: "#/components/schemas/BillingVoiceCallerLineType",
+        },
+        {
+          type: "null",
+        },
+      ],
+    },
+    unit: {
+      $ref: "#/components/schemas/BillingRateTimeUnit",
+    },
+    increment: {
+      description:
+        "How the call's duration is rounded before it is priced, as `{first}/{subsequent}` whole seconds. For example, `1/1` charges by the second and `60/60` charges whole minutes. To price a call, round its duration up by the increment, multiply the seconds by `rate` and divide by 60. `null` when the price carries no increment.\n",
+      oneOf: [
+        {
+          $ref: "#/components/schemas/BillingPriceIncrement",
+        },
+        {
+          type: "null",
+        },
+      ],
+    },
+    rate: {
+      $ref: "#/components/schemas/BillingRate",
+      description:
+        "The price of one `unit`, net of tax, in your organization's billing currency, after your agreed prices are applied.\n",
+      example: {
+        amount: "0.004",
+        currency_code: "USD",
+      },
+    },
+  },
+} as const;
+
+export const BillingVoiceInboundRateListSchema = {
+  allOf: [
+    {
+      type: "object",
+      required: ["data"],
+      properties: {
+        data: {
+          type: "array",
+          items: {
+            $ref: "#/components/schemas/BillingVoiceInboundRate",
+          },
+        },
+      },
+    },
+    {
+      $ref: "#/components/schemas/_ListEnvelope",
+    },
+  ],
+  unevaluatedProperties: false,
+} as const;
+
+export const BillingVoiceDestinationTypeSchema = {
+  type: "string",
+  minLength: 1,
+  description:
+    "The kind of line a call goes to:\n- `mobile`: A mobile line.\n- `fixed`: A fixed line, such as a landline.\n- `toll_free`: A line that is free for its callers.",
+  enum: ["mobile", "fixed", "toll_free"],
+} as const;
+
+export const BillingVoiceCallZoneSchema = {
+  type: "string",
+  minLength: 1,
+  description:
+    "Where a call comes from relative to its destination, decided from the country of the caller\nID the call presents:\n- `domestic`: The caller is in the destination country.\n- `eea`: The caller and the destination are in different countries of the European calling zone, which is the European Economic Area and the United Kingdom.\n- `international`: Any other call, and any call whose caller ID is absent, is not verified or has no known country.",
+  enum: ["domestic", "eea", "international"],
+} as const;
+
+export const BillingVoiceOutboundRateSchema = {
+  type: "object",
+  additionalProperties: false,
+  description:
+    "What your organization pays per minute for a call to the numbers of one breakout code, from one call zone. To find the rate for a call, find the breakout code of the dialled number in the prefixes download, then take the row with that code and the call's zone.\n",
+  required: [
+    "country_code",
+    "breakout_code",
+    "line_type",
+    "call_zone",
+    "unit",
+    "increment",
+    "rate",
+    "breakout_codes_version",
+  ],
+  properties: {
+    country_code: {
+      $ref: "#/components/schemas/CountryCode",
+      description:
+        "The country the breakout code is labelled with. It is the country of the numbers the code covers, except for a code that spans countries, where a number can belong to another one.\n",
+      example: "NL",
+    },
+    breakout_code: {
+      type: "string",
+      minLength: 1,
+      description:
+        "The set of destination numbers this rate applies to. Codes can be renamed, split or merged when the breakout codes are revised, which changes `breakout_codes_version`.\n",
+      example: "NL-MOB",
+    },
+    line_type: {
+      description:
+        "The kind of line the code's numbers are. `null` when the code covers more than one kind of line, or lines Bird cannot classify; its rate still applies to every number its prefixes cover.\n",
+      oneOf: [
+        {
+          $ref: "#/components/schemas/BillingVoiceDestinationType",
+        },
+        {
+          type: "null",
+        },
+      ],
+    },
+    call_zone: {
+      $ref: "#/components/schemas/BillingVoiceCallZone",
+    },
+    unit: {
+      $ref: "#/components/schemas/BillingRateTimeUnit",
+    },
+    increment: {
+      description:
+        "How the call's duration is rounded before it is priced, as `{first}/{subsequent}` whole seconds. For example, `1/1` charges by the second and `60/60` charges whole minutes. To price a call, round its duration up by the increment, multiply the seconds by `rate` and divide by 60. `null` when the price carries no increment, and on a free rate, which is charged without one.\n",
+      oneOf: [
+        {
+          $ref: "#/components/schemas/BillingPriceIncrement",
+        },
+        {
+          type: "null",
+        },
+      ],
+    },
+    rate: {
+      $ref: "#/components/schemas/BillingRate",
+      description:
+        "The price of one `unit`, net of tax, in your organization's billing currency, after your agreed prices are applied.\n",
+      example: {
+        amount: "0.012",
+        currency_code: "USD",
+      },
+    },
+    breakout_codes_version: {
+      type: "integer",
+      minimum: 1,
+      description:
+        "The version of the breakout codes this row's code belongs to. The prefixes download carries the same number; when your copy has another, download it again.\n",
+      example: 42,
+    },
+  },
+} as const;
+
+export const BillingVoiceOutboundRateListSchema = {
+  allOf: [
+    {
+      type: "object",
+      required: ["data"],
+      properties: {
+        data: {
+          type: "array",
+          items: {
+            $ref: "#/components/schemas/BillingVoiceOutboundRate",
+          },
+        },
+      },
+    },
+    {
+      $ref: "#/components/schemas/_ListEnvelope",
+    },
+  ],
+  unevaluatedProperties: false,
+} as const;
+
+export const BillingWhatsAppRateCategorySchema = {
+  type: "string",
+  minLength: 1,
+  description:
+    "The category a WhatsApp message is charged under:\n- `service`: A message that is not a template, and any message a Meta Business Agent sends.\n- `authentication`: A template message that delivers a one-time passcode.\n- `authentication_international`: An authentication message to a recipient in another country, as Meta bills it.\n- `utility`: A template message about something the recipient did or asked for.\n- `marketing`: A promotional template message.",
+  enum: [
+    "service",
+    "authentication",
+    "authentication_international",
+    "utility",
+    "marketing",
+  ],
+} as const;
+
+export const BillingWhatsAppOutboundRateSchema = {
+  type: "object",
+  additionalProperties: false,
+  description:
+    "What your organization pays to send one WhatsApp message to a country in a category.\n",
+  required: ["country_code", "category", "unit", "rate"],
+  properties: {
+    country_code: {
+      $ref: "#/components/schemas/CountryCode",
+      description: "The destination country.",
+    },
+    category: {
+      $ref: "#/components/schemas/BillingWhatsAppRateCategory",
+    },
+    unit: {
+      $ref: "#/components/schemas/BillingMessageRateUnit",
+    },
+    rate: {
+      $ref: "#/components/schemas/BillingRate",
+      description:
+        "What one message costs. `transaction_amount` is our fee and is always present on this card. It is charged when the message is processed for sending, after the send request returned `202`, so a message rejected in processing does not pay it. It is charged under the category of its template, or under `service` for a free-form message and for any message a Meta Business Agent sends. We never charge under `authentication_international`, so on that row it is our `authentication` fee for the same country, which is what such a message pays. `passthrough_amount` is Meta's fee. It is left out when Meta prices none for this category and country. It is charged when Meta reports the message delivered or read as a regular-priced message, under the category and country Meta reports, so a free conversation or an undelivered message does not pay it, and a marketing message sent with a maximum price pays the cost Meta reports for that delivery instead. `amount` is what a one-to-one message costs when Meta bills it in this row's category and country; when Meta bills another category the message pays the `transaction_amount` of one row and the `passthrough_amount` of another. In a group, our fee is charged once per message at the rate of the sending number's country, and Meta's fee once per participant reached, in that participant's country. This card lists only the countries you can send to one-to-one, so a participant's country with no row here can still pay Meta's fee: a missing row does not mean that fee is zero.\n",
+    },
+  },
+} as const;
+
+export const BillingWhatsAppOutboundRateListSchema = {
+  allOf: [
+    {
+      type: "object",
+      required: ["data"],
+      properties: {
+        data: {
+          type: "array",
+          items: {
+            $ref: "#/components/schemas/BillingWhatsAppOutboundRate",
+          },
+        },
+      },
+    },
+    {
+      $ref: "#/components/schemas/_ListEnvelope",
+    },
+  ],
+  unevaluatedProperties: false,
+} as const;
+
+export const BillingOperatorNetworkSchema = {
+  type: "object",
+  additionalProperties: false,
+  description:
+    "The operator one mobile network is grouped under when the network rows of the SMS and MMS rate cards are shown by operator.\n",
+  required: ["mcc_mnc", "operator", "name"],
+  properties: {
+    mcc_mnc: {
+      type: "string",
+      minLength: 1,
+      description:
+        "The mobile network, as its MCC and MNC digits, the same as on the SMS and MMS rate rows.",
+      example: "310016",
+    },
+    operator: {
+      type: "string",
+      minLength: 1,
+      description: "The slug of the operator the network is grouped under.",
+      example: "at-t",
+    },
+    name: {
+      type: "string",
+      minLength: 1,
+      description:
+        "The operator's display name. Every network of one operator carries the same name.",
+      example: "AT&T",
+    },
+  },
+} as const;
+
+export const BillingOperatorNetworkListSchema = {
+  type: "object",
+  additionalProperties: false,
+  required: ["data"],
+  properties: {
+    data: {
+      type: "array",
+      items: {
+        $ref: "#/components/schemas/BillingOperatorNetwork",
+      },
     },
   },
 } as const;
@@ -63581,6 +64919,19 @@ export const EmailEventWritableSchema = {
     recipient_id: {
       $ref: "#/components/schemas/RecipientID",
       description: "Recipient this event applies to.",
+    },
+    broadcast_id: {
+      oneOf: [
+        {
+          $ref: "#/components/schemas/EmailBroadcastID",
+        },
+        {
+          type: "null",
+        },
+      ],
+      description:
+        "The broadcast stored on this event, so you can attribute engagement to the broadcast without an extra lookup. Null when the send was not part of a broadcast or the event carried no broadcast. An opt-out Bird records itself can recover the broadcast from the recipient's stored send even when the unsubscribe link named none, so it can name a broadcast where the webhook event reported null. Current servers always include the field.\n",
+      example: "eb_01krdgeqcxet5s7t44vh8rt9mg",
     },
     bounce_type: {
       type: ["string", "null"],
@@ -74823,104 +76174,6 @@ export const NumbersOrderListWritableSchema = {
       $ref: "#/components/schemas/_ListEnvelope",
     },
   ],
-} as const;
-
-export const BillingResolvedPriceWritableSchema = {
-  type: "object",
-  additionalProperties: false,
-  required: [
-    "is_priced",
-    "unit_price",
-    "tax_rate",
-    "tax_amount",
-    "gross_price",
-    "billing_unit_size",
-    "dimensions",
-    "name",
-    "pricing_model",
-    "included",
-  ],
-  properties: {
-    is_priced: {
-      type: "boolean",
-      description:
-        "Whether a published price matched. True includes an explicitly published zero price. False means no price matched and the zero amounts are placeholders, not a quote.",
-      example: true,
-    },
-    unit_price: {
-      $ref: "#/components/schemas/Money",
-      description: "The net unit price, before tax.",
-    },
-    tax_rate: {
-      type: "string",
-      minLength: 1,
-      description:
-        "The tax rate applied to this price for your organization, as a decimal (for example `0.21` for 21%). `0` if your organization is tax-exempt or no tax applies.",
-      example: "0.21",
-    },
-    tax_amount: {
-      $ref: "#/components/schemas/Money",
-      description:
-        "The tax charged on one unit, computed from `unit_price` and `tax_rate`.",
-    },
-    gross_price: {
-      $ref: "#/components/schemas/Money",
-      description:
-        "The total your organization is charged per unit, that is, `unit_price` plus `tax_amount`.",
-    },
-    billing_unit_size: {
-      type: "integer",
-      format: "int64",
-      minimum: 1,
-      description:
-        "Number of units that form one chargeable block. Overage usage is ceiling-rounded to the nearest multiple of this value before the unit price is applied. A value of 1 charges per individual unit.",
-      example: 1000,
-    },
-    increment: {
-      type: ["string", "null"],
-      description:
-        "The billing rounding window for time-based products, expressed as `{initial_seconds}/{continuation_seconds}`. For example, `60/60` means each unit covers 60 seconds. `null` for per-unit products.",
-      example: "60/60",
-    },
-    dimensions: {
-      type: "object",
-      additionalProperties: {
-        type: "string",
-      },
-      description:
-        "Pricing dimensions that determined this price (for example, `country_code`, `sender_type`).",
-      example: {
-        country_code: "US",
-      },
-    },
-    name: {
-      type: "string",
-      minLength: 1,
-      description: "Display name of the product this price was resolved for.",
-      example: "10DLC Brand Registration",
-    },
-    pricing_model: {
-      $ref: "#/components/schemas/BillingPricingModel",
-    },
-    included: {
-      type: "boolean",
-      description:
-        "Whether your organization's next unit of this `unit_subscription` product, with the requested `dimensions`, is free because a plan includes it. It reflects the organization's current active entitlements, whatever `plan_id` is requested, so it does not describe a candidate plan. A unit with dimensions that no included pattern matches is not free. `unit_price` and `gross_price` stay the published price a unit pays beyond the included units. Always `false` for other pricing models.",
-      example: false,
-    },
-    pricing_interval: {
-      $ref: "#/components/schemas/BillingPricingInterval",
-      description:
-        "Period covered by the resolved recurring rate. Present for `unit_subscription` products and plans with configured recurring terms. Omitted for other pricing models and plans without configured terms.",
-    },
-    intervals_per_charge: {
-      type: "integer",
-      minimum: 1,
-      description:
-        "Number of complete pricing intervals bought by each recurring charge. Renewal duration is `pricing_interval.count` multiplied by this value. Present alongside `pricing_interval` for `unit_subscription` products and plans with configured recurring terms; omitted otherwise.",
-      example: 1,
-    },
-  },
 } as const;
 
 export const BillingWalletWritableSchema = {
