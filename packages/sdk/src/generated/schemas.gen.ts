@@ -5555,7 +5555,7 @@ export const AMBContentKindSchema = {
     "interactive",
   ],
   description:
-    "Derived message classification for filtering and statistics. Send requests use the `text`, `rich_link` and `interactive` keys. `apple_pay` and `authenticate` appear on existing messages. Sends do not accept them, and templates do not accept `apple_pay`. A sign-in message template has the kind `authenticate`.\n\n- text: Text, optionally with a subject.\n- attachment: One or more files, images, audio clips, or videos.\n- rich_link: A link with a preview card.\n- quick_reply: Two to five reply choices.\n- list_picker: A grouped menu of choices.\n- time_picker: Appointment time slots; a reply may contain only a selected label.\n- form: A multi-page form.\n- imessage_app: A custom iMessage app interaction on a compatible device.\n- interactive: An opaque interactive reference whose subtype is unknown.\n- apple_pay: An Apple Pay request, or the customer's response to one. Apple Pay requests are in preview.\n- authenticate: A sign-in request, the customer's response to one, or a sign-in message template.",
+    "Derived message classification for filtering and statistics. Send requests use the `text`, `rich_link` and `interactive` keys. `apple_pay` and `authenticate` appear on existing messages. Sends do not accept them. A sign-in message template has the kind `authenticate`, and an Apple Pay message template has the kind `apple_pay`.\n\n- text: Text, optionally with a subject.\n- attachment: One or more files, images, audio clips, or videos.\n- rich_link: A link with a preview card.\n- quick_reply: Two to five reply choices.\n- list_picker: A grouped menu of choices.\n- time_picker: Appointment time slots; a reply may contain only a selected label.\n- form: A multi-page form.\n- imessage_app: A custom iMessage app interaction on a compatible device.\n- interactive: An opaque interactive reference whose subtype is unknown.\n- apple_pay: An Apple Pay request, the customer's response to one, or an Apple Pay message template. Apple Pay requests are in preview.\n- authenticate: A sign-in request, the customer's response to one, or a sign-in message template.",
 } as const;
 
 export const AMBStatsSummaryPeriodSchema = {
@@ -27428,7 +27428,7 @@ export const WhatsAppAgentNotificationCreateSchema = {
 
 export const WhatsAppNumberSortFieldSchema = {
   type: "string",
-  enum: ["created_at"],
+  enum: ["created_at", "name", "phone_number", "quality_rating"],
   default: "created_at",
   description: "Sortable fields for a WhatsApp number list.",
 } as const;
@@ -32601,6 +32601,14 @@ export const AMBAuthenticationCreateSchema = {
   },
 } as const;
 
+export const AMBPaymentContactFieldSchema = {
+  type: "string",
+  minLength: 1,
+  enum: ["postal_address", "name", "phone", "email", "phonetic_name"],
+  description:
+    "A contact detail Apple Pay asks the customer to confirm:\n\n- `postal_address`: Street address, city, region, postal code and country.\n- `name`: Given and family name.\n- `phone`: Phone number.\n- `email`: Email address.\n- `phonetic_name`: Phonetic given and family name.\n",
+} as const;
+
 export const AMBConversationTypingEventSchema = {
   type: "string",
   minLength: 1,
@@ -33405,6 +33413,132 @@ export const AMBSignInMessageSchema = {
   },
 } as const;
 
+export const AMBApplePayReceivedMessageSchema = {
+  type: "object",
+  additionalProperties: false,
+  description:
+    "The payment bubble the customer receives. Messages shows it in the large style, the only style Apple supports for Apple Pay.",
+  required: ["title", "subtitle", "image_identifier"],
+  properties: {
+    title: {
+      type: "string",
+      minLength: 1,
+      maxLength: 512,
+      description:
+        "Text shown on the bubble. Rendered, it is 1 to 100 characters. It may contain `{{ }}` placeholders.",
+    },
+    subtitle: {
+      type: "string",
+      minLength: 1,
+      maxLength: 512,
+      description:
+        "Secondary text shown below the title, such as the order reference. Rendered, it is 1 to 512 characters. It may contain `{{ }}` placeholders.",
+    },
+    image_identifier: {
+      type: "string",
+      minLength: 1,
+      description: "Identifier of the bubble's image in `images`.",
+    },
+  },
+} as const;
+
+export const AMBApplePayReplyMessageSchema = {
+  type: "object",
+  additionalProperties: false,
+  description:
+    "The bubble Messages shows after the customer completes the Apple Pay sheet. Apple's reply doesn't confirm that the payment settled, so use a title that doesn't state the outcome, such as `Payment`, the title Bird's own reply bubble has.",
+  required: ["title"],
+  properties: {
+    title: {
+      type: "string",
+      minLength: 1,
+      maxLength: 512,
+      description:
+        "Text shown on the bubble. Rendered, it is 1 to 100 characters. It may contain `{{ }}` placeholders.",
+    },
+  },
+} as const;
+
+export const AMBApplePayMessageSchema = {
+  type: "object",
+  additionalProperties: false,
+  "x-sensitive": true,
+  description:
+    "The message an Apple Pay request sends: the payment bubble and its image, the reply bubble that replaces it once the customer finishes the Apple Pay sheet, and the label beside the total on the sheet. Only a template holds it. An Apple Pay request renders the template and sends it. A message send does not accept it. Amounts, the currency, line items and shipping options come from the payment request, never from the template. The template can set the contact details Apple Pay asks for and the fallback link, for a request that leaves them out. These belong to the template: every language, and every read of a language, uses the default language's. A language keeps the values it was saved with, so making it the default makes those the template's. Bird fills the variables `amount`, `currency_code` and `order_reference` from the payment request. `amount` is the request's `amount` with its currency's minor-unit digits, such as `120.00`. It leaves out shipping options and later checkout updates, so the total the Apple Pay sheet asks the customer to pay can differ from it. Show it only as `{{ amount }}` or `{{ amount | money: currency_code }}`. Bird rejects a template that uses it any other way. Use `currency_code` and `order_reference` as text, or `currency_code` as the currency of `money`.",
+  required: ["received_message", "reply_message", "images"],
+  properties: {
+    received_message: {
+      $ref: "#/components/schemas/AMBApplePayReceivedMessage",
+    },
+    reply_message: {
+      $ref: "#/components/schemas/AMBApplePayReplyMessage",
+    },
+    images: {
+      type: "array",
+      minItems: 1,
+      maxItems: 1,
+      items: {
+        $ref: "#/components/schemas/AMBNativeImage",
+      },
+      description:
+        "The payment bubble's image, whose `identifier` is the bubble's `image_identifier`.",
+    },
+    total_label: {
+      type: "string",
+      minLength: 1,
+      maxLength: 512,
+      description:
+        "Label beside the total on the Apple Pay sheet. Rendered, it is at most 100 characters and 256 UTF-8 bytes. Omit it to show the merchant display name. It may contain `{{ }}` placeholders.",
+    },
+    shipping_contact_fields: {
+      type: "array",
+      maxItems: 5,
+      uniqueItems: true,
+      items: {
+        $ref: "#/components/schemas/AMBPaymentContactField",
+      },
+      description:
+        "Shipping contact details Apple Pay asks the customer to confirm when a payment request that names this template leaves out `shipping_contact_fields`. A request that sends an empty list asks for none. Every language uses the default language's.",
+    },
+    billing_contact_fields: {
+      type: "array",
+      maxItems: 5,
+      uniqueItems: true,
+      items: {
+        $ref: "#/components/schemas/AMBPaymentContactField",
+      },
+      description:
+        "Billing contact details Apple Pay asks the customer to confirm when a payment request that names this template leaves out `billing_contact_fields`. A request that sends an empty list asks for none. Every language uses the default language's. Apple Pay returns only the postal address and name on the billing contact, so only `postal_address` and `name` are accepted.",
+    },
+    fallback_url: {
+      type: "string",
+      minLength: 1,
+      maxLength: 2048,
+      description:
+        "HTTPS page Apple opens when the customer's device can't pay with Apple Pay, when a payment request that names this template leaves out `fallback_url`. It may contain `{{ }}` placeholders, such as `https://shop.example.com/orders/{{ order_reference }}`, whose values are inserted as they are. Rendered, it is an HTTPS URL of at most 2,048 bytes without user information. Every language uses the default language's.",
+    },
+  },
+  example: {
+    received_message: {
+      title: "Your Fernlight order",
+      subtitle: "Order {{ order_reference }}",
+      image_identifier: "fernlight",
+    },
+    reply_message: {
+      title: "Payment",
+    },
+    images: [
+      {
+        identifier: "fernlight",
+        source_url: "https://cdn.example.com/fernlight-icon.png",
+      },
+    ],
+    total_label: "Fernlight Flowers",
+    shipping_contact_fields: ["postal_address", "name", "email"],
+    fallback_url: "https://shop.example.com/orders/{{ order_reference }}",
+  },
+} as const;
+
 export const AMBTemplateSchema = {
   type: "object",
   additionalProperties: false,
@@ -33802,6 +33936,16 @@ export const AMBTemplateVersionLanguageSchema = {
       description:
         "Stored sign-in message. Includes its `{{ variable }}` placeholders.",
     },
+    apple_pay: {
+      readOnly: true,
+      allOf: [
+        {
+          $ref: "#/components/schemas/AMBApplePayMessage",
+        },
+      ],
+      description:
+        "Stored Apple Pay message. Includes its `{{ variable }}` placeholders.",
+    },
     revision: {
       type: "integer",
       minimum: 0,
@@ -34057,6 +34201,16 @@ export const AMBTemplateLanguageSchema = {
       ],
       description:
         "Stored sign-in message. Includes its `{{ variable }}` placeholders.",
+    },
+    apple_pay: {
+      readOnly: true,
+      allOf: [
+        {
+          $ref: "#/components/schemas/AMBApplePayMessage",
+        },
+      ],
+      description:
+        "Stored Apple Pay message. Includes its `{{ variable }}` placeholders.",
     },
     revision: {
       type: "integer",

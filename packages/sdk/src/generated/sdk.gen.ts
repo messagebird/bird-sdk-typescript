@@ -9562,8 +9562,9 @@ export const getWhatsAppAgentNotification = <
  *
  * Page through the full set with the response cursors. A cursor marks a
  * position in the list, not a filter set. Start again without
- * `starting_after` or `ending_before` whenever you change `phone_number`,
- * `waba`, `status`, or `scope`, or the new page skips matches before that
+ * `starting_after` or `ending_before` whenever you change `q`,
+ * `phone_number`, `waba`, `status`, `quality_rating`, `scope`, `sort`, or
+ * `order`, or the request is refused or the new page starts at the wrong
  * position.
  *
  */

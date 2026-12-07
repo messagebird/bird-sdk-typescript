@@ -3004,7 +3004,7 @@ export type WhatsAppInboundStatsPoint = {
 export type AmbBusinessId = string;
 
 /**
- * Derived message classification for filtering and statistics. Send requests use the `text`, `rich_link` and `interactive` keys. `apple_pay` and `authenticate` appear on existing messages. Sends do not accept them, and templates do not accept `apple_pay`. A sign-in message template has the kind `authenticate`.
+ * Derived message classification for filtering and statistics. Send requests use the `text`, `rich_link` and `interactive` keys. `apple_pay` and `authenticate` appear on existing messages. Sends do not accept them. A sign-in message template has the kind `authenticate`, and an Apple Pay message template has the kind `apple_pay`.
  *
  * - text: Text, optionally with a subject.
  * - attachment: One or more files, images, audio clips, or videos.
@@ -3015,7 +3015,7 @@ export type AmbBusinessId = string;
  * - form: A multi-page form.
  * - imessage_app: A custom iMessage app interaction on a compatible device.
  * - interactive: An opaque interactive reference whose subtype is unknown.
- * - apple_pay: An Apple Pay request, or the customer's response to one. Apple Pay requests are in preview.
+ * - apple_pay: An Apple Pay request, the customer's response to one, or an Apple Pay message template. Apple Pay requests are in preview.
  * - authenticate: A sign-in request, the customer's response to one, or a sign-in message template.
  */
 export type AmbContentKind =
@@ -15270,7 +15270,8 @@ export type WhatsAppAgentNotificationCreate = {
 /**
  * Sortable fields for a WhatsApp number list.
  */
-export type WhatsAppNumberSortField = "created_at";
+export type WhatsAppNumberSortField =
+  "created_at" | "name" | "phone_number" | "quality_rating";
 
 export type WhatsAppNumberList = {
   /**
@@ -17701,6 +17702,19 @@ export type AmbAuthenticationCreate = {
 };
 
 /**
+ * A contact detail Apple Pay asks the customer to confirm:
+ *
+ * - `postal_address`: Street address, city, region, postal code and country.
+ * - `name`: Given and family name.
+ * - `phone`: Phone number.
+ * - `email`: Email address.
+ * - `phonetic_name`: Phonetic given and family name.
+ *
+ */
+export type AmbPaymentContactField =
+  "postal_address" | "name" | "phone" | "email" | "phonetic_name";
+
+/**
  * The typing signal to send. `typing_start` tells the customer's device that an operator is composing a reply. `typing_end` tells it composition stopped without a message following. Apple expects at most one `typing_start` before the reply it precedes; sending it again before that reply is not meaningful and may be dropped. `typing_end`'s behavior against a live conversation is unproven: the legacy platform's implementation was disabled after it caused issues, so treat it as best-effort.
  *
  */
@@ -18129,6 +18143,62 @@ export type AmbSignInMessage = {
 };
 
 /**
+ * The payment bubble the customer receives. Messages shows it in the large style, the only style Apple supports for Apple Pay.
+ */
+export type AmbApplePayReceivedMessage = {
+  /**
+   * Text shown on the bubble. Rendered, it is 1 to 100 characters. It may contain `{{ }}` placeholders.
+   */
+  title: string;
+  /**
+   * Secondary text shown below the title, such as the order reference. Rendered, it is 1 to 512 characters. It may contain `{{ }}` placeholders.
+   */
+  subtitle: string;
+  /**
+   * Identifier of the bubble's image in `images`.
+   */
+  image_identifier: string;
+};
+
+/**
+ * The bubble Messages shows after the customer completes the Apple Pay sheet. Apple's reply doesn't confirm that the payment settled, so use a title that doesn't state the outcome, such as `Payment`, the title Bird's own reply bubble has.
+ */
+export type AmbApplePayReplyMessage = {
+  /**
+   * Text shown on the bubble. Rendered, it is 1 to 100 characters. It may contain `{{ }}` placeholders.
+   */
+  title: string;
+};
+
+/**
+ * The message an Apple Pay request sends: the payment bubble and its image, the reply bubble that replaces it once the customer finishes the Apple Pay sheet, and the label beside the total on the sheet. Only a template holds it. An Apple Pay request renders the template and sends it. A message send does not accept it. Amounts, the currency, line items and shipping options come from the payment request, never from the template. The template can set the contact details Apple Pay asks for and the fallback link, for a request that leaves them out. These belong to the template: every language, and every read of a language, uses the default language's. A language keeps the values it was saved with, so making it the default makes those the template's. Bird fills the variables `amount`, `currency_code` and `order_reference` from the payment request. `amount` is the request's `amount` with its currency's minor-unit digits, such as `120.00`. It leaves out shipping options and later checkout updates, so the total the Apple Pay sheet asks the customer to pay can differ from it. Show it only as `{{ amount }}` or `{{ amount | money: currency_code }}`. Bird rejects a template that uses it any other way. Use `currency_code` and `order_reference` as text, or `currency_code` as the currency of `money`.
+ */
+export type AmbApplePayMessage = {
+  received_message: AmbApplePayReceivedMessage;
+  reply_message: AmbApplePayReplyMessage;
+  /**
+   * The payment bubble's image, whose `identifier` is the bubble's `image_identifier`.
+   */
+  images: [AmbNativeImage];
+  /**
+   * Label beside the total on the Apple Pay sheet. Rendered, it is at most 100 characters and 256 UTF-8 bytes. Omit it to show the merchant display name. It may contain `{{ }}` placeholders.
+   */
+  total_label?: string;
+  /**
+   * Shipping contact details Apple Pay asks the customer to confirm when a payment request that names this template leaves out `shipping_contact_fields`. A request that sends an empty list asks for none. Every language uses the default language's.
+   */
+  shipping_contact_fields?: Array<AmbPaymentContactField>;
+  /**
+   * Billing contact details Apple Pay asks the customer to confirm when a payment request that names this template leaves out `billing_contact_fields`. A request that sends an empty list asks for none. Every language uses the default language's. Apple Pay returns only the postal address and name on the billing contact, so only `postal_address` and `name` are accepted.
+   */
+  billing_contact_fields?: Array<AmbPaymentContactField>;
+  /**
+   * HTTPS page Apple opens when the customer's device can't pay with Apple Pay, when a payment request that names this template leaves out `fallback_url`. It may contain `{{ }}` placeholders, such as `https://shop.example.com/orders/{{ order_reference }}`, whose values are inserted as they are. Rendered, it is an HTTPS URL of at most 2,048 bytes without user information. Every language uses the default language's.
+   */
+  fallback_url?: string;
+};
+
+/**
  * One Apple Messages template identity and its authoring state. Content and variables live on versions, so this resource stays shallow.
  *
  */
@@ -18302,6 +18372,10 @@ export type AmbTemplateVersionLanguage = {
    */
   readonly sign_in?: AmbSignInMessage;
   /**
+   * Stored Apple Pay message. Includes its `{{ variable }}` placeholders.
+   */
+  readonly apple_pay?: AmbApplePayMessage;
+  /**
    * This language's revision counter.
    */
   readonly revision: number;
@@ -18410,6 +18484,10 @@ export type AmbTemplateLanguage = {
    * Stored sign-in message. Includes its `{{ variable }}` placeholders.
    */
   readonly sign_in?: AmbSignInMessage;
+  /**
+   * Stored Apple Pay message. Includes its `{{ variable }}` placeholders.
+   */
+  readonly apple_pay?: AmbApplePayMessage;
   /**
    * This language's revision counter, used for concurrent-edit checks on draft writes.
    */
@@ -62121,15 +62199,23 @@ export type ListWhatsAppNumbersData = {
      */
     phone_number?: string;
     /**
+     * Case-insensitive substring match against the number's `name` and `phone_number`. When the whole term is a phone number, spaces, parentheses, and hyphens are ignored and a leading `00` reads as `+`. Percent signs, underscores, and backslashes are literal characters. Surrounding whitespace is trimmed, and an empty value applies no filter.
+     */
+    q?: string;
+    /**
      * Filter by the number's WhatsApp state: the `status` a number in this list carries. Every value matches that status exactly, so repeat the parameter for each state you want. `pending` covers both a number WhatsApp reports as not registered and one it has reported no state for at all, while the two states before that keep their own values: a number we are still verifying carries `preparing`, and one waiting for someone to finish signup carries `awaiting_signup`. Asking for all three reaches every connection that has not finished, plus any finished one WhatsApp has not reported on yet. `failed` matches a connection refused permanently. A value this vocabulary does not recognize matches nothing, rather than being rejected. Omit to return numbers in every state.
      */
     status?: Array<WhatsAppNumberStatus>;
+    /**
+     * Filter by the number's `quality_rating`. Repeat the parameter for each rating you want. A number WhatsApp has not rated yet carries no `quality_rating` and matches no value. A value this vocabulary does not recognize matches nothing, rather than being rejected.
+     */
+    quality_rating?: Array<WhatsAppNumberQualityRating>;
     /**
      * Filter by ownership tier: `system` for platform-managed numbers and `workspace` for numbers your workspace connected. Omit to return both. A `system` number belongs to no WhatsApp Business Account, so pairing this with `waba` always returns an empty page.
      */
     scope?: WhatsAppNumberScope;
     /**
-     * Field to sort by.
+     * Field to sort by. `order` defaults to `desc`, so pass `order=asc` for `name` and `phone_number` from A to Z or `quality_rating` best first. In ascending order, `quality_rating` sorts `green`, `yellow`, `red`, then `unknown`, then numbers with no rating or an unrecognized one. A number with no `phone_number` sorts first in ascending order.
      */
     sort?: WhatsAppNumberSortField;
     /**
