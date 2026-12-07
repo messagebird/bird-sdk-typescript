@@ -1304,6 +1304,18 @@ export const VoiceLegMediaEncryption = {
 export type VoiceLegMediaEncryptionValue = (typeof VoiceLegMediaEncryption)[keyof typeof VoiceLegMediaEncryption];
 
 /**
+ * Values of VoiceLegNoRouteCause known at this SDK version. The wire value is an open
+ * string: a value added by a newer server deserializes unchanged, so switch on
+ * these with a `default` branch rather than treating the set as closed.
+ */
+export const VoiceLegNoRouteCause = {
+  InboundRuleConditionFailed: "inbound_rule_condition_failed",
+} as const;
+
+/** A known VoiceLegNoRouteCause value. */
+export type VoiceLegNoRouteCauseValue = (typeof VoiceLegNoRouteCause)[keyof typeof VoiceLegNoRouteCause];
+
+/**
  * Values of VoiceLegRejectionReason known at this SDK version. The wire value is an open
  * string: a value added by a newer server deserializes unchanged, so switch on
  * these with a `default` branch rather than treating the set as closed.

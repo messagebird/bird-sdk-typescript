@@ -17149,7 +17149,7 @@ export const listBillingVoiceInboundRates = <
 /**
  * List outbound call rates
  *
- * Returns what your organization pays per minute for a call to a destination, per destination country, breakout code and call zone. A breakout code names a set of destination numbers that share a rate, such as the mobile numbers of one network; the prefixes download says which dialled numbers each code covers. The call zone says where the call comes from relative to the destination. Rates are net of tax, in your organization's billing currency, with your agreed prices applied. A code and zone with no rate is not listed, and neither is a country Voice does not offer; whether a particular call is placed also depends on your workspace's settings. A code is listed under the country the breakout codes label it with; a call is rated under the country of the dialled number, which can differ for a code that spans countries, such as one under `+1`. Rows of one read carry one `breakout_codes_version`; when it changes between pages, or a later page comes back empty, start the read again. This is the rate for the call itself: the call handling fee on the voice features card is charged on top of it, as is any other feature the call uses. Returns `412` when your organization has no billing currency yet, a retryable `503` when the rates cannot be read, and a `500` with `RatesNotRepresentable` when a price cannot be shown on this card, which retrying does not fix; a page is never returned with rates missing. Requires the `rates` permission in the workspace, or the organization's `org:billing` permission, with which the workspace can be left out. Without a credential the response is Bird's default rates, in `currency`; a credential that does not authenticate returns `401`, never default rates. The prefixes download requires a credential.
+ * Returns what your organization pays per minute for a call to a destination, per destination country, breakout code and call zone. A breakout code names a set of destination numbers that share a rate, such as the mobile numbers of one network; the prefixes download says which dialled numbers each code covers. Send `number` to read the rates for a call to one dialled number. The call zone says where the call comes from relative to the destination. Rates are net of tax, in your organization's billing currency, with your agreed prices applied. A code and zone with no rate is not listed, and neither is a country Voice does not offer; whether a particular call is placed also depends on your workspace's settings. A code is listed under the country the breakout codes label it with; a call is rated under the country of the dialled number, which can differ for a code that spans countries, such as one under `+1`. Rows of one read carry one `breakout_codes_version`; when it changes between pages, or a later page comes back empty, start the read again. This is the rate for the call itself: the call handling fee on the voice features card is charged on top of it, as is any other feature the call uses. Returns `412` when your organization has no billing currency yet, a retryable `503` when the rates cannot be read, and a `500` with `RatesNotRepresentable` when a price cannot be shown on this card, which retrying does not fix; a page is never returned with rates missing. Requires the `rates` permission in the workspace, or the organization's `org:billing` permission, with which the workspace can be left out. Without a credential the response is Bird's default rates, in `currency`; a credential that does not authenticate returns `401`, never default rates. The prefixes download requires a credential.
  *
  */
 export const listBillingVoiceOutboundRates = <
@@ -17509,7 +17509,8 @@ export const listVoiceTrunkGateways = <ThrowOnError extends boolean = false>(
  * A SIP URI already registered on this trunk returns `409 Conflict`. An
  * invalid SIP URI, a SIP URI carrying a user part, or a malformed number
  * format returns `422`. A trunk outside the workspace returns `404 Not Found`.
- * A trunk without inbound calling enabled returns `412 Precondition Failed`.
+ * Enable DID delivery or outbound calling on the trunk first. If both are
+ * disabled, the request returns `412 Precondition Failed`.
  *
  * A trunk supports at most 20 gateways. Creating another returns 422; delete a gateway before adding its replacement. SIP ports must be between 1 and 65535.
  *
@@ -17545,7 +17546,7 @@ export const createVoiceTrunkGateway = <ThrowOnError extends boolean = false>(
 /**
  * Delete a SIP trunk gateway
  *
- * Removes the gateway. Calls already ringing this address are not affected. Removing the last gateway leaves inbound calling enabled but removes its delivery targets. New inbound calls to numbers routed to this trunk are refused until a gateway is added back. The trunk must have inbound calling enabled, otherwise this returns `412 Precondition Failed`. If a hunt group you built in the trunk's inbound routing uses the gateway, the delete returns `409 Conflict`: remove the gateway from that group in the dashboard first. The **All gateways (automatic)** group never blocks a delete.
+ * Removes the gateway. Calls already ringing this address continue. Removing the last gateway leaves the automatic group with no delivery targets. If DID delivery and outbound calling are both disabled on the trunk, the request returns `412 Precondition Failed`. If a hunt group you built on the trunk uses the gateway, the delete returns `409 Conflict`: remove the gateway from that group in the dashboard first. The **All gateways (automatic)** group never blocks a delete.
  *
  */
 export const deleteVoiceTrunkGateway = <ThrowOnError extends boolean = false>(
@@ -17611,8 +17612,8 @@ export const getVoiceTrunkGateway = <ThrowOnError extends boolean = false>(
  *
  * An updated SIP URI that collides with another gateway on this trunk returns
  * `409 Conflict`. An empty body or invalid field returns `422`. A trunk or
- * gateway outside the workspace returns `404 Not Found`. A trunk without
- * inbound calling enabled returns `412 Precondition Failed`.
+ * gateway outside the workspace returns `404 Not Found`. If DID delivery and
+ * outbound calling are both disabled, the request returns `412 Precondition Failed`.
  *
  */
 export const updateVoiceTrunkGateway = <ThrowOnError extends boolean = false>(

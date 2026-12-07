@@ -4937,6 +4937,7 @@ export type {
   VoiceLegMediaPath,
   VoiceLegMediaPathWritable,
   VoiceLegMediaState,
+  VoiceLegNoRouteCause,
   VoiceLegRecording,
   VoiceLegRecordingMedia,
   VoiceLegRecordingMediaWritable,

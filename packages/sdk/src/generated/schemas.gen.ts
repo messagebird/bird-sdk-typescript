@@ -41134,9 +41134,16 @@ export const ShareDomainDnsRequestSchema = {
         example: "alice@example.com",
       },
     },
+    include_receiving: {
+      type: "boolean",
+      default: false,
+      description:
+        "Adds the MX records that route the domain's incoming email to Bird. They are included only while receiving is enabled for the domain. Bird's MX records use priority 10. Mail goes to the lowest priority number and is split between records with the same number, so check the domain's existing MX records before publishing these.",
+    },
   },
   example: {
     emails: ["alice@example.com", "bob@example.com"],
+    include_receiving: true,
   },
 } as const;
 
@@ -54312,8 +54319,17 @@ export const VoiceLegRejectionReasonSchema = {
     "emergency_carrier_unavailable",
   ],
   description:
-    "Why we rejected the leg. Use `rejection_reason` to identify the cause;\n`sip_response_code` alone cannot distinguish these reasons. Treat an\nunrecognized value as a reason added later.\n\nYou can resolve these issues:\n\n- `source_not_allowed`: The leg came from an IP address that is not in the\n  trunk's allowed-address list. Add the address your PBX sends from.\n- `caller_id_not_verified`: The number in the `From` header is not a verified\n  caller ID for this workspace. Verify it or use a verified caller ID.\n- `number_ownership_not_verified`: Calls are blocked on this purchased number\n  while ownership or activation checks are incomplete. Refused incoming legs\n  do not reach your PBX and have route type `reject`. Find the number under\n  **Numbers** and follow its current ownership or activation step.\n- `destination_not_enabled`: Calling to this destination country is disabled.\n  Enable it in your voice destination settings.\n- `insufficient_balance`: Your wallet balance was too low for the leg.\n  Top up or enable automatic top-ups.\n- `daily_spend_exceeded`: The leg would exceed your organization's daily\n  voice spend limit. Retry after the limit resets at the start of the next\n  UTC day.\n- `concurrent_calls_exceeded`: You already have as many legs in progress as\n  your account allows. Wait for one to end or ask support to raise the limit.\n- `calls_per_second_exceeded`: You placed legs faster than your account\n  allows. Reduce your dialing rate and retry.\n- `sequence_paused`: The sequence receiving this call is paused. Resume it\n  to receive calls.\n- `sequence_archived`: The sequence receiving this call is archived. Route\n  the number to an available sequence.\n- `sequence_unpublished`: The sequence receiving this call has no active\n  publication. Publish it to receive calls.\n\n- `emergency_number_inactive`: The trunk's emergency number is not active, or\n  the workspace has no active emergency site for a browser call. Set up an\n  emergency site if needed. If the service is pending, wait for activation.\n  If it needs changes, complete the filing. If it was rejected or canceled,\n  start a new service or choose another emergency number.\n- `emergency_country_mismatch`: The dialed emergency number is not recognised\n  in the configured emergency site's country. Dial an emergency number for\n  that country or use another line.\n- `emergency_cap_exceeded`: The trunk already carries 10 emergency calls.\n  The 11th is refused until one ends.\n\nFor all other reasons, contact support and provide the leg `id`:\n\n- `routing_not_configured`: This trunk has no dial plan, which can happen on\n  a new trunk. For a SIP user's call, the trunk has no outbound routing, or\n  the phone dialled a number without a country code on a trunk with no\n  `country`: set the trunk's country or dial in international format.\n- `no_route_found`: A dial plan is attached, but no rule in it covers this\n  destination.\n- `destination_blocked`: The destination is blocked by our routing\n  configuration.\n- `call_not_permitted`: The leg could not be priced for your account.\n- `emergency_carrier_unavailable`: No carrier we use accepts emergency calls\n  from the trunk's emergency number.\n",
+    "Why we rejected the leg. Use `rejection_reason` to identify the cause;\n`sip_response_code` alone cannot distinguish these reasons. Treat an\nunrecognized value as a reason added later.\n\nYou can resolve these issues:\n\n- `source_not_allowed`: The leg came from an IP address that is not in the\n  trunk's allowed-address list. Add the address your PBX sends from.\n- `caller_id_not_verified`: The number in the `From` header is not a verified\n  caller ID for this workspace. Verify it or use a verified caller ID.\n- `number_ownership_not_verified`: Calls are blocked on this purchased number\n  while ownership or activation checks are incomplete. Refused incoming legs\n  do not reach your PBX and have route type `reject`. Find the number under\n  **Numbers** and follow its current ownership or activation step.\n- `no_route_found`: Bird could not route the call. If the leg's\n  `no_route_cause` is `inbound_rule_condition_failed`, check the condition\n  and whether the data it expects is present and has the expected type.\n  Otherwise, contact support with the leg ID to investigate routing.\n- `destination_not_enabled`: Calling to this destination country is disabled.\n  Enable it in your voice destination settings.\n- `insufficient_balance`: Your wallet balance was too low for the leg.\n  Top up or enable automatic top-ups.\n- `daily_spend_exceeded`: The leg would exceed your organization's daily\n  voice spend limit. Retry after the limit resets at the start of the next\n  UTC day.\n- `concurrent_calls_exceeded`: You already have as many legs in progress as\n  your account allows. Wait for one to end or ask support to raise the limit.\n- `calls_per_second_exceeded`: You placed legs faster than your account\n  allows. Reduce your dialing rate and retry.\n- `sequence_paused`: The sequence receiving this call is paused. Resume it\n  to receive calls.\n- `sequence_archived`: The sequence receiving this call is archived. Route\n  the number to an available sequence.\n- `sequence_unpublished`: The sequence receiving this call has no active\n  publication. Publish it to receive calls.\n\n- `emergency_number_inactive`: The trunk's emergency number is not active, or\n  the workspace has no active emergency site for a browser call. Set up an\n  emergency site if needed. If the service is pending, wait for activation.\n  If it needs changes, complete the filing. If it was rejected or canceled,\n  start a new service or choose another emergency number.\n- `emergency_country_mismatch`: The dialed emergency number is not recognised\n  in the configured emergency site's country. Dial an emergency number for\n  that country or use another line.\n- `emergency_cap_exceeded`: The trunk already carries 10 emergency calls.\n  The 11th is refused until one ends.\n\nFor all other reasons, contact support and provide the leg `id`:\n\n- `routing_not_configured`: This trunk has no dial plan, which can happen on\n  a new trunk. For a SIP user's call, the trunk has no outbound routing, or\n  the phone dialled a number without a country code on a trunk with no\n  `country`: set the trunk's country or dial in international format.\n- `destination_blocked`: The destination is blocked by our routing\n  configuration.\n- `call_not_permitted`: The leg could not be priced for your account.\n- `emergency_carrier_unavailable`: No carrier we use accepts emergency calls\n  from the trunk's emergency number.\n",
   example: "destination_not_enabled",
+} as const;
+
+export const VoiceLegNoRouteCauseSchema = {
+  type: "string",
+  minLength: 1,
+  "x-extensible-enum": ["inbound_rule_condition_failed"],
+  description:
+    "A confirmed cause of a settled leg's `no_route_found` rejection. `inbound_rule_condition_failed` means an inbound trunk rule condition could not be evaluated. Check the condition and whether the data it expects is present and has the expected type. If you cannot view the rule, give a workspace administrator or support the leg ID. For a `no_route_found` rejection without this field, including on older legs, contact support with the leg ID to investigate routing.",
+  example: "inbound_rule_condition_failed",
 } as const;
 
 export const VoiceLegInboundRouteTypeSchema = {
@@ -54720,6 +54736,23 @@ export const VoiceLegSchema = {
     "status",
     "started_at",
   ],
+  example: {
+    id: "vcl_01krdgeqcxet5s7t44vh8rt9mg",
+    call_id: "vcs_01krdgeqcxet5s7t44vh8rt9mg",
+    workspace_id: "ws_01krdgeqcxet5s7t44vh8rt9mg",
+    direction: "inbound",
+    from: "+14155551234",
+    to: "+16505559876",
+    status: "rejected",
+    rejection_reason: "no_route_found",
+    no_route_cause: "inbound_rule_condition_failed",
+    route: {
+      type: "trunk",
+      trunk_id: "spt_01krdgeqcxet5s7t44vh8rt9mg",
+    },
+    started_at: "2026-11-30T10:00:00Z",
+    ended_at: "2026-11-30T10:00:00Z",
+  },
   properties: {
     id: {
       readOnly: true,
@@ -54832,6 +54865,14 @@ export const VoiceLegSchema = {
       ],
       description:
         "Why we rejected the leg. Sequence-state reasons require\n`voice_management:read`; the field is absent without that permission.\nAlso absent on connected legs and legs rejected\nby the carrier or recipient. For carrier or recipient rejections, see\n`sip_response_code`; a `6xx` decline gives the leg a `rejected` status.\n\nRead alongside `route` when present. A number's own configured rejection\nhas no rejection reason; the route records that configuration. An\nunavailable sequence has a reason identifying its state when you have\nthat permission.\n",
+    },
+    no_route_cause: {
+      readOnly: true,
+      allOf: [
+        {
+          $ref: "#/components/schemas/VoiceLegNoRouteCause",
+        },
+      ],
     },
     route: {
       readOnly: true,
@@ -56955,7 +56996,7 @@ export const BillingVoiceOutboundRateSchema = {
   type: "object",
   additionalProperties: false,
   description:
-    "What your organization pays per minute for a call to the numbers of one breakout code, from one call zone. To find the rate for a call, find the breakout code of the dialled number in the prefixes download, then take the row with that code and the call's zone.\n",
+    "What your organization pays per minute for a call to the numbers of one breakout code, from one call zone. To find the rate for a call, send the dialled number as `number` on the list, or find its breakout code in the prefixes download, then take the row with that code and the call's zone.\n",
   required: [
     "country_code",
     "breakout_code",
@@ -56970,7 +57011,7 @@ export const BillingVoiceOutboundRateSchema = {
     country_code: {
       $ref: "#/components/schemas/CountryCode",
       description:
-        "The country the breakout code is labelled with. It is the country of the numbers the code covers, except for a code that spans countries, where a number can belong to another one.\n",
+        "The country the breakout code is labelled with. It is the country of the numbers the code covers, except for a code that spans countries, where a number can belong to another one. On a list read with `number`, it is the country of that number, which the rate is for.\n",
       example: "NL",
     },
     breakout_code: {
@@ -57847,7 +57888,7 @@ export const VoiceTrunkGatewaySchema = {
           minLength: 1,
           maxLength: 64,
           description:
-            "The format of the calling number sent to this gateway. On an ordinary\ncall, the result is the user part of `From`. A withheld caller has an\nanonymous `From`. Use `{number}` for the digits without the leading\n`+`, or omit the placeholder for a fixed value.\nThe default is E.164 (`+{number}`).\n\nWith the upcoming inbound routing update, Bird sends the selected identity\nheader (P-Asserted-Identity by default) when the value matches the\ncarrier-delivered caller, including its configured number format, or is an\nE.164 number the workspace may present. Otherwise Bird omits the header.\nIf your PBX screens callers, verify that it accepts an ordinary call\nwith the identity header absent before switching traffic.\n",
+            "The format of the calling number sent to this gateway. On an ordinary\ncall, the result is the user part of `From`. A withheld caller has an\nanonymous `From`. Use `{number}` for the digits without the leading\n`+`, or omit the placeholder for a fixed value.\nThe default is E.164 (`+{number}`).\n\nWhen a number (DID) routes a call directly to this trunk, Bird sends\nthe selected identity header (P-Asserted-Identity by default) when the value matches the\ncarrier-delivered caller, including its configured number format, or is an\nE.164 number the workspace may present. Otherwise Bird omits the header.\nA Voice Sequence dialing this trunk can supply its own caller.\nIf your PBX screens callers, verify that it accepts an ordinary call\nwith the identity header absent before switching traffic.\n",
           example: "+{number}",
         },
         destination_format: {
@@ -57908,7 +57949,7 @@ export const VoiceTrunkGatewayCreateSchema = {
       type: "string",
       maxLength: 64,
       description:
-        "The format of the calling number sent to this gateway. On an ordinary\ncall, the result is the user part of `From`. A withheld caller has an\nanonymous `From`. Use `{number}` for the digits without the leading\n`+`, or omit the placeholder for a fixed value.\nOmit the field for E.164 (`+{number}`).\nA format can contain digits, letters and\nthe characters `-_.!~*'()&=+$,;?/%#`. Use `{number}` at most once.\nOther placeholders are rejected.\n\nWith the upcoming inbound routing update, Bird sends the selected identity\nheader (P-Asserted-Identity by default) when the value matches the\ncarrier-delivered caller, including its configured number format, or is an\nE.164 number the workspace may present. Otherwise Bird omits the header.\nIf your PBX screens callers, verify that it accepts an ordinary call\nwith the identity header absent before switching traffic.\n",
+        "The format of the calling number sent to this gateway. On an ordinary\ncall, the result is the user part of `From`. A withheld caller has an\nanonymous `From`. Use `{number}` for the digits without the leading\n`+`, or omit the placeholder for a fixed value.\nOmit the field for E.164 (`+{number}`).\nA format can contain digits, letters and\nthe characters `-_.!~*'()&=+$,;?/%#`. Use `{number}` at most once.\nOther placeholders are rejected.\n\nWhen a number (DID) routes a call directly to this trunk, Bird sends\nthe selected identity header (P-Asserted-Identity by default) when the value matches the\ncarrier-delivered caller, including its configured number format, or is an\nE.164 number the workspace may present. Otherwise Bird omits the header.\nA Voice Sequence dialing this trunk can supply its own caller.\nIf your PBX screens callers, verify that it accepts an ordinary call\nwith the identity header absent before switching traffic.\n",
       example: "+{number}",
     },
     destination_format: {
@@ -57948,7 +57989,7 @@ export const VoiceTrunkGatewayUpdateSchema = {
       type: "string",
       maxLength: 64,
       description:
-        "The format of the calling number sent to this gateway. On an ordinary\ncall, the result is the user part of `From`. A withheld caller has an\nanonymous `From`. Use `{number}` for the digits without the leading\n`+`, or omit the placeholder for a fixed value.\nSend an empty string to restore E.164 (`+{number}`).\nA format can contain digits, letters and\nthe characters `-_.!~*'()&=+$,;?/%#`. Use `{number}` at most once.\nOther placeholders are rejected.\n\nWith the upcoming inbound routing update, Bird sends the selected identity\nheader (P-Asserted-Identity by default) when the value matches the\ncarrier-delivered caller, including its configured number format, or is an\nE.164 number the workspace may present. Otherwise Bird omits the header.\nIf your PBX screens callers, verify that it accepts an ordinary call\nwith the identity header absent before switching traffic.\n",
+        "The format of the calling number sent to this gateway. On an ordinary\ncall, the result is the user part of `From`. A withheld caller has an\nanonymous `From`. Use `{number}` for the digits without the leading\n`+`, or omit the placeholder for a fixed value.\nSend an empty string to restore E.164 (`+{number}`).\nA format can contain digits, letters and\nthe characters `-_.!~*'()&=+$,;?/%#`. Use `{number}` at most once.\nOther placeholders are rejected.\n\nWhen a number (DID) routes a call directly to this trunk, Bird sends\nthe selected identity header (P-Asserted-Identity by default) when the value matches the\ncarrier-delivered caller, including its configured number format, or is an\nE.164 number the workspace may present. Otherwise Bird omits the header.\nA Voice Sequence dialing this trunk can supply its own caller.\nIf your PBX screens callers, verify that it accepts an ordinary call\nwith the identity header absent before switching traffic.\n",
       example: "+{number}",
     },
     destination_format: {
@@ -75725,6 +75766,23 @@ export const VoiceLegMediaPathWritableSchema = {
 export const VoiceLegWritableSchema = {
   type: "object",
   additionalProperties: false,
+  example: {
+    id: "vcl_01krdgeqcxet5s7t44vh8rt9mg",
+    call_id: "vcs_01krdgeqcxet5s7t44vh8rt9mg",
+    workspace_id: "ws_01krdgeqcxet5s7t44vh8rt9mg",
+    direction: "inbound",
+    from: "+14155551234",
+    to: "+16505559876",
+    status: "rejected",
+    rejection_reason: "no_route_found",
+    no_route_cause: "inbound_rule_condition_failed",
+    route: {
+      type: "trunk",
+      trunk_id: "spt_01krdgeqcxet5s7t44vh8rt9mg",
+    },
+    started_at: "2026-11-30T10:00:00Z",
+    ended_at: "2026-11-30T10:00:00Z",
+  },
 } as const;
 
 export const NumberOwnershipWritableSchema = {
@@ -76393,7 +76451,7 @@ export const VoiceTrunkGatewayWritableSchema = {
           minLength: 1,
           maxLength: 64,
           description:
-            "The format of the calling number sent to this gateway. On an ordinary\ncall, the result is the user part of `From`. A withheld caller has an\nanonymous `From`. Use `{number}` for the digits without the leading\n`+`, or omit the placeholder for a fixed value.\nThe default is E.164 (`+{number}`).\n\nWith the upcoming inbound routing update, Bird sends the selected identity\nheader (P-Asserted-Identity by default) when the value matches the\ncarrier-delivered caller, including its configured number format, or is an\nE.164 number the workspace may present. Otherwise Bird omits the header.\nIf your PBX screens callers, verify that it accepts an ordinary call\nwith the identity header absent before switching traffic.\n",
+            "The format of the calling number sent to this gateway. On an ordinary\ncall, the result is the user part of `From`. A withheld caller has an\nanonymous `From`. Use `{number}` for the digits without the leading\n`+`, or omit the placeholder for a fixed value.\nThe default is E.164 (`+{number}`).\n\nWhen a number (DID) routes a call directly to this trunk, Bird sends\nthe selected identity header (P-Asserted-Identity by default) when the value matches the\ncarrier-delivered caller, including its configured number format, or is an\nE.164 number the workspace may present. Otherwise Bird omits the header.\nA Voice Sequence dialing this trunk can supply its own caller.\nIf your PBX screens callers, verify that it accepts an ordinary call\nwith the identity header absent before switching traffic.\n",
           example: "+{number}",
         },
         destination_format: {
