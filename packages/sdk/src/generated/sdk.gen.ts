@@ -238,6 +238,9 @@ import type {
   CreateWhatsAppMessageData,
   CreateWhatsAppMessageErrors,
   CreateWhatsAppMessageResponses,
+  CreateWhatsAppNumberData,
+  CreateWhatsAppNumberErrors,
+  CreateWhatsAppNumberResponses,
   CreateWhatsAppSuppressionData,
   CreateWhatsAppSuppressionErrors,
   CreateWhatsAppSuppressionResponses,
@@ -373,6 +376,9 @@ import type {
   DeleteWhatsAppMessageReactionData,
   DeleteWhatsAppMessageReactionErrors,
   DeleteWhatsAppMessageReactionResponses,
+  DeleteWhatsAppNumberData,
+  DeleteWhatsAppNumberErrors,
+  DeleteWhatsAppNumberResponses,
   DeleteWhatsAppSuppressionData,
   DeleteWhatsAppSuppressionErrors,
   DeleteWhatsAppSuppressionResponses,
@@ -881,9 +887,15 @@ import type {
   GetWhatsAppGroupData,
   GetWhatsAppGroupErrors,
   GetWhatsAppGroupResponses,
+  GetWhatsAppInboundStatsByAdData,
+  GetWhatsAppInboundStatsByAdErrors,
+  GetWhatsAppInboundStatsByAdResponses,
   GetWhatsAppInboundStatsByPhoneNumberData,
   GetWhatsAppInboundStatsByPhoneNumberErrors,
   GetWhatsAppInboundStatsByPhoneNumberResponses,
+  GetWhatsAppInboundStatsByPostData,
+  GetWhatsAppInboundStatsByPostErrors,
+  GetWhatsAppInboundStatsByPostResponses,
   GetWhatsAppInboundStatsDailyData,
   GetWhatsAppInboundStatsDailyErrors,
   GetWhatsAppInboundStatsDailyResponses,
@@ -1519,6 +1531,9 @@ import type {
   UpdateWhatsAppKeywordRuleData,
   UpdateWhatsAppKeywordRuleErrors,
   UpdateWhatsAppKeywordRuleResponses,
+  UpdateWhatsAppNumberData,
+  UpdateWhatsAppNumberErrors,
+  UpdateWhatsAppNumberResponses,
   UpdateWhatsAppTemplateData,
   UpdateWhatsAppTemplateErrors,
   UpdateWhatsAppTemplateResponses,
@@ -9448,6 +9463,78 @@ export const getWhatsAppInboundStatsByPhoneNumber = <
   });
 
 /**
+ * Get inbound WhatsApp statistics by ad
+ *
+ * Returns how many WhatsApp messages each of your Click-to-WhatsApp ads started. A message counts when its referral has `source_type` `ad` and an ad ID, so each tap on an ad followed by a message adds one. A message whose referral has `source_type` `post` is counted by the by-post breakdown instead. Rows are ranked by volume descending and capped at the requested `limit` (default 50, max 200), counted by the time each message reached your number.
+ *
+ * Each row names the ad by its Meta ID and, when Meta sent one, the newest headline for it in the period. Set `phone_number` to count only the entries one of your numbers received; each row's count and headline, and `total`, then cover that number alone. Entries received before Bird began recording ad referrals are not counted.
+ *
+ * The maximum window is 365 days; a longer range returns 422. Set `timezone` to resolve the period against your local calendar instead of UTC.
+ *
+ */
+export const getWhatsAppInboundStatsByAd = <
+  ThrowOnError extends boolean = false,
+>(
+  options?: Options<GetWhatsAppInboundStatsByAdData, ThrowOnError>,
+): RequestResult<
+  GetWhatsAppInboundStatsByAdResponses,
+  GetWhatsAppInboundStatsByAdErrors,
+  ThrowOnError
+> =>
+  (options?.client ?? client).get<
+    GetWhatsAppInboundStatsByAdResponses,
+    GetWhatsAppInboundStatsByAdErrors,
+    ThrowOnError
+  >({
+    security: [
+      { scheme: "bearer", type: "http" },
+      {
+        in: "cookie",
+        name: "bird_session",
+        type: "apiKey",
+      },
+    ],
+    url: "/v1/whatsapp/stats/inbound/ads",
+    ...options,
+  });
+
+/**
+ * Get inbound WhatsApp statistics by post
+ *
+ * Returns how many WhatsApp messages each of your posts started. A message counts when its referral has the source type `post` and names the post's ID, so each tap on a post followed by a message adds one. Rows are ranked by volume descending and capped at the requested `limit` (default 50, max 200), counted by the time each message reached your number.
+ *
+ * Each row names the post by its Meta ID and, when Meta sent one, the newest headline for it in the period. Set `phone_number` to count only the entries one of your numbers received; each row's count and headline, and `total`, then cover that number alone. Messages from a Click-to-WhatsApp ad are counted by the by-ad breakdown instead. Entries received before Bird began counting post referrals are not counted.
+ *
+ * The maximum window is 365 days; a longer range returns 422. Set `timezone` to resolve the period against your local calendar instead of UTC.
+ *
+ */
+export const getWhatsAppInboundStatsByPost = <
+  ThrowOnError extends boolean = false,
+>(
+  options?: Options<GetWhatsAppInboundStatsByPostData, ThrowOnError>,
+): RequestResult<
+  GetWhatsAppInboundStatsByPostResponses,
+  GetWhatsAppInboundStatsByPostErrors,
+  ThrowOnError
+> =>
+  (options?.client ?? client).get<
+    GetWhatsAppInboundStatsByPostResponses,
+    GetWhatsAppInboundStatsByPostErrors,
+    ThrowOnError
+  >({
+    security: [
+      { scheme: "bearer", type: "http" },
+      {
+        in: "cookie",
+        name: "bird_session",
+        type: "apiKey",
+      },
+    ],
+    url: "/v1/whatsapp/stats/inbound/posts",
+    ...options,
+  });
+
+/**
  * List the notifications sent to your agents
  *
  * Returns the notifications you have sent your agents, newest first, each with what came of it. Filter by `from` for the agent on one business number, by `status` to find the ones the agent skipped or WhatsApp refused, or by `to` to follow one contact. A notification still in flight to WhatsApp is not listed yet.
@@ -9593,6 +9680,84 @@ export const listWhatsAppNumbers = <ThrowOnError extends boolean = false>(
   });
 
 /**
+ * Create a WhatsApp number connection
+ *
+ * Connects one of the numbers you hold with us to WhatsApp. Ownership of the
+ * number is proven to WhatsApp for you, so you are never asked for a
+ * verification code.
+ *
+ * The number comes back as `preparing` and stays there for a couple of
+ * minutes while that runs. Poll it with `GET /v1/whatsapp/numbers/{number_id}`.
+ * `awaiting_signup` means it is ready, and the number carries
+ * `finish_setup_url`. A person with access to the workspace opens that link
+ * to finish in WhatsApp's signup screen, where the number is offered already
+ * verified. `failed` means it could not be prepared, and its `error` says
+ * why.
+ *
+ * To connect a number you hold with another provider, use the dashboard.
+ *
+ */
+export const createWhatsAppNumber = <ThrowOnError extends boolean = false>(
+  options: Options<CreateWhatsAppNumberData, ThrowOnError>,
+): RequestResult<
+  CreateWhatsAppNumberResponses,
+  CreateWhatsAppNumberErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    CreateWhatsAppNumberResponses,
+    CreateWhatsAppNumberErrors,
+    ThrowOnError
+  >({
+    security: [
+      { scheme: "bearer", type: "http" },
+      {
+        in: "cookie",
+        name: "bird_session",
+        type: "apiKey",
+      },
+    ],
+    url: "/v1/whatsapp/numbers",
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...options.headers,
+    },
+  });
+
+/**
+ * Delete a WhatsApp number connection
+ *
+ * Disconnects a WhatsApp number from your workspace. The number stops sending and receiving WhatsApp messages, and messages already accepted for it keep their delivery reporting. Bird then unregisters it from WhatsApp in the background, unless it is also on the WhatsApp Business app. The Bird number it was connected from stays in your workspace. To use it on WhatsApp again, connect it again and finish signup. Only a number your workspace connected itself can be disconnected.
+ *
+ * Returns `409` (`E01028`) while the number runs an agent, while a Verify configuration sends from it, or while a broadcast is sending from it. Delete the agent in the dashboard or the CLI, point the Verify configuration elsewhere in the dashboard, or cancel the broadcast in the dashboard or wait for it to finish. Then retry.
+ *
+ */
+export const deleteWhatsAppNumber = <ThrowOnError extends boolean = false>(
+  options: Options<DeleteWhatsAppNumberData, ThrowOnError>,
+): RequestResult<
+  DeleteWhatsAppNumberResponses,
+  DeleteWhatsAppNumberErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).delete<
+    DeleteWhatsAppNumberResponses,
+    DeleteWhatsAppNumberErrors,
+    ThrowOnError
+  >({
+    security: [
+      { scheme: "bearer", type: "http" },
+      {
+        in: "cookie",
+        name: "bird_session",
+        type: "apiKey",
+      },
+    ],
+    url: "/v1/whatsapp/numbers/{number_id}",
+    ...options,
+  });
+
+/**
  * Get a WhatsApp number
  *
  * Returns a WhatsApp number connected to the workspace and its state as of `meta_synced_at`. Poll this after completing embedded signup to follow the connection. The reported status can lag send availability by up to one hour.
@@ -9622,6 +9787,46 @@ export const getWhatsAppNumber = <ThrowOnError extends boolean = false>(
     ],
     url: "/v1/whatsapp/numbers/{number_id}",
     ...options,
+  });
+
+/**
+ * Update a WhatsApp number
+ *
+ * Updates a WhatsApp number. Change `name`, your workspace's own label for
+ * it, which has no bearing on what WhatsApp displays to people the number
+ * messages. Set `conversations_enabled` to turn conversations on or off for
+ * the number. Setting it to `false` on a number that is also on the WhatsApp
+ * Business app returns `409` with `E15084`, and leaves the number unchanged,
+ * including any `name` in the same request. Only a number your workspace
+ * connected itself can be updated.
+ *
+ */
+export const updateWhatsAppNumber = <ThrowOnError extends boolean = false>(
+  options: Options<UpdateWhatsAppNumberData, ThrowOnError>,
+): RequestResult<
+  UpdateWhatsAppNumberResponses,
+  UpdateWhatsAppNumberErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).patch<
+    UpdateWhatsAppNumberResponses,
+    UpdateWhatsAppNumberErrors,
+    ThrowOnError
+  >({
+    security: [
+      { scheme: "bearer", type: "http" },
+      {
+        in: "cookie",
+        name: "bird_session",
+        type: "apiKey",
+      },
+    ],
+    url: "/v1/whatsapp/numbers/{number_id}",
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...options.headers,
+    },
   });
 
 /**

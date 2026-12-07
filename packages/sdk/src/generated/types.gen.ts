@@ -492,6 +492,11 @@ export type TenantName = string;
  */
 export type Region = "us1" | "eu1";
 
+/**
+ * ISO 4217 three-letter currency code.
+ */
+export type CurrencyCode = string;
+
 export type ProductId = string;
 
 export type OrganizationId = string;
@@ -597,11 +602,6 @@ export type DocsPage = {
    */
   readonly markdown: string;
 };
-
-/**
- * ISO 4217 three-letter currency code.
- */
-export type CurrencyCode = string;
 
 /**
  * The commercial region this country belongs to, for grouping a destination list the way it is bought rather than alphabetically. `null` for a country we have not assigned yet. Bird defines these regions independently of ISO and UN M49. A country can move between them, so treat the set as open.
@@ -3806,6 +3806,11 @@ export type WhatsAppNumber = {
    * Unique identifier for the connected number.
    */
   readonly id: WhatsAppNumberId;
+  /**
+   * Whether Bird keeps a conversation for every contact or group this number messages. While it is on, each thread appears in the conversation list with its unread count, labels and most recent message. Turning it off stops new conversations from being kept and stops existing ones from being updated; it deletes nothing. Existing conversations and their labels stay as they are, and only their messages expire.
+   *
+   */
+  conversations_enabled?: boolean;
   /**
    * The WhatsApp Business Account this number is connected under. Present only for a number your workspace connected itself.
    *
@@ -12021,6 +12026,74 @@ export type WhatsAppInteractive = {
 };
 
 /**
+ * What the contact tapped before writing, as Meta reports it.
+ *
+ * - `ad`: a Click-to-WhatsApp ad. `source_id` is the ad's ID, and `ctwa_clid` is present unless the ad ran in WhatsApp Status.
+ * - `post`: a post rather than an ad. `source_id` is the post's ID, and there is no `ctwa_clid`.
+ *
+ */
+export type WhatsAppReferralSourceType = "ad" | "post" | (string & {});
+
+/**
+ * The image or video the ad or post showed. The links are WhatsApp's own and expire, so copy the media if you need to keep it.
+ *
+ */
+export type WhatsAppReferralMedia = {
+  /**
+   * Whether the ad or post showed an image or a video.
+   */
+  type?: string;
+  /**
+   * Link to the image or video.
+   */
+  url?: string;
+  /**
+   * Link to a still frame of the video. Absent for an image.
+   */
+  thumbnail_url?: string;
+};
+
+export type WhatsAppReferralFields = {
+  source_type?: WhatsAppReferralSourceType;
+  /**
+   * Meta ID of the ad or post the contact tapped.
+   */
+  source_id?: string;
+  /**
+   * Link to the ad or post.
+   */
+  source_url?: string;
+  /**
+   * Click ID Meta issued for this tap. Each tap gets a new one. Absent for a post, and for an ad shown in WhatsApp Status.
+   *
+   */
+  ctwa_clid?: string;
+  /**
+   * The headline the ad or post showed.
+   */
+  headline?: string;
+  /**
+   * The primary text the ad or post showed.
+   */
+  body?: string;
+  media?: WhatsAppReferralMedia;
+  /**
+   * The greeting Meta showed before the contact wrote.
+   */
+  welcome_message?: string;
+  /**
+   * A reference value Meta sends on some referrals, passed through as received. Meta has not documented its meaning.
+   */
+  ref?: string;
+};
+
+/**
+ * The Click-to-WhatsApp ad or post the contact tapped before sending a message. A property WhatsApp did not send is omitted.
+ *
+ */
+export type WhatsAppReferral = WhatsAppReferralFields;
+
+/**
  * Which kind of tap the reply came from.
  *
  * - `button`: a reply button on an interactive message, or a quick-reply
@@ -12203,6 +12276,11 @@ export type WhatsAppMessage = {
    *
    */
   readonly in_reply_to_message_id?: WhatsAppMessageId;
+  /**
+   * The Click-to-WhatsApp ad or post the contact tapped before sending this message. Present only on the inbound message sent from it. Later messages in the conversation have none, and another tap sends a new one.
+   *
+   */
+  readonly referral?: WhatsAppReferral;
   /**
    * What the contact tapped, on a message answering an interactive message or a template's quick-reply button. Inbound only.
    *
@@ -13245,6 +13323,21 @@ export type WhatsAppConversationLastMessage = {
 };
 
 /**
+ * The newest Click-to-WhatsApp referral in the conversation, with the message it arrived on. The referral stays on the conversation after that message passes its 30-day retention, and reading the message then returns 404.
+ *
+ */
+export type WhatsAppConversationReferral = WhatsAppReferralFields & {
+  /**
+   * The inbound message the referral arrived on.
+   */
+  message_id: WhatsAppMessageId;
+  /**
+   * When the contact sent that message.
+   */
+  received_at: string;
+};
+
+/**
  * Workspace labels on this conversation. Labels do not change read state or inbox status.
  */
 export type ConversationLabels = Array<string>;
@@ -13287,6 +13380,11 @@ export type WhatsAppConversation = {
    *
    */
   last_message: WhatsAppConversationLastMessage | null;
+  /**
+   * The newest Click-to-WhatsApp referral in this conversation, kept when a later message has none. Another ad or post tap replaces it. Null when no message in the conversation came from one, and for group conversations.
+   *
+   */
+  last_referral: WhatsAppConversationReferral | null;
   /**
    * Number of inbound messages the workspace has not acknowledged. Shared across the workspace. Sending a reply does not mark messages read.
    *
@@ -15150,6 +15248,80 @@ export type WhatsAppInboundStatsByPhoneNumberResponse = {
 };
 
 /**
+ * Received-message count for a single Click-to-WhatsApp ad over the requested period.
+ */
+export type WhatsAppInboundAdStatsPoint = {
+  /**
+   * Meta ID of the ad, the referral's `source_id` on each message the ad started.
+   */
+  ad_id: string;
+  /**
+   * Newest headline Meta sent for the ad among the counted entries; with `phone_number`, among that number's entries only. Absent when none of them had a headline.
+   */
+  headline?: string;
+  /**
+   * Distinct messages in the period whose referral named this ad, one for each tap followed by a message; with `phone_number`, only that number's. High-volume counts are approximate.
+   */
+  received: number;
+};
+
+/**
+ * Per-ad breakdown of received messages for the requested period, ranked by volume descending and capped at the requested `limit` (default 50, max 200).
+ */
+export type WhatsAppInboundStatsByAdResponse = {
+  /**
+   * The window the response covers (echoed back), plus `data_as_of`.
+   */
+  period: WhatsAppStatsSummaryPeriod;
+  /**
+   * Ad rows ranked by received-message volume descending, capped at the requested `limit`. An ad with no messages in the period is absent rather than zero-filled.
+   *
+   */
+  data: Array<WhatsAppInboundAdStatsPoint>;
+  /**
+   * Total distinct ads with received messages in the period, regardless of `limit`; with `phone_number`, the ads that number received messages from. When it exceeds the number of rows returned, the ranking was capped; raise `limit` (up to 200) or narrow the window to see more.
+   */
+  total: number;
+};
+
+/**
+ * Received-message count for a single post over the requested period.
+ */
+export type WhatsAppInboundPostStatsPoint = {
+  /**
+   * Meta ID of the post, the referral's `source_id` on each message the post started.
+   */
+  post_id: string;
+  /**
+   * Newest headline Meta sent for the post among the counted entries; with `phone_number`, among that number's entries only. Absent when none of them had a headline.
+   */
+  headline?: string;
+  /**
+   * Distinct messages in the period whose referral named this post, one for each tap followed by a message; with `phone_number`, only that number's. High-volume counts are approximate.
+   */
+  received: number;
+};
+
+/**
+ * Per-post breakdown of received messages for the requested period, ranked by volume descending and capped at the requested `limit` (default 50, max 200).
+ */
+export type WhatsAppInboundStatsByPostResponse = {
+  /**
+   * The window the response covers (echoed back), plus `data_as_of`.
+   */
+  period: WhatsAppStatsSummaryPeriod;
+  /**
+   * Post rows ranked by received-message volume descending, capped at the requested `limit`. A post with no messages in the period is absent rather than zero-filled.
+   *
+   */
+  data: Array<WhatsAppInboundPostStatsPoint>;
+  /**
+   * Total distinct posts with received messages in the period, regardless of `limit`; with `phone_number`, the posts that number received messages from. When it exceeds the number of rows returned, the ranking was capped; raise `limit` (up to 200) or narrow the window to see more.
+   */
+  total: number;
+};
+
+/**
  * Where a notification you sent the agent stands. One state is transient and three are final.
  *
  * - `accepted` means Bird holds the notification: it is on its way to WhatsApp, or WhatsApp is still working on it. Nothing is charged for a notification, unlike a message that reads `accepted`.
@@ -15281,6 +15453,37 @@ export type WhatsAppNumberList = {
 } & ListEnvelopeWithTotal;
 
 export type NumbersDedicatedAllocationId = string;
+
+export type WhatsAppNumberCreate = {
+  /**
+   * The number you hold with us to connect to WhatsApp, as its id in GET /v1/numbers (`nda_` prefix). This is not the WhatsApp number's own `wan_` id that update and delete take. It must be a number of your own, not one you share with other workspaces: WhatsApp takes exclusive ownership of it. It must also be able to receive a text or a call, because WhatsApp verifies ownership by sending a code over one of them.
+   *
+   */
+  number_id: NumbersDedicatedAllocationId;
+  /**
+   * Your workspace's own label for the number while we prepare it, used until you finish connecting it. Leave it out and the number's own phone number stands in. Finishing embedded signup replaces it with the label given there, and renaming the number afterwards sets the one that lasts. This has no bearing on what WhatsApp displays to people the number messages.
+   *
+   */
+  name?: string;
+  /**
+   * Store this number's message content at rest in a specific country, given as its two-letter ISO 3166 code. Leave it out to use WhatsApp's default storage. This cannot be changed once the number is connected, so set it now if your organization requires it.
+   *
+   */
+  data_localization_region?: WhatsAppDataLocalizationRegion;
+};
+
+export type WhatsAppNumberUpdate = {
+  /**
+   * Your workspace's own label for this number. This has no bearing on what WhatsApp displays to people the number messages.
+   *
+   */
+  name?: string;
+  /**
+   * Turn conversation tracking on or off for this number. While it is on, each contact or group this number messages gets a conversation carrying its unread count, labels and most recent message. Turning it off stops new conversations from being kept and stops existing ones from being updated; it deletes nothing.
+   *
+   */
+  conversations_enabled?: boolean;
+};
 
 /**
  * Sortable fields for a WhatsApp number's event list.
@@ -29371,6 +29574,11 @@ export type EventWhatsAppReceivedData = {
    */
   origin?: WhatsAppMessageOrigin;
   /**
+   * The Click-to-WhatsApp ad or post the contact tapped before sending this message, so you can route the entry without reading the message back. Present only on the message sent from it.
+   *
+   */
+  referral?: WhatsAppReferral;
+  /**
    * Text the contact sent.
    */
   text?: WhatsAppText;
@@ -30956,9 +31164,9 @@ export type BillingLookupEmailRateList = {
 } & ListEnvelope;
 
 /**
- * Field that orders a rate card listed by country.
+ * Field that orders a rate card listed by country. `country_code` orders by ISO 3166-1 alpha-2 code; `country_name` orders by English country name.
  */
-export type BillingRateCountrySortField = "country_code";
+export type BillingRateCountrySortField = "country_code" | "country_name";
 
 /**
  * What a phone number lookup rate is for:
@@ -35557,7 +35765,11 @@ export type OrganizationWorkspaceListWritable = {
 } & ListEnvelopeWithTotal;
 
 export type WhatsAppNumberWritable = {
-  [key: string]: never;
+  /**
+   * Whether Bird keeps a conversation for every contact or group this number messages. While it is on, each thread appears in the conversation list with its unread count, labels and most recent message. Turning it off stops new conversations from being kept and stops existing ones from being updated; it deletes nothing. Existing conversations and their labels stay as they are, and only their messages expire.
+   *
+   */
+  conversations_enabled?: boolean;
 };
 
 export type RealtimeAppWritable = {
@@ -36830,6 +37042,46 @@ export type WhatsAppDocumentWritable = WhatsAppMediaWritable & {
   filename?: string;
 };
 
+export type WhatsAppReferralFieldsWritable = {
+  source_type?: WhatsAppReferralSourceType;
+  /**
+   * Meta ID of the ad or post the contact tapped.
+   */
+  source_id?: string;
+  /**
+   * Link to the ad or post.
+   */
+  source_url?: string;
+  /**
+   * Click ID Meta issued for this tap. Each tap gets a new one. Absent for a post, and for an ad shown in WhatsApp Status.
+   *
+   */
+  ctwa_clid?: string;
+  /**
+   * The headline the ad or post showed.
+   */
+  headline?: string;
+  /**
+   * The primary text the ad or post showed.
+   */
+  body?: string;
+  media?: WhatsAppReferralMedia;
+  /**
+   * The greeting Meta showed before the contact wrote.
+   */
+  welcome_message?: string;
+  /**
+   * A reference value Meta sends on some referrals, passed through as received. Meta has not documented its meaning.
+   */
+  ref?: string;
+};
+
+/**
+ * The Click-to-WhatsApp ad or post the contact tapped before sending a message. A property WhatsApp did not send is omitted.
+ *
+ */
+export type WhatsAppReferralWritable = WhatsAppReferralFieldsWritable;
+
 /**
  * An emoji reaction standing on a message. One entry per sender: reacting again replaces that sender's entry rather than adding one, and removing a reaction drops it from the list. A one-to-one message therefore carries at most two, one for the contact and one for your business number. This is the folded current state, so it names no single change; the message's reaction log is what records how each one arrived.
  *
@@ -37027,6 +37279,22 @@ export type WhatsAppConversationLastMessageWritable = {
 };
 
 /**
+ * The newest Click-to-WhatsApp referral in the conversation, with the message it arrived on. The referral stays on the conversation after that message passes its 30-day retention, and reading the message then returns 404.
+ *
+ */
+export type WhatsAppConversationReferralWritable =
+  WhatsAppReferralFieldsWritable & {
+    /**
+     * The inbound message the referral arrived on.
+     */
+    message_id: WhatsAppMessageId;
+    /**
+     * When the contact sent that message.
+     */
+    received_at: string;
+  };
+
+/**
  * One WhatsApp conversation between a number you have connected and a single contact, or a group it belongs to. It holds who answers the conversation right now, its read state and labels, when its service window closes, and the most recent message. Resolving the inbox work preserves the conversation's ID and history. A new inbound message reopens it. Messages are retained for 30 days, and the conversation is deleted when its last message expires.
  *
  */
@@ -37064,6 +37332,11 @@ export type WhatsAppConversationWritable = {
    *
    */
   last_message: WhatsAppConversationLastMessageWritable | null;
+  /**
+   * The newest Click-to-WhatsApp referral in this conversation, kept when a later message has none. Another ad or post tap replaces it. Null when no message in the conversation came from one, and for group conversations.
+   *
+   */
+  last_referral: WhatsAppConversationReferralWritable | null;
   /**
    * Number of inbound messages the workspace has not acknowledged. Shared across the workspace. Sending a reply does not mark messages read.
    *
@@ -37468,6 +37741,36 @@ export type WhatsAppInboundStatsResponseWritable = {
  */
 export type WhatsAppInboundStatsByPhoneNumberResponseWritable = {
   [key: string]: never;
+};
+
+/**
+ * Per-ad breakdown of received messages for the requested period, ranked by volume descending and capped at the requested `limit` (default 50, max 200).
+ */
+export type WhatsAppInboundStatsByAdResponseWritable = {
+  /**
+   * Ad rows ranked by received-message volume descending, capped at the requested `limit`. An ad with no messages in the period is absent rather than zero-filled.
+   *
+   */
+  data: Array<WhatsAppInboundAdStatsPoint>;
+  /**
+   * Total distinct ads with received messages in the period, regardless of `limit`; with `phone_number`, the ads that number received messages from. When it exceeds the number of rows returned, the ranking was capped; raise `limit` (up to 200) or narrow the window to see more.
+   */
+  total: number;
+};
+
+/**
+ * Per-post breakdown of received messages for the requested period, ranked by volume descending and capped at the requested `limit` (default 50, max 200).
+ */
+export type WhatsAppInboundStatsByPostResponseWritable = {
+  /**
+   * Post rows ranked by received-message volume descending, capped at the requested `limit`. A post with no messages in the period is absent rather than zero-filled.
+   *
+   */
+  data: Array<WhatsAppInboundPostStatsPoint>;
+  /**
+   * Total distinct posts with received messages in the period, regardless of `limit`; with `phone_number`, the posts that number received messages from. When it exceeds the number of rows returned, the ranking was capped; raise `limit` (up to 200) or narrow the window to see more.
+   */
+  total: number;
 };
 
 export type WhatsAppAgentNotificationListWritable = {
@@ -40997,6 +41300,11 @@ export type EventWhatsAppReceivedDataWritable = {
    *
    */
   origin?: WhatsAppMessageOrigin;
+  /**
+   * The Click-to-WhatsApp ad or post the contact tapped before sending this message, so you can route the entry without reading the message back. Present only on the message sent from it.
+   *
+   */
+  referral?: WhatsAppReferralWritable;
   /**
    * Text the contact sent.
    */
@@ -61927,6 +62235,186 @@ export type GetWhatsAppInboundStatsByPhoneNumberResponses = {
 export type GetWhatsAppInboundStatsByPhoneNumberResponse =
   GetWhatsAppInboundStatsByPhoneNumberResponses[keyof GetWhatsAppInboundStatsByPhoneNumberResponses];
 
+export type GetWhatsAppInboundStatsByAdData = {
+  body?: never;
+  headers?: {
+    /**
+     * Workspace context for the request. Required for dashboard authentication and master keys. Workspace keys and access tokens already identify their workspace; send that workspace or omit the header. A different one is rejected.
+     */
+    "X-Workspace-Id"?: string;
+    /**
+     * Organization context for the request. Required for dashboard authentication. An API key or access token carries its own organization, so send either that organization or no header at all; a different one is rejected.
+     */
+    "X-Organization-Id"?: string;
+  };
+  path?: never;
+  query?: {
+    /**
+     * Inclusive start of the window, a calendar day (YYYY-MM-DD). Interpreted in `timezone`, or UTC when omitted. Must not be after `to`. Max window 365 days. Defaults to 30 days before `to` when omitted.
+     */
+    from?: string;
+    /**
+     * Inclusive end of the window, a calendar day (YYYY-MM-DD). Interpreted in `timezone`, or UTC when omitted. Max window 365 days. Defaults to today in that timezone when omitted.
+     */
+    to?: string;
+    /**
+     * IANA timezone identifier used to group statistics, for example `Asia/Kathmandu`. The default is UTC. Day and hour boundaries, including the default window when `from` and `to` are omitted, follow this timezone. When this parameter is set, pass `from` and `to` as calendar days or `Z` instants instead of timestamps with explicit UTC offsets.
+     *
+     */
+    timezone?: string;
+    /**
+     * Count only the entries this business phone number received, in E.164 form: each row's count and headline, and `total`, then cover that number alone. Matches the `phone_number` key on a row of the inbound per-phone-number breakdown. When omitted, each ad's row counts every number it reached.
+     *
+     */
+    phone_number?: string;
+    /**
+     * Maximum number of ad rows to return, ranked by received-message volume descending.
+     */
+    limit?: number;
+  };
+  url: "/v1/whatsapp/stats/inbound/ads";
+};
+
+export type GetWhatsAppInboundStatsByAdErrors = {
+  /**
+   * Bad request
+   */
+  400: Error;
+  /**
+   * Authentication required
+   */
+  401: Error;
+  /**
+   * Insufficient permissions
+   */
+  403: Error;
+  /**
+   * Resource not found
+   */
+  404: Error;
+  /**
+   * The request has invalid field values, violates a business rule, or carries a query parameter the endpoint does not declare. Field validation errors use `type: validation_error` and include the affected fields in `details`. Business-rule errors identify the failed rule in `type`.
+   *
+   */
+  422: Error;
+  /**
+   * Rate limit exceeded
+   */
+  429: Error;
+  /**
+   * Internal server error
+   */
+  500: Error;
+  /**
+   * The service is temporarily unavailable. If `Retry-After` is present, wait for that delay before retrying; otherwise, retry with exponential backoff. Reuse the same idempotency key and request when retrying a mutation.
+   *
+   */
+  503: Error;
+};
+
+export type GetWhatsAppInboundStatsByAdError =
+  GetWhatsAppInboundStatsByAdErrors[keyof GetWhatsAppInboundStatsByAdErrors];
+
+export type GetWhatsAppInboundStatsByAdResponses = {
+  /**
+   * Per-ad breakdown of received messages for the requested period.
+   */
+  200: WhatsAppInboundStatsByAdResponse;
+};
+
+export type GetWhatsAppInboundStatsByAdResponse =
+  GetWhatsAppInboundStatsByAdResponses[keyof GetWhatsAppInboundStatsByAdResponses];
+
+export type GetWhatsAppInboundStatsByPostData = {
+  body?: never;
+  headers?: {
+    /**
+     * Workspace context for the request. Required for dashboard authentication and master keys. Workspace keys and access tokens already identify their workspace; send that workspace or omit the header. A different one is rejected.
+     */
+    "X-Workspace-Id"?: string;
+    /**
+     * Organization context for the request. Required for dashboard authentication. An API key or access token carries its own organization, so send either that organization or no header at all; a different one is rejected.
+     */
+    "X-Organization-Id"?: string;
+  };
+  path?: never;
+  query?: {
+    /**
+     * Inclusive start of the window, a calendar day (YYYY-MM-DD). Interpreted in `timezone`, or UTC when omitted. Must not be after `to`. Max window 365 days. Defaults to 30 days before `to` when omitted.
+     */
+    from?: string;
+    /**
+     * Inclusive end of the window, a calendar day (YYYY-MM-DD). Interpreted in `timezone`, or UTC when omitted. Max window 365 days. Defaults to today in that timezone when omitted.
+     */
+    to?: string;
+    /**
+     * IANA timezone identifier used to group statistics, for example `Asia/Kathmandu`. The default is UTC. Day and hour boundaries, including the default window when `from` and `to` are omitted, follow this timezone. When this parameter is set, pass `from` and `to` as calendar days or `Z` instants instead of timestamps with explicit UTC offsets.
+     *
+     */
+    timezone?: string;
+    /**
+     * Count only the entries this business phone number received, in E.164 form: each row's count and headline, and `total`, then cover that number alone. Matches the `phone_number` key on a row of the inbound per-phone-number breakdown. When omitted, each post's row counts every number it reached.
+     *
+     */
+    phone_number?: string;
+    /**
+     * Maximum number of post rows to return, ranked by received-message volume descending.
+     */
+    limit?: number;
+  };
+  url: "/v1/whatsapp/stats/inbound/posts";
+};
+
+export type GetWhatsAppInboundStatsByPostErrors = {
+  /**
+   * Bad request
+   */
+  400: Error;
+  /**
+   * Authentication required
+   */
+  401: Error;
+  /**
+   * Insufficient permissions
+   */
+  403: Error;
+  /**
+   * Resource not found
+   */
+  404: Error;
+  /**
+   * The request has invalid field values, violates a business rule, or carries a query parameter the endpoint does not declare. Field validation errors use `type: validation_error` and include the affected fields in `details`. Business-rule errors identify the failed rule in `type`.
+   *
+   */
+  422: Error;
+  /**
+   * Rate limit exceeded
+   */
+  429: Error;
+  /**
+   * Internal server error
+   */
+  500: Error;
+  /**
+   * The service is temporarily unavailable. If `Retry-After` is present, wait for that delay before retrying; otherwise, retry with exponential backoff. Reuse the same idempotency key and request when retrying a mutation.
+   *
+   */
+  503: Error;
+};
+
+export type GetWhatsAppInboundStatsByPostError =
+  GetWhatsAppInboundStatsByPostErrors[keyof GetWhatsAppInboundStatsByPostErrors];
+
+export type GetWhatsAppInboundStatsByPostResponses = {
+  /**
+   * Per-post breakdown of received messages for the requested period.
+   */
+  200: WhatsAppInboundStatsByPostResponse;
+};
+
+export type GetWhatsAppInboundStatsByPostResponse =
+  GetWhatsAppInboundStatsByPostResponses[keyof GetWhatsAppInboundStatsByPostResponses];
+
 export type ListWhatsAppAgentNotificationsData = {
   body?: never;
   headers?: {
@@ -62288,6 +62776,201 @@ export type ListWhatsAppNumbersResponses = {
 export type ListWhatsAppNumbersResponse =
   ListWhatsAppNumbersResponses[keyof ListWhatsAppNumbersResponses];
 
+export type CreateWhatsAppNumberData = {
+  body: WhatsAppNumberCreate;
+  headers?: {
+    /**
+     * Client-supplied key. On operations supporting request deduplication, a retained
+     * response is replayed for duplicate requests with the same key within the
+     * idempotency window (3 hours by default). This protection requires a workspace,
+     * organization, or staff-account scope. User-only and unscoped unauthenticated operations,
+     * streams, and operations with a separate replay contract do not use this
+     * response replay.
+     *
+     * On a supported operation, if idempotency protection is unavailable before execution, the API returns
+     * `503 IdempotencyUnavailable` (E01033) without executing this attempt. Retry with
+     * backoff using the same key and request. An operation that takes effect before
+     * its response is retained can still execute again on retry.
+     *
+     * Two distinct 409 errors signal misuse:
+     *
+     * - `request_in_progress` (E01004): The same key is currently being
+     *   processed by a concurrent request. Wait briefly and retry. The lock expires within 30 seconds.
+     * - `idempotency_key_reuse` (E01005): The same key has already completed
+     *   against a different request body or method. Generate a new key.
+     *
+     * Recommended key format is `<event-type>/<entity-id>` (for example `welcome-user/usr_abc123`).
+     *
+     */
+    "Idempotency-Key"?: string;
+    /**
+     * Workspace context for the request. Required for dashboard authentication and master keys. Workspace keys and access tokens already identify their workspace; send that workspace or omit the header. A different one is rejected.
+     */
+    "X-Workspace-Id"?: string;
+    /**
+     * Organization context for the request. Required for dashboard authentication. An API key or access token carries its own organization, so send either that organization or no header at all; a different one is rejected.
+     */
+    "X-Organization-Id"?: string;
+  };
+  path?: never;
+  query?: never;
+  url: "/v1/whatsapp/numbers";
+};
+
+export type CreateWhatsAppNumberErrors = {
+  /**
+   * Bad request
+   */
+  400: Error;
+  /**
+   * Authentication required
+   */
+  401: Error;
+  /**
+   * Insufficient permissions
+   */
+  403: Error;
+  /**
+   * Resource not found
+   */
+  404: Error;
+  /**
+   * Resource conflict
+   */
+  409: Error;
+  /**
+   * The request has invalid field values, violates a business rule, or carries a query parameter the endpoint does not declare. Field validation errors use `type: validation_error` and include the affected fields in `details`. Business-rule errors identify the failed rule in `type`.
+   *
+   */
+  422: Error;
+  /**
+   * Rate limit exceeded
+   */
+  429: Error;
+  /**
+   * Internal server error
+   */
+  500: Error;
+  /**
+   * The service is temporarily unavailable. If `Retry-After` is present, wait for that delay before retrying; otherwise, retry with exponential backoff. Reuse the same idempotency key and request when retrying a mutation.
+   *
+   */
+  503: Error;
+};
+
+export type CreateWhatsAppNumberError =
+  CreateWhatsAppNumberErrors[keyof CreateWhatsAppNumberErrors];
+
+export type CreateWhatsAppNumberResponses = {
+  /**
+   * The number was accepted and is being prepared with WhatsApp.
+   */
+  202: WhatsAppNumber;
+};
+
+export type CreateWhatsAppNumberResponse =
+  CreateWhatsAppNumberResponses[keyof CreateWhatsAppNumberResponses];
+
+export type DeleteWhatsAppNumberData = {
+  body?: never;
+  headers?: {
+    /**
+     * Client-supplied key. On operations supporting request deduplication, a retained
+     * response is replayed for duplicate requests with the same key within the
+     * idempotency window (3 hours by default). This protection requires a workspace,
+     * organization, or staff-account scope. User-only and unscoped unauthenticated operations,
+     * streams, and operations with a separate replay contract do not use this
+     * response replay.
+     *
+     * On a supported operation, if idempotency protection is unavailable before execution, the API returns
+     * `503 IdempotencyUnavailable` (E01033) without executing this attempt. Retry with
+     * backoff using the same key and request. An operation that takes effect before
+     * its response is retained can still execute again on retry.
+     *
+     * Two distinct 409 errors signal misuse:
+     *
+     * - `request_in_progress` (E01004): The same key is currently being
+     *   processed by a concurrent request. Wait briefly and retry. The lock expires within 30 seconds.
+     * - `idempotency_key_reuse` (E01005): The same key has already completed
+     *   against a different request body or method. Generate a new key.
+     *
+     * Recommended key format is `<event-type>/<entity-id>` (for example `welcome-user/usr_abc123`).
+     *
+     */
+    "Idempotency-Key"?: string;
+    /**
+     * Workspace context for the request. Required for dashboard authentication and master keys. Workspace keys and access tokens already identify their workspace; send that workspace or omit the header. A different one is rejected.
+     */
+    "X-Workspace-Id"?: string;
+    /**
+     * Organization context for the request. Required for dashboard authentication. An API key or access token carries its own organization, so send either that organization or no header at all; a different one is rejected.
+     */
+    "X-Organization-Id"?: string;
+  };
+  path: {
+    /**
+     * ID of the WhatsApp number (`wan_` prefix), as returned by the number list.
+     */
+    number_id: WhatsAppNumberId;
+  };
+  query?: never;
+  url: "/v1/whatsapp/numbers/{number_id}";
+};
+
+export type DeleteWhatsAppNumberErrors = {
+  /**
+   * Bad request
+   */
+  400: Error;
+  /**
+   * Authentication required
+   */
+  401: Error;
+  /**
+   * Insufficient permissions
+   */
+  403: Error;
+  /**
+   * Resource not found
+   */
+  404: Error;
+  /**
+   * Resource conflict
+   */
+  409: Error;
+  /**
+   * The request has invalid field values, violates a business rule, or carries a query parameter the endpoint does not declare. Field validation errors use `type: validation_error` and include the affected fields in `details`. Business-rule errors identify the failed rule in `type`.
+   *
+   */
+  422: Error;
+  /**
+   * Rate limit exceeded
+   */
+  429: Error;
+  /**
+   * Internal server error
+   */
+  500: Error;
+  /**
+   * The service is temporarily unavailable. If `Retry-After` is present, wait for that delay before retrying; otherwise, retry with exponential backoff. Reuse the same idempotency key and request when retrying a mutation.
+   *
+   */
+  503: Error;
+};
+
+export type DeleteWhatsAppNumberError =
+  DeleteWhatsAppNumberErrors[keyof DeleteWhatsAppNumberErrors];
+
+export type DeleteWhatsAppNumberResponses = {
+  /**
+   * Number disconnected.
+   */
+  204: void;
+};
+
+export type DeleteWhatsAppNumberResponse =
+  DeleteWhatsAppNumberResponses[keyof DeleteWhatsAppNumberResponses];
+
 export type GetWhatsAppNumberData = {
   body?: never;
   headers?: {
@@ -62354,6 +63037,106 @@ export type GetWhatsAppNumberResponses = {
 
 export type GetWhatsAppNumberResponse =
   GetWhatsAppNumberResponses[keyof GetWhatsAppNumberResponses];
+
+export type UpdateWhatsAppNumberData = {
+  body: WhatsAppNumberUpdate;
+  headers?: {
+    /**
+     * Client-supplied key. On operations supporting request deduplication, a retained
+     * response is replayed for duplicate requests with the same key within the
+     * idempotency window (3 hours by default). This protection requires a workspace,
+     * organization, or staff-account scope. User-only and unscoped unauthenticated operations,
+     * streams, and operations with a separate replay contract do not use this
+     * response replay.
+     *
+     * On a supported operation, if idempotency protection is unavailable before execution, the API returns
+     * `503 IdempotencyUnavailable` (E01033) without executing this attempt. Retry with
+     * backoff using the same key and request. An operation that takes effect before
+     * its response is retained can still execute again on retry.
+     *
+     * Two distinct 409 errors signal misuse:
+     *
+     * - `request_in_progress` (E01004): The same key is currently being
+     *   processed by a concurrent request. Wait briefly and retry. The lock expires within 30 seconds.
+     * - `idempotency_key_reuse` (E01005): The same key has already completed
+     *   against a different request body or method. Generate a new key.
+     *
+     * Recommended key format is `<event-type>/<entity-id>` (for example `welcome-user/usr_abc123`).
+     *
+     */
+    "Idempotency-Key"?: string;
+    /**
+     * Workspace context for the request. Required for dashboard authentication and master keys. Workspace keys and access tokens already identify their workspace; send that workspace or omit the header. A different one is rejected.
+     */
+    "X-Workspace-Id"?: string;
+    /**
+     * Organization context for the request. Required for dashboard authentication. An API key or access token carries its own organization, so send either that organization or no header at all; a different one is rejected.
+     */
+    "X-Organization-Id"?: string;
+  };
+  path: {
+    /**
+     * ID of the WhatsApp number (`wan_` prefix), as returned by the number list.
+     */
+    number_id: WhatsAppNumberId;
+  };
+  query?: never;
+  url: "/v1/whatsapp/numbers/{number_id}";
+};
+
+export type UpdateWhatsAppNumberErrors = {
+  /**
+   * Bad request
+   */
+  400: Error;
+  /**
+   * Authentication required
+   */
+  401: Error;
+  /**
+   * Insufficient permissions
+   */
+  403: Error;
+  /**
+   * Resource not found
+   */
+  404: Error;
+  /**
+   * Resource conflict
+   */
+  409: Error;
+  /**
+   * The request has invalid field values, violates a business rule, or carries a query parameter the endpoint does not declare. Field validation errors use `type: validation_error` and include the affected fields in `details`. Business-rule errors identify the failed rule in `type`.
+   *
+   */
+  422: Error;
+  /**
+   * Rate limit exceeded
+   */
+  429: Error;
+  /**
+   * Internal server error
+   */
+  500: Error;
+  /**
+   * The service is temporarily unavailable. If `Retry-After` is present, wait for that delay before retrying; otherwise, retry with exponential backoff. Reuse the same idempotency key and request when retrying a mutation.
+   *
+   */
+  503: Error;
+};
+
+export type UpdateWhatsAppNumberError =
+  UpdateWhatsAppNumberErrors[keyof UpdateWhatsAppNumberErrors];
+
+export type UpdateWhatsAppNumberResponses = {
+  /**
+   * The updated number.
+   */
+  200: WhatsAppNumber;
+};
+
+export type UpdateWhatsAppNumberResponse =
+  UpdateWhatsAppNumberResponses[keyof UpdateWhatsAppNumberResponses];
 
 export type ListWhatsAppNumberEventsData = {
   body?: never;

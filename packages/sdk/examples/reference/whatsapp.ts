@@ -206,6 +206,27 @@ export async function whatsappNumbersGet() {
   console.log(number.status, number.quality_rating, number.messaging_limit);
 }
 
+export async function whatsappNumbersCreate() {
+  const number = await bird.whatsapp.numbers.create({
+    number_id: "nda_01krdgeqcxet5s7t44vh8rt9mg",
+    name: "Support US",
+  });
+  // preparing; read it back until awaiting_signup, then open finish_setup_url.
+  console.log(number.id, number.status);
+}
+
+export async function whatsappNumbersUpdate() {
+  const number = await bird.whatsapp.numbers.update("wan_01krdgeqcxet5s7t44vh8rt9mg", {
+    name: "Support US",
+    conversations_enabled: true,
+  });
+  console.log(number.name, number.conversations_enabled);
+}
+
+export async function whatsappNumbersDelete() {
+  await bird.whatsapp.numbers.delete("wan_01krdgeqcxet5s7t44vh8rt9mg");
+}
+
 export async function whatsappFilesGet() {
   const file = await bird.whatsapp.files.get("waf_01kyb2m4xq7whs0d8n3prv6tez");
   // Send it from file.from before expires_at, as file_id on a media send.
@@ -330,6 +351,22 @@ export async function whatsappStatsInboundByPhoneNumber() {
   const stats = await bird.whatsapp.stats.inbound.byPhoneNumber({ from: "2026-05-01", to: "2026-05-31" });
   for (const row of stats.data ?? []) {
     console.log(row.phone_number, row.received);
+  }
+}
+
+export async function whatsappStatsInboundByAd() {
+  // A "post" referral counts in the by-post breakdown instead.
+  const stats = await bird.whatsapp.stats.inbound.byAd({ from: "2026-11-04", to: "2026-12-04" });
+  for (const row of stats.data ?? []) {
+    console.log(row.ad_id, row.headline, row.received);
+  }
+}
+
+export async function whatsappStatsInboundByPost() {
+  // Only referrals with source_type "post" count. Ads are in the by-ad breakdown.
+  const stats = await bird.whatsapp.stats.inbound.byPost({ from: "2026-11-04", to: "2026-12-04" });
+  for (const row of stats.data ?? []) {
+    console.log(row.post_id, row.headline, row.received);
   }
 }
 

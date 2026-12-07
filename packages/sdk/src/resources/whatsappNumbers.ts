@@ -1,5 +1,5 @@
 // `bird.whatsapp.numbers` — the WhatsApp numbers this workspace can send from.
-// The reads are generated on the base; this parent nests the business profile
+// The operations are generated on the base; this parent nests the business profile
 // under a number, so a caller reaches it at `bird.whatsapp.numbers.profile`
 // rather than through a second top-level resource.
 

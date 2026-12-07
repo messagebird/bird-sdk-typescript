@@ -747,6 +747,15 @@ export const RegionSchema = {
   example: "us1",
 } as const;
 
+export const CurrencyCodeSchema = {
+  type: "string",
+  minLength: 3,
+  maxLength: 3,
+  pattern: "^[A-Z]{3}$",
+  description: "ISO 4217 three-letter currency code.",
+  example: "EUR",
+} as const;
+
 export const ProductIDSchema = {
   type: "string",
   minLength: 1,
@@ -931,15 +940,6 @@ export const DocsPageSchema = {
         "The requested page content as Markdown, limited to the selected view for API references.",
     },
   },
-} as const;
-
-export const CurrencyCodeSchema = {
-  type: "string",
-  minLength: 3,
-  maxLength: 3,
-  pattern: "^[A-Z]{3}$",
-  description: "ISO 4217 three-letter currency code.",
-  example: "EUR",
 } as const;
 
 export const DestinationRegionSchema = {
@@ -6805,6 +6805,12 @@ export const WhatsAppNumberSchema = {
       ],
       readOnly: true,
       description: "Unique identifier for the connected number.",
+    },
+    conversations_enabled: {
+      type: "boolean",
+      description:
+        "Whether Bird keeps a conversation for every contact or group this number messages. While it is on, each thread appears in the conversation list with its unread count, labels and most recent message. Turning it off stops new conversations from being kept and stops existing ones from being updated; it deletes nothing. Existing conversations and their labels stay as they are, and only their messages expire.\n",
+      example: false,
     },
     waba: {
       type: "string",
@@ -21408,6 +21414,116 @@ export const WhatsAppInteractiveSchema = {
   },
 } as const;
 
+export const WhatsAppReferralSourceTypeSchema = {
+  type: "string",
+  minLength: 1,
+  "x-extensible-enum": ["ad", "post"],
+  description:
+    "What the contact tapped before writing, as Meta reports it.\n\n- `ad`: a Click-to-WhatsApp ad. `source_id` is the ad's ID, and `ctwa_clid` is present unless the ad ran in WhatsApp Status.\n- `post`: a post rather than an ad. `source_id` is the post's ID, and there is no `ctwa_clid`.\n",
+  example: "ad",
+} as const;
+
+export const WhatsAppReferralMediaSchema = {
+  type: "object",
+  readOnly: true,
+  additionalProperties: false,
+  description:
+    "The image or video the ad or post showed. The links are WhatsApp's own and expire, so copy the media if you need to keep it.\n",
+  properties: {
+    type: {
+      type: "string",
+      minLength: 1,
+      "x-extensible-enum": ["image", "video"],
+      description: "Whether the ad or post showed an image or a video.",
+      example: "image",
+    },
+    url: {
+      type: "string",
+      format: "uri",
+      description: "Link to the image or video.",
+      example: "https://scontent.xx.fbcdn.net/v/t45.1600-4/example.jpg",
+    },
+    thumbnail_url: {
+      type: "string",
+      format: "uri",
+      description: "Link to a still frame of the video. Absent for an image.",
+      example: "https://scontent.xx.fbcdn.net/v/t15.5256-10/example.jpg",
+    },
+  },
+  example: {
+    type: "image",
+    url: "https://scontent.xx.fbcdn.net/v/t45.1600-4/example.jpg",
+  },
+} as const;
+
+export const WhatsAppReferralFieldsSchema = {
+  type: "object",
+  properties: {
+    source_type: {
+      $ref: "#/components/schemas/WhatsAppReferralSourceType",
+    },
+    source_id: {
+      type: "string",
+      minLength: 1,
+      description: "Meta ID of the ad or post the contact tapped.",
+      example: "120226305854810726",
+    },
+    source_url: {
+      type: "string",
+      format: "uri",
+      description: "Link to the ad or post.",
+      example: "https://fb.me/3cr4Wqqkv",
+    },
+    ctwa_clid: {
+      type: "string",
+      minLength: 1,
+      description:
+        "Click ID Meta issued for this tap. Each tap gets a new one. Absent for a post, and for an ad shown in WhatsApp Status.\n",
+      example: "Aff-n8ZTODiE79d22KtAwQKj9e_mIEOOj27vDVwFjN80dp4",
+    },
+    headline: {
+      type: "string",
+      minLength: 1,
+      description: "The headline the ad or post showed.",
+      example: "Chat with us",
+    },
+    body: {
+      type: "string",
+      minLength: 1,
+      description: "The primary text the ad or post showed.",
+      example: "Summer succulents are here!",
+    },
+    media: {
+      $ref: "#/components/schemas/WhatsAppReferralMedia",
+    },
+    welcome_message: {
+      type: "string",
+      minLength: 1,
+      description: "The greeting Meta showed before the contact wrote.",
+      example: "Hi there! Let us know how we can help!",
+    },
+    ref: {
+      type: "string",
+      minLength: 1,
+      description:
+        "A reference value Meta sends on some referrals, passed through as received. Meta has not documented its meaning.",
+      example: "summer-sale",
+    },
+  },
+} as const;
+
+export const WhatsAppReferralSchema = {
+  unevaluatedProperties: false,
+  readOnly: true,
+  description:
+    "The Click-to-WhatsApp ad or post the contact tapped before sending a message. A property WhatsApp did not send is omitted.\n",
+  allOf: [
+    {
+      $ref: "#/components/schemas/WhatsAppReferralFields",
+    },
+  ],
+} as const;
+
 export const WhatsAppInteractiveReplyTypeSchema = {
   type: "string",
   minLength: 1,
@@ -21741,6 +21857,16 @@ export const WhatsAppMessageSchema = {
       ],
       description:
         "The message this one answers. On an inbound message it is what WhatsApp reports as the reply's target: a tap on a button or a list row, and equally a text or media message the contact sent as a quoted reply. An outbound message echoes the `in_reply_to_message_id` it was sent with. Absent when the message answers nothing, and absent on an inbound message whose target we cannot match to a message we hold, which is the case for one sent before this workspace started recording them or one already past the 15-day window we keep provider ids for.\n",
+    },
+    referral: {
+      readOnly: true,
+      allOf: [
+        {
+          $ref: "#/components/schemas/WhatsAppReferral",
+        },
+      ],
+      description:
+        "The Click-to-WhatsApp ad or post the contact tapped before sending this message. Present only on the inbound message sent from it. Later messages in the conversation have none, and another tap sends a new one.\n",
     },
     interactive_reply: {
       readOnly: true,
@@ -23961,6 +24087,40 @@ export const WhatsAppConversationLastMessageSchema = {
   },
 } as const;
 
+export const WhatsAppConversationReferralSchema = {
+  unevaluatedProperties: false,
+  readOnly: true,
+  description:
+    "The newest Click-to-WhatsApp referral in the conversation, with the message it arrived on. The referral stays on the conversation after that message passes its 30-day retention, and reading the message then returns 404.\n",
+  allOf: [
+    {
+      $ref: "#/components/schemas/WhatsAppReferralFields",
+    },
+    {
+      type: "object",
+      required: ["message_id", "received_at"],
+      properties: {
+        message_id: {
+          allOf: [
+            {
+              $ref: "#/components/schemas/WhatsAppMessageID",
+            },
+          ],
+          description: "The inbound message the referral arrived on.",
+          example: "wam_01krdg9b7m3xq2n8p5v4t6w1zc",
+        },
+        received_at: {
+          type: "string",
+          format: "date-time",
+          minLength: 1,
+          description: "When the contact sent that message.",
+          example: "2026-11-04T09:30:00Z",
+        },
+      },
+    },
+  ],
+} as const;
+
 export const ConversationLabelsSchema = {
   type: "array",
   items: {
@@ -23990,6 +24150,7 @@ export const WhatsAppConversationSchema = {
     "inbox_status",
     "assigned_to",
     "last_message",
+    "last_referral",
     "service_window",
     "unread_count",
     "labels",
@@ -24064,6 +24225,18 @@ export const WhatsAppConversationSchema = {
       ],
       description:
         "A pointer to the most recent message in this conversation. It names the message; read its content through the conversation's message list. Null when the conversation has no message yet.\n",
+    },
+    last_referral: {
+      oneOf: [
+        {
+          $ref: "#/components/schemas/WhatsAppConversationReferral",
+        },
+        {
+          type: "null",
+        },
+      ],
+      description:
+        "The newest Click-to-WhatsApp referral in this conversation, kept when a later message has none. Another ad or post tap replaces it. Null when no message in the conversation came from one, and for group conversations.\n",
     },
     unread_count: {
       type: "integer",
@@ -27211,6 +27384,132 @@ export const WhatsAppInboundStatsByPhoneNumberResponseSchema = {
   },
 } as const;
 
+export const WhatsAppInboundAdStatsPointSchema = {
+  type: "object",
+  additionalProperties: false,
+  readOnly: true,
+  description:
+    "Received-message count for a single Click-to-WhatsApp ad over the requested period.",
+  required: ["ad_id", "received"],
+  properties: {
+    ad_id: {
+      type: "string",
+      minLength: 1,
+      description:
+        "Meta ID of the ad, the referral's `source_id` on each message the ad started.",
+      example: "120226305854810726",
+    },
+    headline: {
+      type: "string",
+      minLength: 1,
+      description:
+        "Newest headline Meta sent for the ad among the counted entries; with `phone_number`, among that number's entries only. Absent when none of them had a headline.",
+      example: "Chat with us",
+    },
+    received: {
+      type: "integer",
+      minimum: 0,
+      description:
+        "Distinct messages in the period whose referral named this ad, one for each tap followed by a message; with `phone_number`, only that number's. High-volume counts are approximate.",
+      example: 37,
+    },
+  },
+} as const;
+
+export const WhatsAppInboundStatsByAdResponseSchema = {
+  type: "object",
+  readOnly: true,
+  additionalProperties: false,
+  description:
+    "Per-ad breakdown of received messages for the requested period, ranked by volume descending and capped at the requested `limit` (default 50, max 200).",
+  required: ["period", "data", "total"],
+  properties: {
+    period: {
+      $ref: "#/components/schemas/WhatsAppStatsSummaryPeriod",
+      description:
+        "The window the response covers (echoed back), plus `data_as_of`.",
+    },
+    data: {
+      type: "array",
+      description:
+        "Ad rows ranked by received-message volume descending, capped at the requested `limit`. An ad with no messages in the period is absent rather than zero-filled.\n",
+      items: {
+        $ref: "#/components/schemas/WhatsAppInboundAdStatsPoint",
+      },
+    },
+    total: {
+      type: "integer",
+      minimum: 0,
+      description:
+        "Total distinct ads with received messages in the period, regardless of `limit`; with `phone_number`, the ads that number received messages from. When it exceeds the number of rows returned, the ranking was capped; raise `limit` (up to 200) or narrow the window to see more.",
+      example: 1,
+    },
+  },
+} as const;
+
+export const WhatsAppInboundPostStatsPointSchema = {
+  type: "object",
+  additionalProperties: false,
+  readOnly: true,
+  description:
+    "Received-message count for a single post over the requested period.",
+  required: ["post_id", "received"],
+  properties: {
+    post_id: {
+      type: "string",
+      minLength: 1,
+      description:
+        "Meta ID of the post, the referral's `source_id` on each message the post started.",
+      example: "122104561237820943",
+    },
+    headline: {
+      type: "string",
+      minLength: 1,
+      description:
+        "Newest headline Meta sent for the post among the counted entries; with `phone_number`, among that number's entries only. Absent when none of them had a headline.",
+      example: "Chat with us",
+    },
+    received: {
+      type: "integer",
+      minimum: 0,
+      description:
+        "Distinct messages in the period whose referral named this post, one for each tap followed by a message; with `phone_number`, only that number's. High-volume counts are approximate.",
+      example: 12,
+    },
+  },
+} as const;
+
+export const WhatsAppInboundStatsByPostResponseSchema = {
+  type: "object",
+  readOnly: true,
+  additionalProperties: false,
+  description:
+    "Per-post breakdown of received messages for the requested period, ranked by volume descending and capped at the requested `limit` (default 50, max 200).",
+  required: ["period", "data", "total"],
+  properties: {
+    period: {
+      $ref: "#/components/schemas/WhatsAppStatsSummaryPeriod",
+      description:
+        "The window the response covers (echoed back), plus `data_as_of`.",
+    },
+    data: {
+      type: "array",
+      description:
+        "Post rows ranked by received-message volume descending, capped at the requested `limit`. A post with no messages in the period is absent rather than zero-filled.\n",
+      items: {
+        $ref: "#/components/schemas/WhatsAppInboundPostStatsPoint",
+      },
+    },
+    total: {
+      type: "integer",
+      minimum: 0,
+      description:
+        "Total distinct posts with received messages in the period, regardless of `limit`; with `phone_number`, the posts that number received messages from. When it exceeds the number of rows returned, the ranking was capped; raise `limit` (up to 200) or narrow the window to see more.",
+      example: 1,
+    },
+  },
+} as const;
+
 export const WhatsAppAgentNotificationStatusSchema = {
   type: "string",
   minLength: 1,
@@ -27461,6 +27760,57 @@ export const NumbersDedicatedAllocationIDSchema = {
   example: "nda_01krdgeqcxet5s7t44vh8rt9mg",
 } as const;
 
+export const WhatsAppNumberCreateSchema = {
+  type: "object",
+  additionalProperties: false,
+  required: ["number_id"],
+  properties: {
+    number_id: {
+      allOf: [
+        {
+          $ref: "#/components/schemas/NumbersDedicatedAllocationID",
+        },
+      ],
+      description:
+        "The number you hold with us to connect to WhatsApp, as its id in GET /v1/numbers (`nda_` prefix). This is not the WhatsApp number's own `wan_` id that update and delete take. It must be a number of your own, not one you share with other workspaces: WhatsApp takes exclusive ownership of it. It must also be able to receive a text or a call, because WhatsApp verifies ownership by sending a code over one of them.\n",
+    },
+    name: {
+      type: "string",
+      minLength: 1,
+      maxLength: 100,
+      description:
+        "Your workspace's own label for the number while we prepare it, used until you finish connecting it. Leave it out and the number's own phone number stands in. Finishing embedded signup replaces it with the label given there, and renaming the number afterwards sets the one that lasts. This has no bearing on what WhatsApp displays to people the number messages.\n",
+      example: "Sales EU",
+    },
+    data_localization_region: {
+      $ref: "#/components/schemas/WhatsAppDataLocalizationRegion",
+      description:
+        "Store this number's message content at rest in a specific country, given as its two-letter ISO 3166 code. Leave it out to use WhatsApp's default storage. This cannot be changed once the number is connected, so set it now if your organization requires it.\n",
+    },
+  },
+} as const;
+
+export const WhatsAppNumberUpdateSchema = {
+  type: "object",
+  additionalProperties: false,
+  properties: {
+    name: {
+      type: "string",
+      minLength: 1,
+      maxLength: 100,
+      description:
+        "Your workspace's own label for this number. This has no bearing on what WhatsApp displays to people the number messages.\n",
+      example: "Sales EU",
+    },
+    conversations_enabled: {
+      type: "boolean",
+      description:
+        "Turn conversation tracking on or off for this number. While it is on, each contact or group this number messages gets a conversation carrying its unread count, labels and most recent message. Turning it off stops new conversations from being kept and stops existing ones from being updated; it deletes nothing.\n",
+      example: true,
+    },
+  },
+} as const;
+
 export const WhatsAppNumberEventSortFieldSchema = {
   type: "string",
   enum: ["created_at"],
@@ -27496,6 +27846,7 @@ export const WhatsAppNumberEventSchema = {
         "whatsapp_number.profile_name_update",
         "whatsapp_number.quality_rating_updated",
         "whatsapp_number.status_changed",
+        "whatsapp_number.conversations_updated",
       ],
       example: "whatsapp_number.quality_rating_updated",
     },
@@ -53356,6 +53707,15 @@ export const EventWhatsAppReceivedDataSchema = {
           description:
             "Where the message came from when it did not come through Bird live, the same value `GET /v1/whatsapp/messages/{message_id}` returns. Absent when the contact sent the message to Bird.\n",
         },
+        referral: {
+          allOf: [
+            {
+              $ref: "#/components/schemas/WhatsAppReferral",
+            },
+          ],
+          description:
+            "The Click-to-WhatsApp ad or post the contact tapped before sending this message, so you can route the entry without reading the message back. Present only on the message sent from it.\n",
+        },
         text: {
           allOf: [
             {
@@ -56239,8 +56599,9 @@ export const BillingLookupEmailRateListSchema = {
 
 export const BillingRateCountrySortFieldSchema = {
   type: "string",
-  description: "Field that orders a rate card listed by country.",
-  enum: ["country_code"],
+  description:
+    "Field that orders a rate card listed by country. `country_code` orders by ISO 3166-1 alpha-2 code; `country_name` orders by English country name.",
+  enum: ["country_code", "country_name"],
   default: "country_code",
 } as const;
 
@@ -64716,6 +65077,14 @@ export const OrganizationWorkspaceListWritableSchema = {
 export const WhatsAppNumberWritableSchema = {
   type: "object",
   additionalProperties: false,
+  properties: {
+    conversations_enabled: {
+      type: "boolean",
+      description:
+        "Whether Bird keeps a conversation for every contact or group this number messages. While it is on, each thread appears in the conversation list with its unread count, labels and most recent message. Turning it off stops new conversations from being kept and stops existing ones from being updated; it deletes nothing. Existing conversations and their labels stay as they are, and only their messages expire.\n",
+      example: false,
+    },
+  },
 } as const;
 
 export const RealtimeAppWritableSchema = {
@@ -67199,6 +67568,74 @@ export const WhatsAppDocumentWritableSchema = {
   ],
 } as const;
 
+export const WhatsAppReferralFieldsWritableSchema = {
+  type: "object",
+  properties: {
+    source_type: {
+      $ref: "#/components/schemas/WhatsAppReferralSourceType",
+    },
+    source_id: {
+      type: "string",
+      minLength: 1,
+      description: "Meta ID of the ad or post the contact tapped.",
+      example: "120226305854810726",
+    },
+    source_url: {
+      type: "string",
+      format: "uri",
+      description: "Link to the ad or post.",
+      example: "https://fb.me/3cr4Wqqkv",
+    },
+    ctwa_clid: {
+      type: "string",
+      minLength: 1,
+      description:
+        "Click ID Meta issued for this tap. Each tap gets a new one. Absent for a post, and for an ad shown in WhatsApp Status.\n",
+      example: "Aff-n8ZTODiE79d22KtAwQKj9e_mIEOOj27vDVwFjN80dp4",
+    },
+    headline: {
+      type: "string",
+      minLength: 1,
+      description: "The headline the ad or post showed.",
+      example: "Chat with us",
+    },
+    body: {
+      type: "string",
+      minLength: 1,
+      description: "The primary text the ad or post showed.",
+      example: "Summer succulents are here!",
+    },
+    media: {
+      $ref: "#/components/schemas/WhatsAppReferralMedia",
+    },
+    welcome_message: {
+      type: "string",
+      minLength: 1,
+      description: "The greeting Meta showed before the contact wrote.",
+      example: "Hi there! Let us know how we can help!",
+    },
+    ref: {
+      type: "string",
+      minLength: 1,
+      description:
+        "A reference value Meta sends on some referrals, passed through as received. Meta has not documented its meaning.",
+      example: "summer-sale",
+    },
+  },
+} as const;
+
+export const WhatsAppReferralWritableSchema = {
+  unevaluatedProperties: false,
+  readOnly: true,
+  description:
+    "The Click-to-WhatsApp ad or post the contact tapped before sending a message. A property WhatsApp did not send is omitted.\n",
+  allOf: [
+    {
+      $ref: "#/components/schemas/WhatsAppReferralFieldsWritable",
+    },
+  ],
+} as const;
+
 export const WhatsAppReactionWritableSchema = {
   type: "object",
   additionalProperties: false,
@@ -67541,6 +67978,40 @@ export const WhatsAppConversationLastMessageWritableSchema = {
   },
 } as const;
 
+export const WhatsAppConversationReferralWritableSchema = {
+  unevaluatedProperties: false,
+  readOnly: true,
+  description:
+    "The newest Click-to-WhatsApp referral in the conversation, with the message it arrived on. The referral stays on the conversation after that message passes its 30-day retention, and reading the message then returns 404.\n",
+  allOf: [
+    {
+      $ref: "#/components/schemas/WhatsAppReferralFieldsWritable",
+    },
+    {
+      type: "object",
+      required: ["message_id", "received_at"],
+      properties: {
+        message_id: {
+          allOf: [
+            {
+              $ref: "#/components/schemas/WhatsAppMessageID",
+            },
+          ],
+          description: "The inbound message the referral arrived on.",
+          example: "wam_01krdg9b7m3xq2n8p5v4t6w1zc",
+        },
+        received_at: {
+          type: "string",
+          format: "date-time",
+          minLength: 1,
+          description: "When the contact sent that message.",
+          example: "2026-11-04T09:30:00Z",
+        },
+      },
+    },
+  ],
+} as const;
+
 export const WhatsAppConversationWritableSchema = {
   description:
     "One WhatsApp conversation between a number you have connected and a single contact, or a group it belongs to. It holds who answers the conversation right now, its read state and labels, when its service window closes, and the most recent message. Resolving the inbox work preserves the conversation's ID and history. A new inbound message reopens it. Messages are retained for 30 days, and the conversation is deleted when its last message expires.\n",
@@ -67555,6 +68026,7 @@ export const WhatsAppConversationWritableSchema = {
     "inbox_status",
     "assigned_to",
     "last_message",
+    "last_referral",
     "service_window",
     "unread_count",
     "labels",
@@ -67629,6 +68101,18 @@ export const WhatsAppConversationWritableSchema = {
       ],
       description:
         "A pointer to the most recent message in this conversation. It names the message; read its content through the conversation's message list. Null when the conversation has no message yet.\n",
+    },
+    last_referral: {
+      oneOf: [
+        {
+          $ref: "#/components/schemas/WhatsAppConversationReferralWritable",
+        },
+        {
+          type: "null",
+        },
+      ],
+      description:
+        "The newest Click-to-WhatsApp referral in this conversation, kept when a later message has none. Another ad or post tap replaces it. Null when no message in the conversation came from one, and for group conversations.\n",
     },
     unread_count: {
       type: "integer",
@@ -68313,6 +68797,58 @@ export const WhatsAppInboundStatsByPhoneNumberResponseWritableSchema = {
     "Per-phone-number breakdown of received messages for the requested period, ranked by volume descending and capped at the requested `limit` (default 50, max 200).",
 } as const;
 
+export const WhatsAppInboundStatsByAdResponseWritableSchema = {
+  type: "object",
+  readOnly: true,
+  additionalProperties: false,
+  description:
+    "Per-ad breakdown of received messages for the requested period, ranked by volume descending and capped at the requested `limit` (default 50, max 200).",
+  required: ["data", "total"],
+  properties: {
+    data: {
+      type: "array",
+      description:
+        "Ad rows ranked by received-message volume descending, capped at the requested `limit`. An ad with no messages in the period is absent rather than zero-filled.\n",
+      items: {
+        $ref: "#/components/schemas/WhatsAppInboundAdStatsPoint",
+      },
+    },
+    total: {
+      type: "integer",
+      minimum: 0,
+      description:
+        "Total distinct ads with received messages in the period, regardless of `limit`; with `phone_number`, the ads that number received messages from. When it exceeds the number of rows returned, the ranking was capped; raise `limit` (up to 200) or narrow the window to see more.",
+      example: 1,
+    },
+  },
+} as const;
+
+export const WhatsAppInboundStatsByPostResponseWritableSchema = {
+  type: "object",
+  readOnly: true,
+  additionalProperties: false,
+  description:
+    "Per-post breakdown of received messages for the requested period, ranked by volume descending and capped at the requested `limit` (default 50, max 200).",
+  required: ["data", "total"],
+  properties: {
+    data: {
+      type: "array",
+      description:
+        "Post rows ranked by received-message volume descending, capped at the requested `limit`. A post with no messages in the period is absent rather than zero-filled.\n",
+      items: {
+        $ref: "#/components/schemas/WhatsAppInboundPostStatsPoint",
+      },
+    },
+    total: {
+      type: "integer",
+      minimum: 0,
+      description:
+        "Total distinct posts with received messages in the period, regardless of `limit`; with `phone_number`, the posts that number received messages from. When it exceeds the number of rows returned, the ranking was capped; raise `limit` (up to 200) or narrow the window to see more.",
+      example: 1,
+    },
+  },
+} as const;
+
 export const WhatsAppAgentNotificationListWritableSchema = {
   allOf: [
     {
@@ -68368,6 +68904,7 @@ export const WhatsAppNumberEventWritableSchema = {
         "whatsapp_number.profile_name_update",
         "whatsapp_number.quality_rating_updated",
         "whatsapp_number.status_changed",
+        "whatsapp_number.conversations_updated",
       ],
       example: "whatsapp_number.quality_rating_updated",
     },
@@ -75339,6 +75876,15 @@ export const EventWhatsAppReceivedDataWritableSchema = {
           ],
           description:
             "Where the message came from when it did not come through Bird live, the same value `GET /v1/whatsapp/messages/{message_id}` returns. Absent when the contact sent the message to Bird.\n",
+        },
+        referral: {
+          allOf: [
+            {
+              $ref: "#/components/schemas/WhatsAppReferralWritable",
+            },
+          ],
+          description:
+            "The Click-to-WhatsApp ad or post the contact tapped before sending this message, so you can route the entry without reading the message back. Present only on the message sent from it.\n",
         },
         text: {
           allOf: [

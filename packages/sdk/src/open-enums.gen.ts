@@ -1778,6 +1778,19 @@ export const WhatsAppNumberThroughputLevel = {
 export type WhatsAppNumberThroughputLevelValue = (typeof WhatsAppNumberThroughputLevel)[keyof typeof WhatsAppNumberThroughputLevel];
 
 /**
+ * Values of WhatsAppReferralSourceType known at this SDK version. The wire value is an open
+ * string: a value added by a newer server deserializes unchanged, so switch on
+ * these with a `default` branch rather than treating the set as closed.
+ */
+export const WhatsAppReferralSourceType = {
+  Ad: "ad",
+  Post: "post",
+} as const;
+
+/** A known WhatsAppReferralSourceType value. */
+export type WhatsAppReferralSourceTypeValue = (typeof WhatsAppReferralSourceType)[keyof typeof WhatsAppReferralSourceType];
+
+/**
  * Values of WhatsAppStatsMessageCategory known at this SDK version. The wire value is an open
  * string: a value added by a newer server deserializes unchanged, so switch on
  * these with a `default` branch rather than treating the set as closed.

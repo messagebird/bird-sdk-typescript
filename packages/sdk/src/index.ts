@@ -267,8 +267,10 @@ export type {
 export type {
   WhatsAppNumber,
   WhatsAppNumberEvent,
-  WhatsappNumbersListQuery,
+  WhatsappNumbersCreateParams,
   WhatsappNumbersListEventsQuery,
+  WhatsappNumbersListQuery,
+  WhatsappNumbersUpdateParams,
 } from "./resources/whatsappNumbers.gen.js";
 export type { WhatsAppNumberProfile } from "./resources/whatsappNumbersProfile.gen.js";
 export type {
@@ -376,10 +378,14 @@ export type {
   WhatsAppInboundStatsSummaryResponse,
   WhatsAppInboundStatsResponse,
   WhatsAppInboundStatsByPhoneNumberResponse,
+  WhatsAppInboundStatsByAdResponse,
+  WhatsAppInboundStatsByPostResponse,
   WhatsappStatsInboundSummaryQuery,
   WhatsappStatsInboundDailyQuery,
   WhatsappStatsInboundHourlyQuery,
   WhatsappStatsInboundByPhoneNumberQuery,
+  WhatsappStatsInboundByAdQuery,
+  WhatsappStatsInboundByPostQuery,
 } from "./resources/whatsappStatsInbound.gen.js";
 export type {
   Verification,
@@ -624,6 +630,7 @@ export {
   WhatsAppNumberQualityRating,
   WhatsAppNumberStatus,
   WhatsAppNumberThroughputLevel,
+  WhatsAppReferralSourceType,
   WhatsAppStatsMessageCategory,
   WhatsAppSuppressionReason,
   WhatsAppSuppressionOrigin,
@@ -746,6 +753,7 @@ export type {
   WhatsAppNumberQualityRatingValue,
   WhatsAppNumberStatusValue,
   WhatsAppNumberThroughputLevelValue,
+  WhatsAppReferralSourceTypeValue,
   WhatsAppStatsMessageCategoryValue,
   WhatsAppSuppressionReasonValue,
   WhatsAppSuppressionOriginValue,
