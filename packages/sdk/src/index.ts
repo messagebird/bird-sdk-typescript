@@ -1220,6 +1220,7 @@ export type {
 export type {
   Actor,
   EmailMailboxScheduledMessageStatus,
+  VoiceActor,
 } from "./generated/types.gen.js";
 
 export type {

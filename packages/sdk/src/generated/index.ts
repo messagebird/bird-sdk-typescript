@@ -4919,6 +4919,8 @@ export type {
   VerifyVoiceVerifiedNumberErrors,
   VerifyVoiceVerifiedNumberResponse,
   VerifyVoiceVerifiedNumberResponses,
+  VoiceActor,
+  VoiceActorWritable,
   VoiceCall,
   VoiceCallDirection,
   VoiceCallId,

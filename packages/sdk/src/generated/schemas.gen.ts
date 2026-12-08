@@ -54916,6 +54916,43 @@ export const VoiceSessionCredentialSchema = {
   },
 } as const;
 
+export const VoiceActorSchema = {
+  type: "object",
+  additionalProperties: false,
+  required: ["id", "type"],
+  properties: {
+    id: {
+      type: "string",
+      minLength: 1,
+      description: "Actor identifier.",
+      example: "usr_01krdgeqcxet5s7t44vh8rt9mg",
+    },
+    type: {
+      type: "string",
+      minLength: 1,
+      "x-extensible-enum": [
+        "user",
+        "api_key",
+        "oauth_token",
+        "system",
+        "sso",
+        "service_account",
+        "automation",
+        "sip_user",
+      ],
+      description:
+        "New actor types may be added. Treat unrecognized values as future types, not errors.\n- `user`: a member's own session.\n- `api_key`: a workspace API key.\n- `oauth_token`: a token issued to a caller on a member's behalf.\n- `system`: an action we perform without a customer actor.\n- `sso`: an organization's SSO connection.\n- `service_account`: a workspace's connected Integration acting with no member behind it.\n- `automation`: an automation execution in your workspace.\n- `sip_user`: the SIP user (`vsu_` ID) whose device placed or started it.",
+      example: "user",
+    },
+    display_name: {
+      type: ["string", "null"],
+      readOnly: true,
+      description:
+        "The label the actor is shown under: typically a member's name or email address, the API key's name, or the SIP user's display name. Null when it could not be resolved.\n",
+    },
+  },
+} as const;
+
 export const VoiceLegRejectionReasonSchema = {
   type: "string",
   minLength: 1,
@@ -55435,11 +55472,11 @@ export const VoiceLegSchema = {
       readOnly: true,
       allOf: [
         {
-          $ref: "#/components/schemas/Actor",
+          $ref: "#/components/schemas/VoiceActor",
         },
       ],
       description:
-        "Who placed the leg: the API key whose credentials it used, the integration acting for the workspace, or the user who placed it from a browser or the CLI. Absent when the leg was admitted only by its source IP address, or when no actor was recorded.",
+        "Who placed the leg: the API key whose credentials it used, the integration acting for the workspace, the user who placed it from a browser or the CLI, or the SIP user whose device placed it. Absent when the leg was admitted only by its source IP address, or when no actor was recorded.",
     },
     sip_trunk_id: {
       readOnly: true,
@@ -76519,6 +76556,37 @@ export const VoicePartyEndpointWritableSchema = {
 export const VoicePartyWritableSchema = {
   type: "object",
   additionalProperties: false,
+} as const;
+
+export const VoiceActorWritableSchema = {
+  type: "object",
+  additionalProperties: false,
+  required: ["id", "type"],
+  properties: {
+    id: {
+      type: "string",
+      minLength: 1,
+      description: "Actor identifier.",
+      example: "usr_01krdgeqcxet5s7t44vh8rt9mg",
+    },
+    type: {
+      type: "string",
+      minLength: 1,
+      "x-extensible-enum": [
+        "user",
+        "api_key",
+        "oauth_token",
+        "system",
+        "sso",
+        "service_account",
+        "automation",
+        "sip_user",
+      ],
+      description:
+        "New actor types may be added. Treat unrecognized values as future types, not errors.\n- `user`: a member's own session.\n- `api_key`: a workspace API key.\n- `oauth_token`: a token issued to a caller on a member's behalf.\n- `system`: an action we perform without a customer actor.\n- `sso`: an organization's SSO connection.\n- `service_account`: a workspace's connected Integration acting with no member behind it.\n- `automation`: an automation execution in your workspace.\n- `sip_user`: the SIP user (`vsu_` ID) whose device placed or started it.",
+      example: "user",
+    },
+  },
 } as const;
 
 export const VoiceLegAnsweredByUserWritableSchema = {

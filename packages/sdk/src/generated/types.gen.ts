@@ -30254,6 +30254,30 @@ export type VoiceSessionCredential = {
   handshake_token?: string;
 };
 
+export type VoiceActor = {
+  /**
+   * Actor identifier.
+   */
+  id: string;
+  /**
+   * New actor types may be added. Treat unrecognized values as future types, not errors.
+   * - `user`: a member's own session.
+   * - `api_key`: a workspace API key.
+   * - `oauth_token`: a token issued to a caller on a member's behalf.
+   * - `system`: an action we perform without a customer actor.
+   * - `sso`: an organization's SSO connection.
+   * - `service_account`: a workspace's connected Integration acting with no member behind it.
+   * - `automation`: an automation execution in your workspace.
+   * - `sip_user`: the SIP user (`vsu_` ID) whose device placed or started it.
+   */
+  type: string;
+  /**
+   * The label the actor is shown under: typically a member's name or email address, the API key's name, or the SIP user's display name. Null when it could not be resolved.
+   *
+   */
+  readonly display_name?: string | null;
+};
+
 /**
  * Why we rejected the leg. Use `rejection_reason` to identify the cause;
  * `sip_response_code` alone cannot distinguish these reasons. Treat an
@@ -30593,9 +30617,9 @@ export type VoiceLeg = {
    */
   readonly overdial_suffix?: string;
   /**
-   * Who placed the leg: the API key whose credentials it used, the integration acting for the workspace, or the user who placed it from a browser or the CLI. Absent when the leg was admitted only by its source IP address, or when no actor was recorded.
+   * Who placed the leg: the API key whose credentials it used, the integration acting for the workspace, the user who placed it from a browser or the CLI, or the SIP user whose device placed it. Absent when the leg was admitted only by its source IP address, or when no actor was recorded.
    */
-  readonly actor?: Actor;
+  readonly actor?: VoiceActor;
   /**
    * Identifier of the SIP trunk that originated this leg. `null` when no trunk is associated.
    */
@@ -41657,6 +41681,25 @@ export type VoicePartyEndpointWritable = {
 
 export type VoicePartyWritable = {
   [key: string]: never;
+};
+
+export type VoiceActorWritable = {
+  /**
+   * Actor identifier.
+   */
+  id: string;
+  /**
+   * New actor types may be added. Treat unrecognized values as future types, not errors.
+   * - `user`: a member's own session.
+   * - `api_key`: a workspace API key.
+   * - `oauth_token`: a token issued to a caller on a member's behalf.
+   * - `system`: an action we perform without a customer actor.
+   * - `sso`: an organization's SSO connection.
+   * - `service_account`: a workspace's connected Integration acting with no member behind it.
+   * - `automation`: an automation execution in your workspace.
+   * - `sip_user`: the SIP user (`vsu_` ID) whose device placed or started it.
+   */
+  type: string;
 };
 
 /**
