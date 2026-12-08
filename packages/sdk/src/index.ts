@@ -35,6 +35,11 @@ export {
   type QuotaContext,
 } from "./errors.js";
 export { regionFromApiKey, baseUrlForRegion } from "./region.js";
+export {
+  signSipUserToken,
+  type SipUserTokenParams,
+  type SipUserCredential,
+} from "./sip-user-token.js";
 export type {
   APIPromise,
   PaginatedPromise,

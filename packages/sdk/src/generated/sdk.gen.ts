@@ -8478,7 +8478,7 @@ export const createWhatsAppTemplate = <ThrowOnError extends boolean = false>(
 /**
  * Delete a message template
  *
- * Deletes a template and every language it holds. Built-in templates cannot be deleted. A template your workspace authored is removed immediately, and its copy at WhatsApp is removed afterwards. WhatsApp refuses to delete a template while any of its languages is disabled, so the request fails until WhatsApp changes that language's status. While other resources still use the template, the request fails with `409`; the error says what uses it and how to clear it.
+ * Deletes a workspace template immediately. Bird then removes the WhatsApp registrations it holds for that template. Deleting a draft that was never submitted only removes it from Bird. Built-in templates cannot be deleted. If WhatsApp has disabled a language, wait for its status to change. A conflict explains whether another resource uses the template, a new language is awaiting confirmation, or Bird cannot establish which template owns the registration.
  *
  */
 export const deleteWhatsAppTemplate = <ThrowOnError extends boolean = false>(
