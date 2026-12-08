@@ -2159,6 +2159,7 @@ export const sendRealtimeAppMemberEvent = <
  * Combine filters to narrow the page:
  *
  * - Delivery status.
+ * - Recipient engagement: opened, clicked, or unsubscribed.
  * - Category.
  * - Tag.
  * - The broadcast that sent the messages.

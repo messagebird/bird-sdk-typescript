@@ -4302,6 +4302,16 @@ export type EmailMessageStatus =
   | "canceled";
 
 /**
+ * Something a recipient did after the message reached them. A message matches when at least one of its recipients did it:
+ *
+ * - `opened`: Opened the message. Opens that a mail client loaded automatically, such as Apple Mail Privacy Protection, do not count.
+ * - `clicked`: Clicked a tracked link.
+ * - `unsubscribed`: Unsubscribed through the link in the message or the mail client's unsubscribe button.
+ *
+ */
+export type EmailMessageEngagement = "opened" | "clicked" | "unsubscribed";
+
+/**
  * Your own reference for a message, such as an order or ticket identifier. Several messages can share one.
  */
 export type MessageReference = string;
@@ -44159,6 +44169,11 @@ export type ListEmailMessagesData = {
      * Filter by aggregate delivery status.
      */
     status?: EmailMessageStatus;
+    /**
+     * Return only messages where at least one recipient opened, clicked, or unsubscribed. Only messages still in the log can match: a recent click on an older message does not extend how long that message is kept.
+     *
+     */
+    engagement?: EmailMessageEngagement;
     /**
      * Filter by tag. Accepts `name` to match any record carrying that tag name, or `name:value` to match a specific tag pair (for example `category:welcome`). Repeat the parameter to add more tags. A record must match every tag listed to be returned.
      *

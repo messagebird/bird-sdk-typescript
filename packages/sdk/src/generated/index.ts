@@ -2057,6 +2057,7 @@ export type {
   EmailMessageBatchResponseWritable,
   EmailMessageCategory,
   EmailMessageContent,
+  EmailMessageEngagement,
   EmailMessageList,
   EmailMessageListWritable,
   EmailMessageSendRequest,

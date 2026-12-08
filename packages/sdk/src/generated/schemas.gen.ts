@@ -7717,6 +7717,14 @@ export const EmailMessageStatusSchema = {
     "Aggregate delivery status of an email, derived from its recipients' states.\n\nIn flight:\n\n- `scheduled`: The message is queued to send at a future time and has not been dispatched yet.\n- `accepted`: The initial status of an immediate send. The message is queued for its recipients.\n- `processed`: Delivery is underway, so at least one recipient's message is on its way out and none has failed.\n- `deferred`: At least one recipient's mailbox provider asked for a retry, and delivery attempts continue.\n\nFinal:\n\n- `delivered`: Every recipient's mail server accepted the message.\n- `bounced`: Every recipient permanently failed (bounced or was rejected).\n- `rejected`: Every recipient was rejected before a delivery attempt (for example, all recipients were suppressed).\n- `partial_failure`: Some recipients permanently failed while others were delivered or are still in flight.\n- `canceled`: A scheduled message was canceled before it was sent.\n\n`complained` takes precedence over every other status: at least one recipient reported\nthe message as spam, regardless of what happened to the rest.\n",
 } as const;
 
+export const EmailMessageEngagementSchema = {
+  type: "string",
+  minLength: 1,
+  enum: ["opened", "clicked", "unsubscribed"],
+  description:
+    "Something a recipient did after the message reached them. A message matches when at least one of its recipients did it:\n\n- `opened`: Opened the message. Opens that a mail client loaded automatically, such as Apple Mail Privacy Protection, do not count.\n- `clicked`: Clicked a tracked link.\n- `unsubscribed`: Unsubscribed through the link in the message or the mail client's unsubscribe button.\n",
+} as const;
+
 export const MessageReferenceSchema = {
   type: "string",
   minLength: 1,
