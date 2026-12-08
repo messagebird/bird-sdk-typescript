@@ -61,6 +61,7 @@ export const WebhookEventType = {
   VoiceCallAnswered: "voice_call.answered",
   VoiceCallEnded: "voice_call.ended",
   VoiceCallInitiated: "voice_call.initiated",
+  VoiceCallTranscriptCompleted: "voice_call.transcript_completed",
   WhatsappAccepted: "whatsapp.accepted",
   WhatsappDelivered: "whatsapp.delivered",
   WhatsappFailed: "whatsapp.failed",

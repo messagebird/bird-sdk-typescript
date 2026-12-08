@@ -179,6 +179,9 @@ export type WebhookEvent =
       type: "voice_call.initiated";
     } & EventVoiceCallInitiated)
   | ({
+      type: "voice_call.transcript_completed";
+    } & EventVoiceCallTranscriptCompleted)
+  | ({
       type: "whatsapp.accepted";
     } & EventWhatsAppAccepted)
   | ({
@@ -26817,6 +26820,7 @@ export type WebhookEventType =
   | "voice_call.answered"
   | "voice_call.ended"
   | "voice_call.initiated"
+  | "voice_call.transcript_completed"
   | "whatsapp.accepted"
   | "whatsapp.delivered"
   | "whatsapp.failed"
@@ -29260,6 +29264,56 @@ export type EventVoiceCallInitiated = {
    */
   timestamp: string;
   data: EventVoiceCallInitiatedData;
+};
+
+/**
+ * Always `voice_call.transcript_completed` for this event.
+ */
+export type VoiceCallTranscriptCompletedEventType =
+  "voice_call.transcript_completed";
+
+/**
+ * Metadata for a voice call whose transcripts have settled. Fetch the merged captions with `GET /v1/voice/calls/{call_id}/transcript`.
+ */
+export type EventVoiceCallTranscriptCompletedData = {
+  /**
+   * The call identifier (`vcs_`). Pass this to `GET /v1/voice/calls/{call_id}/transcript` to read the merged transcript.
+   */
+  call_id: VoiceSessionId;
+  workspace_id: WorkspaceId;
+  direction: VoiceCallDirection;
+  /**
+   * Initial caller identifier: an E.164 phone number, SIP URI, user ID, or `anonymous` when an inbound PSTN caller withheld caller ID. `null` when unavailable.
+   */
+  from: string | null;
+  /**
+   * Initial destination or workspace phone number (E.164 or SIP URI), or `null` when unavailable.
+   */
+  to: string | null;
+  /**
+   * When the call started.
+   */
+  started_at: string;
+  /**
+   * When the call ended.
+   */
+  ended_at: string;
+  /**
+   * `true` when every transcribed stream for the call succeeded; `false` when at least one stream's transcription failed or a recording capture was abandoned.
+   */
+  complete: boolean;
+};
+
+/**
+ * All transcripts for an ended voice call have settled and are ready to read.
+ */
+export type EventVoiceCallTranscriptCompleted = {
+  type: VoiceCallTranscriptCompletedEventType;
+  /**
+   * When all call transcripts settled, independent of webhook delivery time.
+   */
+  timestamp: string;
+  data: EventVoiceCallTranscriptCompletedData;
 };
 
 /**
@@ -33836,6 +33890,13 @@ export type VoiceCallTranscript = {
    */
   cues: Array<VoiceCallTranscriptCue>;
   /**
+   * The merged call transcript formatted as speaker-attributed lines in spoken
+   * order, prefixed with relative `[MM:SS]` (or `[H:MM:SS]`) timecodes when
+   * cues are timed. Empty string when the call has no cues.
+   *
+   */
+  text: string;
+  /**
    * `false` when a stream's every transcription failed, or the read was cut
    * at its limit. `true` does not mean every stream has cues: a stream where
    * nothing was heard, one never transcribed, or one whose transcript has not
@@ -35033,6 +35094,9 @@ export type WebhookEventWritable =
   | ({
       type: "voice_call.initiated";
     } & EventVoiceCallInitiated)
+  | ({
+      type: "voice_call.transcript_completed";
+    } & EventVoiceCallTranscriptCompleted)
   | ({
       type: "whatsapp.accepted";
     } & EventWhatsAppAccepted)
@@ -42329,6 +42393,13 @@ export type VoiceCallTranscriptWritable = {
    * Every cue of the call in spoken order. A cue without times sits at the start of its stream.
    */
   cues: Array<VoiceCallTranscriptCue>;
+  /**
+   * The merged call transcript formatted as speaker-attributed lines in spoken
+   * order, prefixed with relative `[MM:SS]` (or `[H:MM:SS]`) timecodes when
+   * cues are timed. Empty string when the call has no cues.
+   *
+   */
+  text: string;
   /**
    * `false` when a stream's every transcription failed, or the read was cut
    * at its limit. `true` does not mean every stream has cues: a stream where

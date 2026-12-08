@@ -170,6 +170,9 @@ export const WebhookEventSchema = {
       $ref: "#/components/schemas/EventVoiceCallInitiated",
     },
     {
+      $ref: "#/components/schemas/EventVoiceCallTranscriptCompleted",
+    },
+    {
       $ref: "#/components/schemas/EventWhatsAppAccepted",
     },
     {
@@ -281,6 +284,8 @@ export const WebhookEventSchema = {
       "voice_call.answered": "#/components/schemas/EventVoiceCallAnswered",
       "voice_call.ended": "#/components/schemas/EventVoiceCallEnded",
       "voice_call.initiated": "#/components/schemas/EventVoiceCallInitiated",
+      "voice_call.transcript_completed":
+        "#/components/schemas/EventVoiceCallTranscriptCompleted",
       "whatsapp.accepted": "#/components/schemas/EventWhatsAppAccepted",
       "whatsapp.delivered": "#/components/schemas/EventWhatsAppDelivered",
       "whatsapp.failed": "#/components/schemas/EventWhatsAppFailed",
@@ -48701,6 +48706,7 @@ export const WebhookEventTypeSchema = {
     "voice_call.answered",
     "voice_call.ended",
     "voice_call.initiated",
+    "voice_call.transcript_completed",
     "whatsapp.accepted",
     "whatsapp.delivered",
     "whatsapp.failed",
@@ -53170,6 +53176,100 @@ export const EventVoiceCallInitiatedSchema = {
     },
     data: {
       $ref: "#/components/schemas/EventVoiceCallInitiatedData",
+    },
+  },
+} as const;
+
+export const VoiceCallTranscriptCompletedEventTypeSchema = {
+  type: "string",
+  minLength: 1,
+  enum: ["voice_call.transcript_completed"],
+  description: "Always `voice_call.transcript_completed` for this event.",
+  example: "voice_call.transcript_completed",
+} as const;
+
+export const EventVoiceCallTranscriptCompletedDataSchema = {
+  type: "object",
+  additionalProperties: false,
+  description:
+    "Metadata for a voice call whose transcripts have settled. Fetch the merged captions with `GET /v1/voice/calls/{call_id}/transcript`.",
+  required: [
+    "call_id",
+    "workspace_id",
+    "direction",
+    "from",
+    "to",
+    "started_at",
+    "ended_at",
+    "complete",
+  ],
+  properties: {
+    call_id: {
+      $ref: "#/components/schemas/VoiceSessionID",
+      description:
+        "The call identifier (`vcs_`). Pass this to `GET /v1/voice/calls/{call_id}/transcript` to read the merged transcript.",
+    },
+    workspace_id: {
+      $ref: "#/components/schemas/WorkspaceID",
+    },
+    direction: {
+      $ref: "#/components/schemas/VoiceCallDirection",
+    },
+    from: {
+      type: ["string", "null"],
+      description:
+        "Initial caller identifier: an E.164 phone number, SIP URI, user ID, or `anonymous` when an inbound PSTN caller withheld caller ID. `null` when unavailable.",
+      example: "+14155551234",
+    },
+    to: {
+      type: ["string", "null"],
+      description:
+        "Initial destination or workspace phone number (E.164 or SIP URI), or `null` when unavailable.",
+      example: "+12025550199",
+    },
+    started_at: {
+      type: "string",
+      minLength: 1,
+      format: "date-time",
+      description: "When the call started.",
+      example: "2026-11-01T12:00:00Z",
+    },
+    ended_at: {
+      type: "string",
+      minLength: 1,
+      format: "date-time",
+      description: "When the call ended.",
+      example: "2026-11-01T12:00:45Z",
+    },
+    complete: {
+      type: "boolean",
+      description:
+        "`true` when every transcribed stream for the call succeeded; `false` when at least one stream's transcription failed or a recording capture was abandoned.",
+      example: true,
+    },
+  },
+} as const;
+
+export const EventVoiceCallTranscriptCompletedSchema = {
+  type: "object",
+  additionalProperties: false,
+  description:
+    "All transcripts for an ended voice call have settled and are ready to read.",
+  required: ["type", "timestamp", "data"],
+  properties: {
+    type: {
+      $ref: "#/components/schemas/VoiceCallTranscriptCompletedEventType",
+    },
+    timestamp: {
+      type: "string",
+      minLength: 1,
+      format: "date-time",
+      description:
+        "When all call transcripts settled, independent of webhook delivery time.",
+      example: "2026-11-01T12:01:00Z",
+    },
+    data: {
+      $ref: "#/components/schemas/EventVoiceCallTranscriptCompletedData",
     },
   },
 } as const;
@@ -61536,7 +61636,7 @@ export const VoiceCallTranscriptSchema = {
   type: "object",
   additionalProperties: false,
   readOnly: true,
-  required: ["call_id", "parties", "cues", "complete", "evaluated_at"],
+  required: ["call_id", "parties", "cues", "text", "complete", "evaluated_at"],
   properties: {
     call_id: {
       $ref: "#/components/schemas/VoiceSessionID",
@@ -61556,6 +61656,13 @@ export const VoiceCallTranscriptSchema = {
       items: {
         $ref: "#/components/schemas/VoiceCallTranscriptCue",
       },
+    },
+    text: {
+      type: "string",
+      minLength: 0,
+      description:
+        "The merged call transcript formatted as speaker-attributed lines in spoken\norder, prefixed with relative `[MM:SS]` (or `[H:MM:SS]`) timecodes when\ncues are timed. Empty string when the call has no cues.\n",
+      example: "[00:00] +14155551234: Hello.",
     },
     complete: {
       type: "boolean",
@@ -63978,6 +64085,9 @@ export const WebhookEventWritableSchema = {
       $ref: "#/components/schemas/EventVoiceCallInitiated",
     },
     {
+      $ref: "#/components/schemas/EventVoiceCallTranscriptCompleted",
+    },
+    {
       $ref: "#/components/schemas/EventWhatsAppAccepted",
     },
     {
@@ -64090,6 +64200,8 @@ export const WebhookEventWritableSchema = {
       "voice_call.answered": "#/components/schemas/EventVoiceCallAnswered",
       "voice_call.ended": "#/components/schemas/EventVoiceCallEnded",
       "voice_call.initiated": "#/components/schemas/EventVoiceCallInitiated",
+      "voice_call.transcript_completed":
+        "#/components/schemas/EventVoiceCallTranscriptCompleted",
       "whatsapp.accepted": "#/components/schemas/EventWhatsAppAccepted",
       "whatsapp.delivered": "#/components/schemas/EventWhatsAppDelivered",
       "whatsapp.failed": "#/components/schemas/EventWhatsAppFailedWritable",
@@ -77884,7 +77996,7 @@ export const VoiceCallTranscriptWritableSchema = {
   type: "object",
   additionalProperties: false,
   readOnly: true,
-  required: ["call_id", "parties", "cues", "complete", "evaluated_at"],
+  required: ["call_id", "parties", "cues", "text", "complete", "evaluated_at"],
   properties: {
     call_id: {
       $ref: "#/components/schemas/VoiceSessionID",
@@ -77904,6 +78016,13 @@ export const VoiceCallTranscriptWritableSchema = {
       items: {
         $ref: "#/components/schemas/VoiceCallTranscriptCue",
       },
+    },
+    text: {
+      type: "string",
+      minLength: 0,
+      description:
+        "The merged call transcript formatted as speaker-attributed lines in spoken\norder, prefixed with relative `[MM:SS]` (or `[H:MM:SS]`) timecodes when\ncues are timed. Empty string when the call has no cues.\n",
+      example: "[00:00] +14155551234: Hello.",
     },
     complete: {
       type: "boolean",
