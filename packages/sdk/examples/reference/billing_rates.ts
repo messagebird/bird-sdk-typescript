@@ -44,6 +44,18 @@ export async function billingRatesWhatsappOutbound() {
   }
 }
 
+export async function billingRatesWhatsappCallingOutbound() {
+  for await (const rate of bird.billingRates.whatsappCallingOutbound({ country_code: "US" })) {
+    console.log(rate);
+  }
+}
+
+export async function billingRatesWhatsappCallingInbound() {
+  for await (const rate of bird.billingRates.whatsappCallingInbound()) {
+    console.log(rate);
+  }
+}
+
 export async function billingRatesVoiceOutbound() {
   for await (const rate of bird.billingRates.voiceOutbound({ country_code: "US" })) {
     console.log(rate);

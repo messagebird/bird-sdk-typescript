@@ -7245,7 +7245,7 @@ export type SmsMessage = {
    */
   from: string;
   /**
-   * The message body. Absent on media-only or subject-only MMS, on an inbound message that carried no content, and on a binary message, which returns `binary` instead. For a template send, this is the rendered text after parameter substitution. System template messages preserve the surrounding text and mask sensitive codes with one asterisk per digit. Authentication messages without declared sensitive variables return `**REDACTED**`. The recipient receives the real code; message history retains only its masked representation.
+   * The message body. Absent on media-only or subject-only MMS and on a binary message, which returns `binary` instead. For a template send, this is the rendered text after parameter substitution. System template messages preserve the surrounding text and mask sensitive codes with one asterisk per digit. Authentication messages without declared sensitive variables return `**REDACTED**`. The recipient receives the real code; message history retains only its masked representation.
    *
    */
   text?: string;
@@ -31776,6 +31776,54 @@ export type BillingWhatsAppOutboundRateList = {
 } & ListEnvelope;
 
 /**
+ * What your organization pays per minute to place an outbound (business-initiated) WhatsApp call to a destination country. Each rate carries our call fee, Meta's fee for that country, and their sum. It does not include the voice call handling fee or any other voice feature, which are charged separately.
+ *
+ */
+export type BillingWhatsAppCallingOutboundRate = {
+  /**
+   * The destination country of the WhatsApp user called.
+   */
+  country_code: CountryCode;
+  unit: BillingRateTimeUnit;
+  /**
+   * How the call's duration is rounded before it is priced, as `{first}/{subsequent}` whole seconds. For example, `6/6` bills in 6-second increments. To price a call, round its duration up by the increment, multiply the seconds by `rate` and divide by 60. `null` when the price carries no increment.
+   *
+   */
+  increment: BillingPriceIncrement | null;
+  /**
+   * What one minute of an outbound WhatsApp call costs, net of tax, in your organization's billing currency, after your agreed prices are applied. `transaction_amount` is our call fee and `passthrough_amount` is Meta's fee for the destination country; both are always present on this card, and `amount` is their sum.
+   *
+   */
+  rate: BillingRate;
+};
+
+export type BillingWhatsAppCallingOutboundRateList = {
+  data: Array<BillingWhatsAppCallingOutboundRate>;
+} & ListEnvelope;
+
+/**
+ * What your organization pays per minute to receive an inbound (user-initiated) WhatsApp call, whatever the caller's country. Meta charges no fee for inbound WhatsApp calls. This rate does not include the voice call handling fee or any other voice feature, which are charged separately.
+ *
+ */
+export type BillingWhatsAppCallingInboundRate = {
+  unit: BillingRateTimeUnit;
+  /**
+   * How the call's duration is rounded before it is priced, as `{first}/{subsequent}` whole seconds. For example, `6/6` bills in 6-second increments. To price a call, round its duration up by the increment, multiply the seconds by `rate` and divide by 60. `null` when the price carries no increment.
+   *
+   */
+  increment: BillingPriceIncrement | null;
+  /**
+   * The price of one `unit`, net of tax, in your organization's billing currency, after your agreed prices are applied.
+   *
+   */
+  rate: BillingRate;
+};
+
+export type BillingWhatsAppCallingInboundRateList = {
+  data: Array<BillingWhatsAppCallingInboundRate>;
+} & ListEnvelope;
+
+/**
  * The operator one mobile network is grouped under when the network rows of the SMS and MMS rate cards are shown by operator.
  *
  */
@@ -36595,7 +36643,7 @@ export type SmsMessageWritable = {
    */
   from: string;
   /**
-   * The message body. Absent on media-only or subject-only MMS, on an inbound message that carried no content, and on a binary message, which returns `binary` instead. For a template send, this is the rendered text after parameter substitution. System template messages preserve the surrounding text and mask sensitive codes with one asterisk per digit. Authentication messages without declared sensitive variables return `**REDACTED**`. The recipient receives the real code; message history retains only its masked representation.
+   * The message body. Absent on media-only or subject-only MMS and on a binary message, which returns `binary` instead. For a template send, this is the rendered text after parameter substitution. System template messages preserve the surrounding text and mask sensitive codes with one asterisk per digit. Authentication messages without declared sensitive variables return `**REDACTED**`. The recipient receives the real code; message history retains only its masked representation.
    *
    */
   text?: string;
@@ -83741,6 +83789,204 @@ export type ListBillingWhatsAppOutboundRatesResponses = {
 
 export type ListBillingWhatsAppOutboundRatesResponse =
   ListBillingWhatsAppOutboundRatesResponses[keyof ListBillingWhatsAppOutboundRatesResponses];
+
+export type ListBillingWhatsAppCallingOutboundRatesData = {
+  body?: never;
+  headers?: {
+    /**
+     * Workspace context for the request. Required for dashboard authentication and master keys. Workspace keys and access tokens already identify their workspace; send that workspace or omit the header. A different one is rejected.
+     */
+    "X-Workspace-Id"?: string;
+    /**
+     * Organization context for the request. Required for dashboard authentication. An API key or access token carries its own organization, so send either that organization or no header at all; a different one is rejected.
+     */
+    "X-Organization-Id"?: string;
+  };
+  path?: never;
+  query?: {
+    /**
+     * Field to sort by. Rates are ordered by destination country.
+     */
+    sort?: BillingRateCountrySortField;
+    /**
+     * Sort direction. Defaults to `asc`, which sorts alphabetically or from oldest to newest, depending on the selected sort field.
+     *
+     */
+    order?: SortOrder;
+    /**
+     * Maximum number of items to return per page.
+     */
+    limit?: number;
+    /**
+     * Cursor from the `next_cursor` field of a previous list response. Returns items immediately after the cursor position in the current sort order.
+     */
+    starting_after?: string;
+    /**
+     * Cursor from the `prev_cursor` or `refresh_cursor` field of a previous list response. Returns items immediately before the cursor position in the current sort order. `prev_cursor` returns the preceding page. `refresh_cursor` anchors at the first row of that response, which on a newest-first sort is how to fetch the items that have appeared since.
+     */
+    ending_before?: string;
+    /**
+     * Return only rates for this destination country.
+     */
+    country_code?: CountryCode;
+    /**
+     * The currency of the rates when the request carries no credential, `USD` when left out. With a credential the rates are in the organization's billing currency, and a different `currency` returns `422`.
+     */
+    currency?: CurrencyCode;
+  };
+  url: "/v1/billing/rates/whatsapp-calling-outbound";
+};
+
+export type ListBillingWhatsAppCallingOutboundRatesErrors = {
+  /**
+   * Bad request
+   */
+  400: Error;
+  /**
+   * Authentication required
+   */
+  401: Error;
+  /**
+   * Insufficient permissions
+   */
+  403: Error;
+  /**
+   * Resource not found
+   */
+  404: Error;
+  /**
+   * Precondition failed
+   */
+  412: Error;
+  /**
+   * The request has invalid field values, violates a business rule, or carries a query parameter the endpoint does not declare. Field validation errors use `type: validation_error` and include the affected fields in `details`. Business-rule errors identify the failed rule in `type`.
+   *
+   */
+  422: Error;
+  /**
+   * Rate limit exceeded
+   */
+  429: Error;
+  /**
+   * Internal server error
+   */
+  500: Error;
+  /**
+   * The service is temporarily unavailable. If `Retry-After` is present, wait for that delay before retrying; otherwise, retry with exponential backoff. Reuse the same idempotency key and request when retrying a mutation.
+   *
+   */
+  503: Error;
+};
+
+export type ListBillingWhatsAppCallingOutboundRatesError =
+  ListBillingWhatsAppCallingOutboundRatesErrors[keyof ListBillingWhatsAppCallingOutboundRatesErrors];
+
+export type ListBillingWhatsAppCallingOutboundRatesResponses = {
+  /**
+   * A page of WhatsApp outbound calling rates.
+   */
+  200: BillingWhatsAppCallingOutboundRateList;
+};
+
+export type ListBillingWhatsAppCallingOutboundRatesResponse =
+  ListBillingWhatsAppCallingOutboundRatesResponses[keyof ListBillingWhatsAppCallingOutboundRatesResponses];
+
+export type ListBillingWhatsAppCallingInboundRatesData = {
+  body?: never;
+  headers?: {
+    /**
+     * Workspace context for the request. Required for dashboard authentication and master keys. Workspace keys and access tokens already identify their workspace; send that workspace or omit the header. A different one is rejected.
+     */
+    "X-Workspace-Id"?: string;
+    /**
+     * Organization context for the request. Required for dashboard authentication. An API key or access token carries its own organization, so send either that organization or no header at all; a different one is rejected.
+     */
+    "X-Organization-Id"?: string;
+  };
+  path?: never;
+  query?: {
+    /**
+     * Field to sort by. The card has one row, so the order does not change it.
+     */
+    sort?: BillingRateUnitSortField;
+    /**
+     * Sort direction. Defaults to `asc`, which sorts alphabetically or from oldest to newest, depending on the selected sort field.
+     *
+     */
+    order?: SortOrder;
+    /**
+     * Maximum number of items to return per page.
+     */
+    limit?: number;
+    /**
+     * Cursor from the `next_cursor` field of a previous list response. Returns items immediately after the cursor position in the current sort order.
+     */
+    starting_after?: string;
+    /**
+     * Cursor from the `prev_cursor` or `refresh_cursor` field of a previous list response. Returns items immediately before the cursor position in the current sort order. `prev_cursor` returns the preceding page. `refresh_cursor` anchors at the first row of that response, which on a newest-first sort is how to fetch the items that have appeared since.
+     */
+    ending_before?: string;
+    /**
+     * The currency of the rates when the request carries no credential, `USD` when left out. With a credential the rates are in the organization's billing currency, and a different `currency` returns `422`.
+     */
+    currency?: CurrencyCode;
+  };
+  url: "/v1/billing/rates/whatsapp-calling-inbound";
+};
+
+export type ListBillingWhatsAppCallingInboundRatesErrors = {
+  /**
+   * Bad request
+   */
+  400: Error;
+  /**
+   * Authentication required
+   */
+  401: Error;
+  /**
+   * Insufficient permissions
+   */
+  403: Error;
+  /**
+   * Resource not found
+   */
+  404: Error;
+  /**
+   * Precondition failed
+   */
+  412: Error;
+  /**
+   * The request has invalid field values, violates a business rule, or carries a query parameter the endpoint does not declare. Field validation errors use `type: validation_error` and include the affected fields in `details`. Business-rule errors identify the failed rule in `type`.
+   *
+   */
+  422: Error;
+  /**
+   * Rate limit exceeded
+   */
+  429: Error;
+  /**
+   * Internal server error
+   */
+  500: Error;
+  /**
+   * The service is temporarily unavailable. If `Retry-After` is present, wait for that delay before retrying; otherwise, retry with exponential backoff. Reuse the same idempotency key and request when retrying a mutation.
+   *
+   */
+  503: Error;
+};
+
+export type ListBillingWhatsAppCallingInboundRatesError =
+  ListBillingWhatsAppCallingInboundRatesErrors[keyof ListBillingWhatsAppCallingInboundRatesErrors];
+
+export type ListBillingWhatsAppCallingInboundRatesResponses = {
+  /**
+   * A page holding the WhatsApp inbound calling rate, when it has a price.
+   */
+  200: BillingWhatsAppCallingInboundRateList;
+};
+
+export type ListBillingWhatsAppCallingInboundRatesResponse =
+  ListBillingWhatsAppCallingInboundRatesResponses[keyof ListBillingWhatsAppCallingInboundRatesResponses];
 
 export type ListBillingOperatorNetworksData = {
   body?: never;

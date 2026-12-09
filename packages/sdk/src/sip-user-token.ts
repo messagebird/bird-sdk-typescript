@@ -7,7 +7,11 @@ export interface SipUserTokenParams {
   keyNumber: number;
   /** The trunk's SIP domain, e.g. `01kxp5bb9qf878642atrf0xy5r.trunk.eu1.sip.bird.com`. */
   trunkDomain: string;
-  /** The SIP user's external ID. Bird creates the SIP user on its first registration. */
+  /**
+   * The SIP user's external ID. Bird creates the SIP user on its first registration.
+   * It is signed in lowercase, so IDs that differ only by case are one SIP user:
+   * name it in lowercase everywhere else, such as in routing data.
+   */
   externalId: string;
   /** From 300 (5 minutes) to 604800 (7 days). Defaults to 3600. */
   lifetimeSeconds?: number;

@@ -1,18 +1,45 @@
+<!-- The hero lives in this package's assets/ and is served from the public mirror, so npm and GitHub both load it. Its source is clients/typescript/readme-hero/hero.html in Bird's monorepo. -->
+<a href="https://bird.com/docs/sdks/typescript">
+  <picture>
+    <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/messagebird/bird-sdk-typescript/main/packages/sdk/assets/readme-hero-light.png">
+    <img alt="Send email, SMS and WhatsApp from TypeScript: a Bird SDK code sample that sends an email and prints its ID with the status accepted" src="https://raw.githubusercontent.com/messagebird/bird-sdk-typescript/main/packages/sdk/assets/readme-hero-dark.png" width="100%">
+  </picture>
+</a>
+
+<p align="center">
+  <a href="https://bird.com/docs/get-started/quickstarts/typescript/email"><b>Quickstart</b></a> ·
+  <a href="https://bird.com/docs/sdks/typescript"><b>SDK docs</b></a> ·
+  <a href="https://bird.com/docs/api"><b>API reference</b></a>
+</p>
+
+<p align="center">
+  Framework guides:
+  <a href="https://bird.com/docs/get-started/quickstarts/typescript/next-js/email">Next.js</a> ·
+  <a href="https://bird.com/docs/get-started/quickstarts/typescript/remix/email">Remix</a> ·
+  <a href="https://bird.com/docs/get-started/quickstarts/typescript/nuxt/email">Nuxt</a> ·
+  <a href="https://bird.com/docs/get-started/quickstarts/typescript/sveltekit/email">SvelteKit</a> ·
+  <a href="https://bird.com/docs/get-started/quickstarts/typescript/express/email">Express</a> ·
+  <a href="https://bird.com/docs/get-started/quickstarts/typescript/hono/email">Hono</a> ·
+  <a href="https://bird.com/docs/get-started/quickstarts/typescript/bun/email">Bun</a> ·
+  <a href="https://bird.com/docs/get-started/quickstarts/typescript/astro/email">Astro</a>
+</p>
+
 # @messagebird/sdk
 
-The official TypeScript SDK for the [Bird](https://bird.com) API: email, SMS, WhatsApp, verification, and Realtime, over one typed client. Fully typed, edge-ready, ESM.
-
-📚 **Documentation:** https://bird.com/docs/sdks/typescript
+The official TypeScript SDK for the [Bird](https://bird.com) API. Send email, SMS and WhatsApp, verify customers, look up phone numbers and publish Realtime events from one typed client. Requests and responses are typed from Bird's public API, and failures throw errors you narrow with `instanceof`. Automatic retries reuse one [idempotency key](https://bird.com/docs/guides/idempotency), so a supported operation replays its first response instead of running twice. The SDK runs on Node.js, Bun, Deno and edge runtimes; the examples below read the API key from `process.env`, so on a runtime without it, pass the key from your platform's secret binding.
 
 ## Requirements
 
-- **Node.js 20.3+** or a modern edge runtime (Cloudflare Workers, Vercel Edge, Deno). The SDK uses only web-standard APIs (`fetch`, `AbortSignal`, Web Crypto). Only the Node.js-only `clientCertificate` option loads Node built-ins and the optional `undici` dependency.
+- **Node.js 20.3+**, Bun, or a modern edge runtime (Cloudflare Workers, Vercel Edge, Deno). The SDK uses only web-standard APIs (`fetch`, `AbortSignal`, Web Crypto). Only the Node.js-only `clientCertificate` option loads Node built-ins and the optional `undici` dependency.
 - **ESM package.** `import` works everywhere. `require("@messagebird/sdk")` also works on Node 20.19+ (via `require(esm)`); on older runtimes, load it with `await import("@messagebird/sdk")`.
 
 ## Install
 
 ```sh
-pnpm add @messagebird/sdk
+npm install @messagebird/sdk
+# or: pnpm add @messagebird/sdk
+# or: yarn add @messagebird/sdk
+# or: bun add @messagebird/sdk
 ```
 
 > This SDK is generated from Bird's public OpenAPI bundle inside Bird's internal monorepo, which is the single source of truth; this repository tracks tagged releases. Generation runs in the monorepo, so `pnpm generate` won't work from a clone here — see [contribution guide](https://github.com/messagebird/bird-sdk-typescript/blob/main/CONTRIBUTING.md).
@@ -88,7 +115,8 @@ Every answer is billed. A phone number lookup bills once for the base answer plu
 
 ```ts
 const number = await bird.lookup.phoneNumber({ phone_number, type: ["score"] });
-number.country_code; // base answer: always present, always billed
+number.line_type; // base answer: always present, always billed
+number.country_code; // absent (undefined) for a number in no single country, such as a non-geographic range
 if (number.score?.status === "ok") number.score.value; // only `ok` carries a value, and only `ok` is billed
 
 const address = await bird.lookup.email({ email });
@@ -106,13 +134,22 @@ Pass an `Idempotency-Key` so a retry replays the stored answer instead of buying
 const event = bird.webhooks.unwrap(rawBody, request.headers);
 switch (event.type) {
   case "email.delivered":
-    console.log(event.email_id, event.recipient); // narrowed; fields are flat
+    console.log(event.data.email_id, event.data.recipient); // narrowed by event.type
     break;
   default: // unknown future events land here — forward-compatible
 }
 ```
 
-> Endpoint management (registering/listing webhook endpoints) is not in this release; it returns once the delivery substrate stabilises.
+Manage the endpoints themselves on the same resource: `create` returns the signing secret once (it can only be rotated afterwards), and `list`, `get`, `update`, `delete`, `test`, `attempts`, `replay` and `rotateSecret` cover the rest.
+
+```ts
+const endpoint = await bird.webhooks.create({
+  url: "https://acme.com/hooks/bird",
+  events: ["email.delivered", "email.bounced"],
+});
+// endpoint.secret is shown only once: save it to your secret store, never to logs.
+console.log(endpoint.id);
+```
 
 ## Errors
 
@@ -161,7 +198,7 @@ And `.withResponse()` exposes transport metadata (status, headers, request id) o
 
 ```ts
 const { data, response } = await bird.email.list().withResponse();
-response.headers.get("ratelimit-remaining");
+response.headers.get("ratelimit"); // e.g. "api_list";r=842;t=35, see bird.com/docs/guides/rate-limits
 ```
 
 ## Escape hatch
@@ -169,9 +206,9 @@ response.headers.get("ratelimit-remaining");
 For endpoints the typed resources don't cover yet, `request<T>()` runs the full lifecycle (auth, retries, idempotency, error mapping) — you supply the response type:
 
 ```ts
-const domains = await bird.request<DomainList>({
+const received = await bird.request<InboundMessageList>({
   method: "GET",
-  path: "/v1/email/domains",
+  path: "/v1/email/inbound-messages",
 });
 ```
 
@@ -193,9 +230,9 @@ On Node.js, `clientCertificate: { cert: "client.pem", key: "client.key" }` prese
 
 ## Apple Messages quickstart
 
-Use `bird.amb.send` to reply to an open, customer-initiated conversation as a configured, connected business account. Set `BIRD_API_KEY` and `AMB_CONVERSATION_ID`, then run the [Apple Messages example](examples/quickstart-amb.ts). The key needs `amb:read`, `amb:write` and `amb_management:read`.
+Use `bird.amb.send` to reply to an open, customer-initiated conversation as a configured, connected business account. Set `BIRD_API_KEY` and `AMB_CONVERSATION_ID`, then run the [Apple Messages example](https://github.com/messagebird/bird-sdk-typescript/blob/main/packages/sdk/examples/quickstart-amb.ts). The key needs `amb:read`, `amb:write` and `amb_management:read`.
 
-The example sends a real reply. Verify the recipient and content before running it. `accepted` means queued; `sent` means Apple gateway acceptance, not device delivery or a read receipt. Native payment, authentication and invitation requests are not part of this public channel release.
+The example sends a real reply. Verify the recipient and content before running it. `accepted` means queued; `sent` means Apple gateway acceptance, not device delivery or a read receipt. Request authentication in a conversation with `bird.amb.conversations.requestAuthentication` and read the result with `getAuthentication`. Native payment and invitation requests are not part of this public channel release.
 
 ## Client enrichment
 
@@ -205,4 +242,4 @@ Requests can include caller provenance and **configured model (self-reported)** 
 
 Browse assets, organize folders, and inspect permitted references with the media-library resources. Upload files through the [HTTP API or CLI](https://bird.com/docs/guides/media-library), then use their IDs with the SDK. Deleting a library entry leaves its public URL serving.
 
-See the [media-library example](examples/quickstart-media-library.ts).
+See the [media-library example](https://github.com/messagebird/bird-sdk-typescript/blob/main/packages/sdk/examples/quickstart-media-library.ts).

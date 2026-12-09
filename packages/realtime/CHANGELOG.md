@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.1
+
+- The npm README now opens with an overview, a Quickstart link, Realtime guides and install commands, and types its connection and sign-in error handlers for strict TypeScript.
+
 ## 0.4.0
 
 - Add end-to-end encrypted channels: subscribe to `private-encrypted-` channels by passing the cipher from the new `@messagebird/realtime/encrypted` entry point as the `encryption` option; an event that cannot be decrypted is dropped and reported as `bird:decryption_error`.

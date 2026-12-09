@@ -1,6 +1,30 @@
+<!-- The hero lives in this package's assets/ and is served from the public mirror, so npm and GitHub both load it. Its source is clients/typescript/readme-hero/hero.html in Bird's monorepo. -->
+<a href="https://bird.com/docs/guides/realtime/overview">
+  <picture>
+    <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/messagebird/bird-sdk-typescript/main/packages/realtime/assets/readme-hero-light.png">
+    <img alt="Live events in the browser: a Bird Realtime code sample that subscribes to the orders channel and logs each order-updated event" src="https://raw.githubusercontent.com/messagebird/bird-sdk-typescript/main/packages/realtime/assets/readme-hero-dark.png" width="100%">
+  </picture>
+</a>
+
+<p align="center">
+  <a href="https://bird.com/docs/get-started/send-your-first-realtime-event"><b>Quickstart</b></a> ·
+  <a href="https://bird.com/docs/guides/realtime/overview"><b>Realtime docs</b></a> ·
+  <a href="https://bird.com/docs/guides/realtime/publishing-events"><b>Publish from your server</b></a>
+</p>
+
+<p align="center">
+  Guides:
+  <a href="https://bird.com/docs/guides/realtime/public-channels">Public channels</a> ·
+  <a href="https://bird.com/docs/guides/realtime/private-channels">Private channels</a> ·
+  <a href="https://bird.com/docs/guides/realtime/presence-channels">Presence</a> ·
+  <a href="https://bird.com/docs/guides/realtime/encrypted-channels">Encrypted channels</a> ·
+  <a href="https://bird.com/docs/guides/realtime/client-events">Client events</a> ·
+  <a href="https://bird.com/docs/guides/realtime/connection-lifecycle">Connection lifecycle</a>
+</p>
+
 # @messagebird/realtime
 
-The official Bird Realtime browser client: subscribe to channels and receive events in real time over a WebSocket.
+The official Bird Realtime client for the browser. Subscribe to public, private, presence and encrypted channels and receive the events your server publishes, over one WebSocket. The client reconnects with backoff and resubscribes with fresh authorization on its own, has no runtime dependencies, and ships as tree-shakeable ESM.
 
 > Looking for the server-side SDK (send messages, manage resources, verify webhooks — including publishing Realtime events)? That's [`@messagebird/sdk`](https://www.npmjs.com/package/@messagebird/sdk).
 
@@ -10,11 +34,14 @@ The official Bird Realtime browser client: subscribe to channels and receive eve
 
 ```sh
 npm install @messagebird/realtime
+# or: pnpm add @messagebird/realtime
+# or: yarn add @messagebird/realtime
+# or: bun add @messagebird/realtime
 ```
 
 ## Quickstart
 
-Browsable example: [`examples/quickstart-realtime.ts`](./examples/quickstart-realtime.ts)
+Browsable example: [`examples/quickstart-realtime.ts`](https://github.com/messagebird/bird-sdk-typescript/blob/main/packages/realtime/examples/quickstart-realtime.ts)
 
 ```ts
 import { BirdRealtime } from "@messagebird/realtime";
@@ -93,13 +120,14 @@ const bird = new BirdRealtime({
 const member = await bird.signin();
 console.log("signed in as", member.member_id);
 
-// The API terminated this member's connections.
-bird.connection.bind("error", (e) => {
-  if (e.code === 4009) console.log("session ended elsewhere");
+// 4009: the API terminated this member, or the connection was not authorized in time.
+// The reason in `message` tells the two apart.
+bird.connection.bind<{ code?: number | null; message?: string }>("error", (e) => {
+  if (e.code === 4009) console.warn(e.message);
 });
 
 // A re-signin after a reconnect failed: still connected, but no identity.
-bird.connection.bind("signin_error", (e) => console.warn(e.message));
+bird.connection.bind<{ message: string }>("signin_error", (e) => console.warn(e.message));
 ```
 
 The identity lives on the connection, so it is dropped when the connection drops and re-established on the next one. Call `signin()` once. The re-signin has no promise to reject, which is what `signin_error` is for; it is a separate event from `error` so a failing member endpoint cannot disturb channel subscriptions.

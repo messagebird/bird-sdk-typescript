@@ -12783,7 +12783,7 @@ export const SMSMessageSchema = {
       type: "string",
       minLength: 1,
       description:
-        "The message body. Absent on media-only or subject-only MMS, on an inbound message that carried no content, and on a binary message, which returns `binary` instead. For a template send, this is the rendered text after parameter substitution. System template messages preserve the surrounding text and mask sensitive codes with one asterisk per digit. Authentication messages without declared sensitive variables return `**REDACTED**`. The recipient receives the real code; message history retains only its masked representation.\n",
+        "The message body. Absent on media-only or subject-only MMS and on a binary message, which returns `binary` instead. For a template send, this is the rendered text after parameter substitution. System template messages preserve the surrounding text and mask sensitive codes with one asterisk per digit. Authentication messages without declared sensitive variables return `**REDACTED**`. The recipient receives the real code; message history retains only its masked representation.\n",
       example: "Your order has shipped and is on its way.",
     },
     binary: {
@@ -57811,6 +57811,122 @@ export const BillingWhatsAppOutboundRateListSchema = {
   unevaluatedProperties: false,
 } as const;
 
+export const BillingWhatsAppCallingOutboundRateSchema = {
+  type: "object",
+  additionalProperties: false,
+  description:
+    "What your organization pays per minute to place an outbound (business-initiated) WhatsApp call to a destination country. Each rate carries our call fee, Meta's fee for that country, and their sum. It does not include the voice call handling fee or any other voice feature, which are charged separately.\n",
+  required: ["country_code", "unit", "increment", "rate"],
+  properties: {
+    country_code: {
+      $ref: "#/components/schemas/CountryCode",
+      description: "The destination country of the WhatsApp user called.",
+    },
+    unit: {
+      $ref: "#/components/schemas/BillingRateTimeUnit",
+    },
+    increment: {
+      description:
+        "How the call's duration is rounded before it is priced, as `{first}/{subsequent}` whole seconds. For example, `6/6` bills in 6-second increments. To price a call, round its duration up by the increment, multiply the seconds by `rate` and divide by 60. `null` when the price carries no increment.\n",
+      oneOf: [
+        {
+          $ref: "#/components/schemas/BillingPriceIncrement",
+        },
+        {
+          type: "null",
+        },
+      ],
+    },
+    rate: {
+      $ref: "#/components/schemas/BillingRate",
+      description:
+        "What one minute of an outbound WhatsApp call costs, net of tax, in your organization's billing currency, after your agreed prices are applied. `transaction_amount` is our call fee and `passthrough_amount` is Meta's fee for the destination country; both are always present on this card, and `amount` is their sum.\n",
+      example: {
+        amount: "0.0171",
+        currency_code: "USD",
+        transaction_amount: "0.005",
+        passthrough_amount: "0.0121",
+      },
+    },
+  },
+} as const;
+
+export const BillingWhatsAppCallingOutboundRateListSchema = {
+  allOf: [
+    {
+      type: "object",
+      required: ["data"],
+      properties: {
+        data: {
+          type: "array",
+          items: {
+            $ref: "#/components/schemas/BillingWhatsAppCallingOutboundRate",
+          },
+        },
+      },
+    },
+    {
+      $ref: "#/components/schemas/_ListEnvelope",
+    },
+  ],
+  unevaluatedProperties: false,
+} as const;
+
+export const BillingWhatsAppCallingInboundRateSchema = {
+  type: "object",
+  additionalProperties: false,
+  description:
+    "What your organization pays per minute to receive an inbound (user-initiated) WhatsApp call, whatever the caller's country. Meta charges no fee for inbound WhatsApp calls. This rate does not include the voice call handling fee or any other voice feature, which are charged separately.\n",
+  required: ["unit", "increment", "rate"],
+  properties: {
+    unit: {
+      $ref: "#/components/schemas/BillingRateTimeUnit",
+    },
+    increment: {
+      description:
+        "How the call's duration is rounded before it is priced, as `{first}/{subsequent}` whole seconds. For example, `6/6` bills in 6-second increments. To price a call, round its duration up by the increment, multiply the seconds by `rate` and divide by 60. `null` when the price carries no increment.\n",
+      oneOf: [
+        {
+          $ref: "#/components/schemas/BillingPriceIncrement",
+        },
+        {
+          type: "null",
+        },
+      ],
+    },
+    rate: {
+      $ref: "#/components/schemas/BillingRate",
+      description:
+        "The price of one `unit`, net of tax, in your organization's billing currency, after your agreed prices are applied.\n",
+      example: {
+        amount: "0.005",
+        currency_code: "USD",
+      },
+    },
+  },
+} as const;
+
+export const BillingWhatsAppCallingInboundRateListSchema = {
+  allOf: [
+    {
+      type: "object",
+      required: ["data"],
+      properties: {
+        data: {
+          type: "array",
+          items: {
+            $ref: "#/components/schemas/BillingWhatsAppCallingInboundRate",
+          },
+        },
+      },
+    },
+    {
+      $ref: "#/components/schemas/_ListEnvelope",
+    },
+  ],
+  unevaluatedProperties: false,
+} as const;
+
 export const BillingOperatorNetworkSchema = {
   type: "object",
   additionalProperties: false,
@@ -66570,7 +66686,7 @@ export const SMSMessageWritableSchema = {
       type: "string",
       minLength: 1,
       description:
-        "The message body. Absent on media-only or subject-only MMS, on an inbound message that carried no content, and on a binary message, which returns `binary` instead. For a template send, this is the rendered text after parameter substitution. System template messages preserve the surrounding text and mask sensitive codes with one asterisk per digit. Authentication messages without declared sensitive variables return `**REDACTED**`. The recipient receives the real code; message history retains only its masked representation.\n",
+        "The message body. Absent on media-only or subject-only MMS and on a binary message, which returns `binary` instead. For a template send, this is the rendered text after parameter substitution. System template messages preserve the surrounding text and mask sensitive codes with one asterisk per digit. Authentication messages without declared sensitive variables return `**REDACTED**`. The recipient receives the real code; message history retains only its masked representation.\n",
       example: "Your order has shipped and is on its way.",
     },
     category: {

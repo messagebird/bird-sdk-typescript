@@ -1,10 +1,10 @@
 {
   "name": "@messagebird/realtime",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "The official Bird Realtime browser client: subscribe to channels and receive events over WebSocket.",
   "license": "MIT",
   "author": "Bird",
-  "homepage": "https://bird.com/docs/realtime",
+  "homepage": "https://bird.com/docs/guides/realtime/overview",
   "bugs": {
     "url": "https://github.com/messagebird/bird-sdk-typescript/issues"
   },

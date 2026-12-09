@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.166.1
+
+- The npm README now opens with an overview, a Quickstart link, framework guides and install commands, and fixes the webhook event, rate-limit header, `request()` and lookup `country_code` examples.
+
 ## 0.166.0
 
 - Add `signSipUserToken()`, which signs a SIP user token credential for a browser or app with a trunk signing key, without a request to Bird, and returns the WebSocket URL, SIP address, Auth ID, password and expiry the client connects with.

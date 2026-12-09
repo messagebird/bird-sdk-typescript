@@ -1078,6 +1078,12 @@ import type {
   ListBillingWalletsData,
   ListBillingWalletsErrors,
   ListBillingWalletsResponses,
+  ListBillingWhatsAppCallingInboundRatesData,
+  ListBillingWhatsAppCallingInboundRatesErrors,
+  ListBillingWhatsAppCallingInboundRatesResponses,
+  ListBillingWhatsAppCallingOutboundRatesData,
+  ListBillingWhatsAppCallingOutboundRatesErrors,
+  ListBillingWhatsAppCallingOutboundRatesResponses,
   ListBillingWhatsAppOutboundRatesData,
   ListBillingWhatsAppOutboundRatesErrors,
   ListBillingWhatsAppOutboundRatesResponses,
@@ -17414,6 +17420,70 @@ export const listBillingWhatsAppOutboundRates = <
       },
     ],
     url: "/v1/billing/rates/whatsapp-outbound",
+    ...options,
+  });
+
+/**
+ * List WhatsApp outbound calling rates
+ *
+ * Returns what your organization pays per minute to place an outbound (business-initiated) WhatsApp call, per destination country. Each rate carries our call fee, Meta's fee for the destination country, and their sum. Voice call handling and other voice features are charged separately and are listed on the voice features rate card. Rates are net of tax, in your organization's billing currency, with your agreed prices applied. Only destinations that have both our call fee and Meta's fee are listed; an unlisted destination cannot be called. Returns `412` when your organization has no billing currency yet, a retryable `503` when the rates cannot be read, and a `500` with `RatesNotRepresentable` when a price cannot be shown on this card, which retrying does not fix; a page is never returned with rates missing. Requires the `rates` permission in the workspace, or the organization's `org:billing` permission, with which the workspace can be left out. Without a credential the response is Bird's default rates, in `currency`; a credential that does not authenticate returns `401`, never default rates.
+ *
+ */
+export const listBillingWhatsAppCallingOutboundRates = <
+  ThrowOnError extends boolean = false,
+>(
+  options?: Options<ListBillingWhatsAppCallingOutboundRatesData, ThrowOnError>,
+): RequestResult<
+  ListBillingWhatsAppCallingOutboundRatesResponses,
+  ListBillingWhatsAppCallingOutboundRatesErrors,
+  ThrowOnError
+> =>
+  (options?.client ?? client).get<
+    ListBillingWhatsAppCallingOutboundRatesResponses,
+    ListBillingWhatsAppCallingOutboundRatesErrors,
+    ThrowOnError
+  >({
+    security: [
+      { scheme: "bearer", type: "http" },
+      {
+        in: "cookie",
+        name: "bird_session",
+        type: "apiKey",
+      },
+    ],
+    url: "/v1/billing/rates/whatsapp-calling-outbound",
+    ...options,
+  });
+
+/**
+ * List WhatsApp inbound calling rates
+ *
+ * Returns what your organization pays per minute to receive an inbound (user-initiated) WhatsApp call, whatever the caller's country. Meta charges no fee for inbound WhatsApp calls. Voice call handling and other voice features are charged separately and are listed on the voice features rate card. Rates are net of tax, in your organization's billing currency, with your agreed prices applied. The list is empty when inbound WhatsApp calling has no price. Returns `412` when your organization has no billing currency yet, a retryable `503` when the rates cannot be read, and a `500` with `RatesNotRepresentable` when a price cannot be shown on this card, which retrying does not fix; a page is never returned with rates missing. Requires the `rates` permission in the workspace, or the organization's `org:billing` permission, with which the workspace can be left out. Without a credential the response is Bird's default rates, in `currency`; a credential that does not authenticate returns `401`, never default rates.
+ *
+ */
+export const listBillingWhatsAppCallingInboundRates = <
+  ThrowOnError extends boolean = false,
+>(
+  options?: Options<ListBillingWhatsAppCallingInboundRatesData, ThrowOnError>,
+): RequestResult<
+  ListBillingWhatsAppCallingInboundRatesResponses,
+  ListBillingWhatsAppCallingInboundRatesErrors,
+  ThrowOnError
+> =>
+  (options?.client ?? client).get<
+    ListBillingWhatsAppCallingInboundRatesResponses,
+    ListBillingWhatsAppCallingInboundRatesErrors,
+    ThrowOnError
+  >({
+    security: [
+      { scheme: "bearer", type: "http" },
+      {
+        in: "cookie",
+        name: "bird_session",
+        type: "apiKey",
+      },
+    ],
+    url: "/v1/billing/rates/whatsapp-calling-inbound",
     ...options,
   });
 
