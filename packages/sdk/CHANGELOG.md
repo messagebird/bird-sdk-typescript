@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.167.0
+
+- Add outbound and inbound WhatsApp calling rate card reads under billing rates.
+
 ## 0.166.1
 
 - The npm README now opens with an overview, a Quickstart link, framework guides and install commands, and fixes the webhook event, rate-limit header, `request()` and lookup `country_code` examples.
