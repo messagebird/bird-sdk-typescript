@@ -29,6 +29,9 @@ export type WebhookEvent =
       type: "amb.conversation_started";
     } & EventAmbConversationStarted)
   | ({
+      type: "amb.payment.updated";
+    } & EventAmbPaymentUpdated)
+  | ({
       type: "amb.received";
     } & EventAmbReceived)
   | ({
@@ -3018,7 +3021,7 @@ export type AmbBusinessId = string;
  * - form: A multi-page form.
  * - imessage_app: A custom iMessage app interaction on a compatible device.
  * - interactive: An opaque interactive reference whose subtype is unknown.
- * - apple_pay: An Apple Pay request, the customer's response to one, or an Apple Pay message template. Apple Pay requests are in preview.
+ * - apple_pay: An Apple Pay request, the customer's response to one, or an Apple Pay message template.
  * - authenticate: A sign-in request, the customer's response to one, or a sign-in message template.
  */
 export type AmbContentKind =
@@ -9105,7 +9108,7 @@ export type AttachmentList = {
  */
 export type AttachmentUpload = {
   /**
-   * The file to attach. PNG, JPEG, or PDF, up to 10 MiB (10,485,760 bytes), or an MP4 recording up to 25,000,000 bytes. The file's contents determine its type; a declared content type is ignored.
+   * The file to attach. PNG, JPEG, or PDF, up to 10 MiB (10,485,760 bytes), or an MP4 recording up to 50,000,000 bytes. The file's contents determine its type; a declared content type is ignored.
    */
   file: Blob | File;
   /**
@@ -15936,6 +15939,10 @@ export type AmbBusinessAccountSubmission = {
    * Who recorded this attempt's outcome, `automated_review` when Bird's automated review rejected it or `staff`. Null while the attempt waits, and for outcomes recorded before automated reviews.
    */
   readonly decided_by: AmbBusinessAccountSubmissionDecider | null;
+  /**
+   * The brand's public website sent with this attempt, as stored. Null for attempts submitted before the website was required.
+   */
+  readonly business_website: string | null;
   readonly created_at: string;
   /**
    * Read the parent business account for current eligibility and next actions. Present on create responses and each customer submission-list item; historical attempts do not establish current account state.
@@ -15964,6 +15971,10 @@ export type AmbBusinessAccountSubmissionCreate = {
    * Uploaded MP4 attachment demonstrating the customer experience.
    */
   video_attachment_id: AttachmentId;
+  /**
+   * The brand's public website, as an `http` or `https` URL. Bird staff enter it on Apple's review form. Unlike `business_website` on RCS and 10DLC registrations, a host alone is accepted, because that is how people write a website, and `example.com` is stored as `https://example.com`. The 2,048-character limit counts the added `https://`.
+   */
+  business_website: string;
 };
 
 export type AmbAuthenticationProviderId = string;
@@ -16030,7 +16041,16 @@ export type AmbChannelSettingsUpdate = {
   logo_asset_id?: AssetId | null;
 };
 
+/**
+ * Isolates provider test data from live merchant payments.
+ */
+export type AmbPaymentEnvironment = "test" | "live";
+
 export type AmbPaymentId = string;
+
+export type AmbPaymentConnectionId = string;
+
+export type AmbPaymentProvider = "stripe" | "airwallex";
 
 export type AmbRoutingRuleId = string;
 
@@ -16943,7 +16963,7 @@ export type AmbiMessageApp = {
 };
 
 /**
- * An Apple Pay request. Read-only. It appears on existing messages, and sends and templates do not accept it. Apple Pay requests are in preview. Contains no payment token or provider credentials.
+ * An Apple Pay request. Read-only. It appears on existing messages, and sends and templates do not accept it. Create one with `POST /v1/amb/conversations/{conversation_id}/payments`. Contains no payment token or provider credentials.
  */
 export type AmbNativePayment = {
   readonly payment_id: AmbPaymentId;
@@ -17917,6 +17937,8 @@ export type AmbAuthenticationCreate = {
   template?: AmbAuthenticationTemplate;
 };
 
+export type AmbPaymentMethod = "apple_pay";
+
 /**
  * A contact detail Apple Pay asks the customer to confirm:
  *
@@ -17929,6 +17951,283 @@ export type AmbAuthenticationCreate = {
  */
 export type AmbPaymentContactField =
   "postal_address" | "name" | "phone" | "email" | "phonetic_name";
+
+/**
+ * How Apple Pay shows the line. Defaults to `final`. The line counts toward the `amount` sum either way.
+ *
+ * - `final`: A settled amount.
+ * - `pending`: An estimate, such as tax before the address is known.
+ *
+ */
+export type AmbPaymentLineItemType = "final" | "pending";
+
+export type AmbPaymentLineItem = {
+  label: string;
+  /**
+   * Exact decimal amount in the payment currency. Negative items are allowed, but each amount must be a whole number of minor units and within 99,999,999 minor units in magnitude. Extra trailing zeroes are allowed.
+   *
+   */
+  amount: string;
+  type?: AmbPaymentLineItemType;
+};
+
+export type AmbPaymentShippingMethod = {
+  /**
+   * Your identifier for the shipping option, unique within the request.
+   */
+  identifier: string;
+  /**
+   * Name of the option on the Apple Pay sheet, such as `Express delivery`. At most 256 UTF-8 bytes.
+   */
+  label: string;
+  /**
+   * Detail under the label, such as `Arrives tomorrow`. At most 256 UTF-8 bytes.
+   */
+  detail: string;
+  /**
+   * Shipping price in exact decimal units of the payment currency, in whole minor units. Zero is allowed.
+   */
+  amount: string;
+};
+
+/**
+ * The checkout the Apple Pay sheet shows. Version 0 is the request's line items and shipping options. Each sheet change Bird saves adds one, whether an answer from the checkout update URL or the customer's pick of a shipping option.
+ */
+export type AmbPaymentCheckout = {
+  version: number;
+  /**
+   * The order before shipping. Empty when the request named only an `amount`.
+   */
+  line_items: Array<AmbPaymentLineItem>;
+  /**
+   * The shipping options the customer chooses from. The first is the default. Omitted when none.
+   */
+  shipping_methods?: Array<AmbPaymentShippingMethod>;
+};
+
+export type AmbPaymentAddress = {
+  /**
+   * Street address lines, first line first.
+   */
+  lines?: Array<string>;
+  /**
+   * City or town.
+   */
+  locality?: string;
+  /**
+   * District or neighbourhood, where the country uses one.
+   */
+  sub_locality?: string;
+  /**
+   * State, province or region.
+   */
+  administrative_area?: string;
+  /**
+   * County or other subdivision, where the country uses one.
+   */
+  sub_administrative_area?: string;
+  postal_code?: string;
+  /**
+   * ISO 3166-1 alpha-2 country code.
+   */
+  country_code?: string;
+};
+
+/**
+ * Contact details the customer confirmed on the Apple Pay sheet. Holds only the fields the payment asked for that Apple returned.
+ */
+export type AmbPaymentContact = {
+  given_name?: string;
+  family_name?: string;
+  phonetic_given_name?: string;
+  phonetic_family_name?: string;
+  email?: string;
+  phone_number?: string;
+  address?: AmbPaymentAddress;
+};
+
+/**
+ * Payment request status:
+ *
+ * - `pending`: Awaiting a payment attempt. A retryable decline returns the
+ *   request to this status so the customer can try again before it expires.
+ * - `processing`: A payment attempt is in progress or its provider outcome is
+ *   unresolved. Wait for reconciliation before requesting another payment.
+ * - `succeeded`: The provider confirmed payment of `total_amount` in the
+ *   payment currency. Terminal.
+ * - `failed`: The request stopped because of a non-retryable payment or
+ *   dispatch failure. See `last_error` for the reason. Terminal.
+ * - `expired`: The request expired while awaiting a payment attempt. Terminal.
+ * - `cancelled`: The provider cancelled the payment, or the payment connection
+ *   was disconnected before payment could proceed. Terminal.
+ *
+ */
+export type AmbPaymentStatus =
+  "pending" | "processing" | "succeeded" | "failed" | "expired" | "cancelled";
+
+export type AmbPaymentError = {
+  code: string;
+  description: string;
+};
+
+export type AmbPayment = {
+  id: AmbPaymentId;
+  conversation_id: AmbConversationId;
+  business_account_id: AmbBusinessId;
+  connection_id: AmbPaymentConnectionId;
+  provider: AmbPaymentProvider;
+  environment: AmbPaymentEnvironment;
+  /**
+   * True when the local test simulator produced this lifecycle. A simulated success is not provider or device verification.
+   */
+  simulated: boolean;
+  method: AmbPaymentMethod;
+  /**
+   * Human-readable payment description shown in the Messages bubble, limited to 256 UTF-8 bytes. Optional for compatibility with existing requests.
+   */
+  description?: string;
+  order_reference: string;
+  /**
+   * Requested amount in exact decimal units of the payment currency, before any shipping option. It is a whole number of minor units, at most 99,999,999 minor units. Extra trailing zeroes are allowed. The customer pays `total_amount`.
+   *
+   */
+  amount: string;
+  /**
+   * What the customer pays: the checkout's line items plus the chosen shipping option. Until a payment succeeds, including one that fails, expires or is cancelled, it is the line items plus the option the customer last picked, or the first. Equals `amount` when the request offered no shipping options and no checkout update changed it. Can be absent from a replayed response or event, and then the customer pays `amount`.
+   *
+   */
+  total_amount?: string;
+  currency_code: string;
+  /**
+   * The shipping contact details the payment asked for, from the request or its template. Omitted when none.
+   */
+  shipping_contact_fields?: Array<AmbPaymentContactField>;
+  /**
+   * The billing contact details the payment asked for, from the request or its template. Omitted when none.
+   */
+  billing_contact_fields?: Array<AmbPaymentContactField>;
+  /**
+   * The checkout the Apple Pay sheet shows, as the request set it and the checkout update URL last changed it. Omitted when the request offered no shipping options and no sheet change was saved.
+   */
+  checkout?: AmbPaymentCheckout;
+  /**
+   * The page Apple opens for devices without Apple Pay, the request's or its template's rendered link. Omitted when none.
+   */
+  fallback_url?: string;
+  /**
+   * The shipping option the customer paid with. Null until the payment succeeds or when the request offered none, and left out of the `amb.payment.updated` event then.
+   */
+  shipping_method?: AmbPaymentShippingMethod | null;
+  /**
+   * The shipping contact the customer confirmed. Returned only by List conversation payments once the payment succeeds. Null in create responses, when the payment asked for none, or when Apple returned none of the requested details. Never in the `amb.payment.updated` event.
+   */
+  shipping_contact?: AmbPaymentContact | null;
+  /**
+   * The billing contact the customer confirmed. Returned only by List conversation payments once the payment succeeds. Null in create responses, when the payment asked for none, or when Apple returned none of the requested details. Never in the `amb.payment.updated` event.
+   */
+  billing_contact?: AmbPaymentContact | null;
+  status: AmbPaymentStatus;
+  message_id: AmbMessageId | null;
+  expires_at: string;
+  last_error: AmbPaymentError | null;
+  verified_at: string | null;
+  /**
+   * Provider merchant account reference recorded for this payment. Omitted when unavailable.
+   */
+  provider_account_reference?: string;
+  /**
+   * Read-only diagnostic reference for the connected provider transaction.
+   */
+  provider_reference: string | null;
+  created_at: string;
+  updated_at: string;
+  version: number;
+};
+
+export type AmbPaymentList = {
+  data: Array<AmbPayment>;
+} & ListEnvelope;
+
+/**
+ * A billing contact detail Apple Pay asks the customer to confirm. Apple Pay returns only these on the billing contact:
+ *
+ * - `postal_address`: Street address, city, region, postal code and country.
+ * - `name`: Given and family name.
+ *
+ */
+export type AmbPaymentBillingContactField = "postal_address" | "name";
+
+export type AmbPaymentTemplate = unknown & {
+  /**
+   * The workspace Apple Pay message template to send, by ID.
+   */
+  id?: AmbTemplateId;
+  /**
+   * The workspace Apple Pay message template to send, by its immutable slug. Read the template's live version to see its variables.
+   *
+   */
+  slug?: TemplateSlug;
+  /**
+   * Which of the template's languages to send. When the template does not have the language you ask for, its `on_missing_language` setting decides whether the closest available language is sent instead or the request is rejected. Omit it to send the first of these the template has: the conversation's locale, the business's default locale, then the template's default language. A request that omits it is never rejected for its language, and `language_source_required` does not apply.
+   *
+   */
+  language?: LanguageTag;
+  /**
+   * Values for the template's variables, keyed by variable name. Read the live version to see the accepted keys and formats. Bird fills `amount`, `currency_code` and `order_reference` from the payment request, so passing any of them returns `422`. A missing required key, an undeclared key, an invalid value, or a serialized object over 16 KiB also returns `422`.
+   *
+   */
+  parameters?: {
+    [key: string]: unknown;
+  };
+};
+
+export type AmbPaymentCreate = {
+  environment: AmbPaymentEnvironment;
+  /**
+   * Human-readable payment description shown in the Messages bubble, limited to 256 UTF-8 bytes. Optional for compatibility with existing requests. Sending it with `template`, which sets the bubble, returns `422`.
+   */
+  description?: string;
+  /**
+   * Your reference for the order, such as your order number. Bird refuses the request while the business already has an unresolved or successful payment for the same reference in the same environment.
+   */
+  order_reference: string;
+  /**
+   * Positive order amount in exact decimal units of the payment currency, before any shipping option. It must be a whole number of minor units, at most 99,999,999 minor units, and equal the sum of `line_items` when supplied. Extra trailing zeroes are allowed.
+   *
+   */
+  amount: string;
+  /**
+   * The payment currency as an upper-case ISO 4217 code, such as `USD` or `EUR`.
+   */
+  currency_code: string;
+  /**
+   * Label shown beside the total on the Apple Pay sheet, limited to 100 characters and 256 UTF-8 bytes. Defaults to the configured merchant display name; separate from the message description. With `template`, the sheet shows the template's `total_label`, or the merchant display name when the template has none, and sending `total_label` as well returns `422`.
+   */
+  total_label?: string;
+  line_items?: Array<AmbPaymentLineItem>;
+  /**
+   * Shipping contact details Apple Pay asks the customer to confirm, filled from their Wallet. With `template`, leaving it out uses the template's `shipping_contact_fields`, and an empty list asks for none. Once the payment succeeds, List conversation payments returns them as `shipping_contact`. The payment provider records the name, phone number and address as the payment's shipping details, and the email as its billing email. Stripe records shipping details only when both `name` and `postal_address` are asked for.
+   */
+  shipping_contact_fields?: Array<AmbPaymentContactField>;
+  /**
+   * Billing contact details Apple Pay asks the customer to confirm. With `template`, leaving it out uses the template's `billing_contact_fields`, and an empty list asks for none. Accepts only `postal_address` and `name`, the details Apple Pay returns on the billing contact. Once the payment succeeds, List conversation payments returns them as `billing_contact`, and the payment provider records them as the payment's billing details.
+   */
+  billing_contact_fields?: Array<AmbPaymentBillingContactField>;
+  /**
+   * Shipping options the customer chooses from on the Apple Pay sheet. The first is the default. With options, `amount` and `line_items` cover the order before shipping, the customer pays the line items plus the chosen option, and `line_items` holds at most 19 lines. The configuration's checkout update URL can replace the options and line items while the customer is on the sheet. Each option's total must stay within 99,999,999 minor units and be chargeable by the connection's provider. Controlled test payments can't offer options.
+   *
+   */
+  shipping_methods?: Array<AmbPaymentShippingMethod>;
+  /**
+   * HTTPS page Apple opens when the customer's device can't pay with Apple Pay, such as your web checkout. With `template`, leaving it out uses the template's `fallback_url`. If that link doesn't render as an HTTPS URL of at most 2,048 bytes without user information, for example because of the `order_reference`, the request returns `422` naming `apple_pay.fallback_url`; send your own `fallback_url` instead.
+   */
+  fallback_url?: string;
+  /**
+   * The Apple Pay message template whose bubbles, image and total label the request sends, and whose contact fields and fallback link it takes for the ones it leaves out. The template must be a published Apple Pay message. Bird renders it when it accepts the request, so a template change after Bird queues the message does not alter it. Omit it to send Bird's bubble, titled with `description` or, without one, the total label.
+   *
+   */
+  template?: AmbPaymentTemplate;
+};
 
 /**
  * The typing signal to send. `typing_start` tells the customer's device that an operator is composing a reply. `typing_end` tells it composition stopped without a message following. Apple expects at most one `typing_start` before the reply it precedes; sending it again before that reply is not meaningful and may be dropped. `typing_end`'s behavior against a live conversation is unproven: the legacy platform's implementation was disabled after it caused issues, so treat it as best-effort.
@@ -18278,7 +18577,7 @@ export type AmbTemplateSummary = {
   status: TemplateStatus;
   category: AmbTemplateCategory;
   /**
-   * Derived message classification, matching the default language's content.
+   * Derived message classification, matching the default language's content. A workspace template reports its draft's kind, which can differ from the live version a send uses. Filter with `live_content_kind` to list templates by what a send uses.
    *
    */
   readonly content_kind: AmbContentKind;
@@ -18444,7 +18743,7 @@ export type AmbTemplate = {
   status: TemplateStatus;
   category: AmbTemplateCategory;
   /**
-   * Derived message classification, matching the default language's content. Every language of a version shares one content_kind; a translation changes wording, not message type.
+   * Derived message classification, matching the default language's content. A workspace template reports its draft's kind, which can differ from the live version a send uses. Every language of a version shares one content_kind; a translation changes wording, not message type.
    *
    */
   readonly content_kind: AmbContentKind;
@@ -26770,6 +27069,7 @@ export type WebhookEventType =
   | "amb.conversation_closed"
   | "amb.conversation_reopened"
   | "amb.conversation_started"
+  | "amb.payment.updated"
   | "amb.received"
   | "amb.rejected"
   | "amb.send_failed"
@@ -27275,6 +27575,23 @@ export type EventAmbConversationStarted = {
    */
   timestamp: string;
   data: EventAmbConversationData;
+};
+
+/**
+ * Always `amb.payment.updated` for this event.
+ */
+export type AmbPaymentUpdatedEventType = "amb.payment.updated";
+
+/**
+ * An Apple Messages for Business payment changed durable state. Consumers deduplicate by payment id and version and ignore older versions.
+ */
+export type EventAmbPaymentUpdated = {
+  type: AmbPaymentUpdatedEventType;
+  /**
+   * When Bird committed this payment version.
+   */
+  timestamp: string;
+  data: AmbPayment;
 };
 
 /**
@@ -31125,6 +31442,8 @@ export type NumberUpdate = {
  */
 export type AutomationPortKey = string;
 
+export type VoiceTrunkGatewayId = string;
+
 /**
  * Field that orders a rate card listed by item.
  */
@@ -32238,8 +32557,6 @@ export type VoiceTrunkUpdate = {
    */
   session_credentials_enabled?: boolean;
 };
-
-export type VoiceTrunkGatewayId = string;
 
 /**
  * One address an inbound call to this trunk is forwarded to, and how that peer wants the call's two numbers spelled. A trunk can have several, and its **All gateways (automatic)** hunt group tries them in priority order until one answers.
@@ -35016,6 +35333,9 @@ export type WebhookEventWritable =
   | ({
       type: "amb.conversation_started";
     } & EventAmbConversationStarted)
+  | ({
+      type: "amb.payment.updated";
+    } & EventAmbPaymentUpdated)
   | ({
       type: "amb.received";
     } & EventAmbReceivedWritable)
@@ -65779,6 +66099,173 @@ export type GetAmbAuthenticationResponses = {
 export type GetAmbAuthenticationResponse =
   GetAmbAuthenticationResponses[keyof GetAmbAuthenticationResponses];
 
+export type ListAmbPaymentsData = {
+  body?: never;
+  headers?: {
+    /**
+     * Workspace context for the request. Required for dashboard authentication and master keys. Workspace keys and access tokens already identify their workspace; send that workspace or omit the header. A different one is rejected.
+     */
+    "X-Workspace-Id"?: string;
+    /**
+     * Organization context for the request. Required for dashboard authentication. An API key or access token carries its own organization, so send either that organization or no header at all; a different one is rejected.
+     */
+    "X-Organization-Id"?: string;
+  };
+  path: {
+    conversation_id: AmbConversationId;
+  };
+  query?: {
+    /**
+     * Maximum number of items to return per page.
+     */
+    limit?: number;
+    /**
+     * Cursor from the `next_cursor` field of a previous list response. Returns items immediately after the cursor position in the current sort order.
+     */
+    starting_after?: string;
+    /**
+     * Cursor from the `prev_cursor` or `refresh_cursor` field of a previous list response. Returns items immediately before the cursor position in the current sort order. `prev_cursor` returns the preceding page. `refresh_cursor` anchors at the first row of that response, which on a newest-first sort is how to fetch the items that have appeared since.
+     */
+    ending_before?: string;
+  };
+  url: "/v1/amb/conversations/{conversation_id}/payments";
+};
+
+export type ListAmbPaymentsErrors = {
+  /**
+   * Bad request
+   */
+  400: Error;
+  /**
+   * Authentication required
+   */
+  401: Error;
+  /**
+   * Insufficient permissions
+   */
+  403: Error;
+  /**
+   * Resource not found
+   */
+  404: Error;
+  /**
+   * The request has invalid field values, violates a business rule, or carries a query parameter the endpoint does not declare. Field validation errors use `type: validation_error` and include the affected fields in `details`. Business-rule errors identify the failed rule in `type`.
+   *
+   */
+  422: Error;
+  /**
+   * Rate limit exceeded
+   */
+  429: Error;
+  /**
+   * Internal server error
+   */
+  500: Error;
+  /**
+   * The service is temporarily unavailable. If `Retry-After` is present, wait for that delay before retrying; otherwise, retry with exponential backoff. Reuse the same idempotency key and request when retrying a mutation.
+   *
+   */
+  503: Error;
+};
+
+export type ListAmbPaymentsError =
+  ListAmbPaymentsErrors[keyof ListAmbPaymentsErrors];
+
+export type ListAmbPaymentsResponses = {
+  /**
+   * Conversation payments.
+   */
+  200: AmbPaymentList;
+};
+
+export type ListAmbPaymentsResponse =
+  ListAmbPaymentsResponses[keyof ListAmbPaymentsResponses];
+
+export type CreateAmbPaymentData = {
+  body: AmbPaymentCreate;
+  headers: {
+    /**
+     * Required client-supplied deduplication key for this write. Reuse it for retries of the same intent. Successful results replay within the configured idempotency window (three hours by default); selected connected-app writes also replay uncertain-write conflicts. Use a new key only after confirming the prior result and beginning a different action.
+     */
+    "Idempotency-Key": string;
+    /**
+     * Workspace context for the request. Required for dashboard authentication and master keys. Workspace keys and access tokens already identify their workspace; send that workspace or omit the header. A different one is rejected.
+     */
+    "X-Workspace-Id"?: string;
+    /**
+     * Organization context for the request. Required for dashboard authentication. An API key or access token carries its own organization, so send either that organization or no header at all; a different one is rejected.
+     */
+    "X-Organization-Id"?: string;
+  };
+  path: {
+    conversation_id: AmbConversationId;
+  };
+  query?: never;
+  url: "/v1/amb/conversations/{conversation_id}/payments";
+};
+
+export type CreateAmbPaymentErrors = {
+  /**
+   * Bad request
+   */
+  400: Error;
+  /**
+   * Authentication required
+   */
+  401: Error;
+  /**
+   * The organization cannot pay for the request: insufficient balance, or a billing setup that cannot be charged yet.
+   */
+  402: Error;
+  /**
+   * Insufficient permissions
+   */
+  403: Error;
+  /**
+   * Resource not found
+   */
+  404: Error;
+  /**
+   * Resource conflict
+   */
+  409: Error;
+  /**
+   * Precondition failed
+   */
+  412: Error;
+  /**
+   * The request has invalid field values, violates a business rule, or carries a query parameter the endpoint does not declare. Field validation errors use `type: validation_error` and include the affected fields in `details`. Business-rule errors identify the failed rule in `type`.
+   *
+   */
+  422: Error;
+  /**
+   * Rate limit exceeded
+   */
+  429: Error;
+  /**
+   * Internal server error
+   */
+  500: Error;
+  /**
+   * The service is temporarily unavailable. If `Retry-After` is present, wait for that delay before retrying; otherwise, retry with exponential backoff. Reuse the same idempotency key and request when retrying a mutation.
+   *
+   */
+  503: Error;
+};
+
+export type CreateAmbPaymentError =
+  CreateAmbPaymentErrors[keyof CreateAmbPaymentErrors];
+
+export type CreateAmbPaymentResponses = {
+  /**
+   * Payment request accepted.
+   */
+  202: AmbPayment;
+};
+
+export type CreateAmbPaymentResponse =
+  CreateAmbPaymentResponses[keyof CreateAmbPaymentResponses];
+
 export type ListAmbConversationMessagesData = {
   body?: never;
   headers?: {
@@ -67975,9 +68462,17 @@ export type ListAmbTemplatesData = {
      */
     status?: TemplateStatus;
     /**
-     * Return templates whose live or draft content is this kind.
+     * Return templates whose `content_kind` is this kind. A workspace template reports its draft's kind, which can differ from the live version a send uses. Use `live_content_kind` to match what a send uses.
      */
     content_kind?: AmbContentKind;
+    /**
+     * Return templates whose live version is this kind, such as `apple_pay` for a payment request's `template`. A template that has never been published matches no kind.
+     */
+    live_content_kind?: AmbContentKind;
+    /**
+     * Filter by whether the live version declares a required variable the caller must set. Bird fills an Apple Pay template's `amount`, `currency_code` and `order_reference`, so those don't count. `false` lists templates that can be sent without `parameters`. A template that has never been published matches neither value. Omit to return both.
+     */
+    has_required_variables?: boolean;
     /**
      * Return templates whose published content contains this language, after the tag is canonicalized. Draft-only languages do not match.
      */

@@ -1,11 +1,11 @@
-# Security Policy
+# Security policy
 
 ## Reporting a vulnerability
 
-Please **do not** report security vulnerabilities through public GitHub issues.
+**Do not** report security vulnerabilities through public GitHub issues.
 
-Instead, email **security@bird.com** with a description of the issue, the steps to reproduce it, and the affected version. We will acknowledge your report and keep you informed of the progress toward a fix.
+Instead, email **security@bird.com** with a description of the issue, the steps to reproduce it, and the affected version. We acknowledge your report and keep you informed of progress toward a fix.
 
 ## Scope
 
-This repository is a generated release mirror of the Bird TypeScript SDK. Reports about the SDK are in scope; reports about the Bird API or platform are also welcome at the same address.
+This repository is a generated release mirror of the Bird TypeScript packages (`@messagebird/sdk` and `@messagebird/realtime`). Reports about either package are in scope; reports about the Bird API or platform are also welcome at the same address.

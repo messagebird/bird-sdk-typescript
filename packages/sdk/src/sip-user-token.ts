@@ -1,10 +1,8 @@
 import { BirdError } from "./errors.js";
 
 export interface SipUserTokenParams {
-  /** The trunk signing key's secret: 43 characters of unpadded base64url. Keep it on your backend. */
+  /** The signing key's secret, as shown when the key was created: `bsk_<key number>_<key>`. Keep it on your backend. */
   secret: string;
-  /** The signing key's `key_number`. */
-  keyNumber: number;
   /** The trunk's SIP domain, e.g. `01kxp5bb9qf878642atrf0xy5r.trunk.eu1.sip.bird.com`. */
   trunkDomain: string;
   /**
@@ -36,8 +34,7 @@ const BASE32 = "abcdefghijklmnopqrstuvwxyz234567";
  *
  * ```ts
  * const credential = await signSipUserToken({
- *   secret: process.env.BIRD_SIP_SIGNING_KEY_SECRET!,
- *   keyNumber: 1,
+ *   secret: process.env.BIRD_SIP_SIGNING_KEY!,
  *   trunkDomain: "01kxp5bb9qf878642atrf0xy5r.trunk.eu1.sip.bird.com",
  *   externalId: "agent-1042",
  *   lifetimeSeconds: 3600,
@@ -48,11 +45,7 @@ const BASE32 = "abcdefghijklmnopqrstuvwxyz234567";
 export async function signSipUserToken(
   params: SipUserTokenParams,
 ): Promise<SipUserCredential> {
-  const { secret, keyNumber } = params;
   const lifetime = params.lifetimeSeconds ?? 3600;
-  if (!Number.isInteger(keyNumber) || keyNumber < 0 || keyNumber > 65535) {
-    throw new BirdError("keyNumber must be an integer from 0 to 65535.");
-  }
   if (!Number.isInteger(lifetime) || lifetime < 300 || lifetime > 604800) {
     throw new BirdError(
       "lifetimeSeconds must be an integer from 300 to 604800.",
@@ -81,7 +74,7 @@ export async function signSipUserToken(
       "trunkDomain must be a trunk's SIP domain, like <id>.trunk.eu1.sip.bird.com.",
     );
   }
-  const key = decodeSecret(secret);
+  const { keyNumber, key } = decodeSecret(params.secret);
 
   const issuedAt = Math.floor(Date.now() / 1000);
   const expiresAt = issuedAt + lifetime;
@@ -117,21 +110,30 @@ export async function signSipUserToken(
   };
 }
 
-function decodeSecret(secret: string): Uint8Array<ArrayBuffer> {
+function decodeSecret(secret: string): {
+  keyNumber: number;
+  key: Uint8Array<ArrayBuffer>;
+} {
+  const match =
+    typeof secret === "string"
+      ? /^bsk_([0-9]{1,5})_([A-Za-z0-9_-]{43})$/.exec(secret)
+      : null;
+  const keyNumber = Number(match?.[1]);
+  const encoded = match?.[2];
   let raw = "";
   try {
-    raw = /^[A-Za-z0-9_-]{43}$/.test(secret)
-      ? atob(secret.replace(/-/g, "+").replace(/_/g, "/") + "=")
+    raw = encoded
+      ? atob(encoded.replace(/-/g, "+").replace(/_/g, "/") + "=")
       : "";
   } catch {
     raw = "";
   }
-  if (raw.length !== 32) {
+  if (raw.length !== 32 || keyNumber > 65535) {
     throw new BirdError(
-      "secret must be the signing key's 43-character base64url secret.",
+      "secret must be the signing key's secret as shown when it was created: bsk_<key number>_<key>.",
     );
   }
-  return Uint8Array.from(raw, (c) => c.charCodeAt(0));
+  return { keyNumber, key: Uint8Array.from(raw, (c) => c.charCodeAt(0)) };
 }
 
 function base32(bytes: Uint8Array): string {

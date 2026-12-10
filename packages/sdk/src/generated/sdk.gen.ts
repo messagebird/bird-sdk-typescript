@@ -61,6 +61,9 @@ import type {
   CreateAmbMessageData,
   CreateAmbMessageErrors,
   CreateAmbMessageResponses,
+  CreateAmbPaymentData,
+  CreateAmbPaymentErrors,
+  CreateAmbPaymentResponses,
   CreateAmbRoutingRuleData,
   CreateAmbRoutingRuleErrors,
   CreateAmbRoutingRuleResponses,
@@ -991,6 +994,9 @@ import type {
   ListAmbMessagesData,
   ListAmbMessagesErrors,
   ListAmbMessagesResponses,
+  ListAmbPaymentsData,
+  ListAmbPaymentsErrors,
+  ListAmbPaymentsResponses,
   ListAmbRoutingRulesData,
   ListAmbRoutingRulesErrors,
   ListAmbRoutingRulesResponses,
@@ -5045,7 +5051,7 @@ export const listComplianceAttachments = <ThrowOnError extends boolean = false>(
  * evidence must be a PNG or JPEG image.
  *
  * PNG, JPEG, and PDF files up to 10 MiB (10,485,760 bytes) are accepted, and
- * MP4 recordings up to 25,000,000 bytes for Apple Messages for Business review
+ * MP4 recordings up to 50,000,000 bytes for Apple Messages for Business review
  * evidence. Each submission accepts only the types it uses: compliance
  * requirements and 10DLC campaigns take PNG, JPEG or PDF, and an Apple
  * Messages for Business submission takes two PDFs and an MP4. A PDF or MP4
@@ -10469,7 +10475,7 @@ export const listAmbMessages = <ThrowOnError extends boolean = false>(
  *
  * Choose text, rich_link, or interactive content. Interactive content contains a quick reply, list picker, event, form, or custom iMessage app. Device support varies; an unsupported interaction returns 422.
  *
- * You cannot send an identity verification or Apple Pay request with this operation. `interactive.authenticate` and `interactive.payment` are read-only. They appear on existing messages, in message reads and webhooks. To send an identity verification request, open the conversation in the dashboard and select Request, then Verification request. Apple Pay requests are in preview.
+ * You cannot send an identity verification or Apple Pay request with this operation. `interactive.authenticate` and `interactive.payment` are read-only. They appear on existing messages, in message reads and webhooks. To send an identity verification request, open the conversation in the dashboard and select Request, then Verification request. To request an Apple Pay payment, use `POST /v1/amb/conversations/{conversation_id}/payments`.
  *
  * Supply attachments by source URL. Bird downloads the files and uploads them to Apple before sending. Interactive images must be PNG files up to 200 kB each, totaling at most 5 MB. Each attachment must be smaller than 100 MB. A media or provider failure after acceptance changes the message status to send_failed.
  *
@@ -10720,6 +10726,68 @@ export const getAmbAuthentication = <ThrowOnError extends boolean = false>(
     ],
     url: "/v1/amb/conversations/{conversation_id}/authentications/{authentication_id}",
     ...options,
+  });
+
+/**
+ * List conversation payments
+ *
+ * Lists payment requests and provider-verified outcomes for the conversation, newest first.
+ */
+export const listAmbPayments = <ThrowOnError extends boolean = false>(
+  options: Options<ListAmbPaymentsData, ThrowOnError>,
+): RequestResult<
+  ListAmbPaymentsResponses,
+  ListAmbPaymentsErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    ListAmbPaymentsResponses,
+    ListAmbPaymentsErrors,
+    ThrowOnError
+  >({
+    security: [
+      { scheme: "bearer", type: "http" },
+      {
+        in: "cookie",
+        name: "bird_session",
+        type: "apiKey",
+      },
+    ],
+    url: "/v1/amb/conversations/{conversation_id}/payments",
+    ...options,
+  });
+
+/**
+ * Request an Apple Pay payment
+ *
+ * Creates an immutable payment and queues its native request in the existing conversation. The customer pays `total_amount`, which is the order's line items, or `amount` without them, plus the shipping option they choose when the request offers options. A checkout update URL on the Apple Pay configuration can change the line items and options while the customer is on the sheet. Name an Apple Pay message `template` to send its bubbles, image and total label, and to take its contact fields and fallback link for the ones the request leaves out. Bird renders it when it accepts the request. If the template can't be rendered, the request returns `422` and no payment is created. A replay with the same idempotency key returns the original payment, and a changed body conflicts. If the first attempt failed before Bird queued the message, a replay renders the template's bubbles again. A template edited since then changes the message, and one that no longer renders returns `422` although the payment exists and holds its order reference. List the conversation's payments to find it.
+ */
+export const createAmbPayment = <ThrowOnError extends boolean = false>(
+  options: Options<CreateAmbPaymentData, ThrowOnError>,
+): RequestResult<
+  CreateAmbPaymentResponses,
+  CreateAmbPaymentErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    CreateAmbPaymentResponses,
+    CreateAmbPaymentErrors,
+    ThrowOnError
+  >({
+    security: [
+      { scheme: "bearer", type: "http" },
+      {
+        in: "cookie",
+        name: "bird_session",
+        type: "apiKey",
+      },
+    ],
+    url: "/v1/amb/conversations/{conversation_id}/payments",
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...options.headers,
+    },
   });
 
 /**
@@ -11544,7 +11612,9 @@ export const getAmbConversationStatsHourly = <
  * come first, newest first, followed by our built-in templates by default.
  * Set `order=asc` to reverse this order.
  *
- * Filter by scope, category, status, content kind, or language. Use `q` for a
+ * Filter by scope, category, status, content kind, or language. To find
+ * templates a request can send, filter on the live version with
+ * `live_content_kind` and `has_required_variables`. Use `q` for a
  * case-insensitive substring match against slug, name, and description. The
  * response is shallow; read a version to retrieve its content and variables.
  *
@@ -16468,7 +16538,7 @@ export const rotateWebhookSecret = <ThrowOnError extends boolean = false>(
 /**
  * Test a webhook with a sample event
  *
- * Sends a signed synthetic event and returns whether your endpoint accepted it, its HTTP status, and the round-trip latency. An unreachable endpoint returns `status: failed` in the response body. The endpoint has 10 seconds to respond.
+ * Sends a signed synthetic event and returns whether your endpoint accepted it, its HTTP status, and the round-trip latency. An unreachable endpoint returns `status: failed` in the response body. The endpoint has 15 seconds to respond.
  *
  * The body is a minimal JSON object with the event `type` and `test: true`, signed like a real delivery. When the endpoint has a filter, `data` contains its configured equality values. It does not mirror that event's payload. Tests work on paused endpoints and do not appear in [List delivery attempts](/docs/api/reference/list-webhook-attempts). When a test event is delivered, a `degraded` endpoint returns to `active` and its failure count resets, as after a successful live delivery; the test changes nothing else.
  *

@@ -20,6 +20,9 @@ export const WebhookEventSchema = {
       $ref: "#/components/schemas/EventAMBConversationStarted",
     },
     {
+      $ref: "#/components/schemas/EventAMBPaymentUpdated",
+    },
+    {
       $ref: "#/components/schemas/EventAMBReceived",
     },
     {
@@ -218,6 +221,7 @@ export const WebhookEventSchema = {
         "#/components/schemas/EventAMBConversationReopened",
       "amb.conversation_started":
         "#/components/schemas/EventAMBConversationStarted",
+      "amb.payment.updated": "#/components/schemas/EventAMBPaymentUpdated",
       "amb.received": "#/components/schemas/EventAMBReceived",
       "amb.rejected": "#/components/schemas/EventAMBRejected",
       "amb.send_failed": "#/components/schemas/EventAMBSendFailed",
@@ -5560,7 +5564,7 @@ export const AMBContentKindSchema = {
     "interactive",
   ],
   description:
-    "Derived message classification for filtering and statistics. Send requests use the `text`, `rich_link` and `interactive` keys. `apple_pay` and `authenticate` appear on existing messages. Sends do not accept them. A sign-in message template has the kind `authenticate`, and an Apple Pay message template has the kind `apple_pay`.\n\n- text: Text, optionally with a subject.\n- attachment: One or more files, images, audio clips, or videos.\n- rich_link: A link with a preview card.\n- quick_reply: Two to five reply choices.\n- list_picker: A grouped menu of choices.\n- time_picker: Appointment time slots; a reply may contain only a selected label.\n- form: A multi-page form.\n- imessage_app: A custom iMessage app interaction on a compatible device.\n- interactive: An opaque interactive reference whose subtype is unknown.\n- apple_pay: An Apple Pay request, the customer's response to one, or an Apple Pay message template. Apple Pay requests are in preview.\n- authenticate: A sign-in request, the customer's response to one, or a sign-in message template.",
+    "Derived message classification for filtering and statistics. Send requests use the `text`, `rich_link` and `interactive` keys. `apple_pay` and `authenticate` appear on existing messages. Sends do not accept them. A sign-in message template has the kind `authenticate`, and an Apple Pay message template has the kind `apple_pay`.\n\n- text: Text, optionally with a subject.\n- attachment: One or more files, images, audio clips, or videos.\n- rich_link: A link with a preview card.\n- quick_reply: Two to five reply choices.\n- list_picker: A grouped menu of choices.\n- time_picker: Appointment time slots; a reply may contain only a selected label.\n- form: A multi-page form.\n- imessage_app: A custom iMessage app interaction on a compatible device.\n- interactive: An opaque interactive reference whose subtype is unknown.\n- apple_pay: An Apple Pay request, the customer's response to one, or an Apple Pay message template.\n- authenticate: A sign-in request, the customer's response to one, or a sign-in message template.",
 } as const;
 
 export const AMBStatsSummaryPeriodSchema = {
@@ -16265,7 +16269,7 @@ export const AttachmentUploadSchema = {
       format: "binary",
       minLength: 1,
       description:
-        "The file to attach. PNG, JPEG, or PDF, up to 10 MiB (10,485,760 bytes), or an MP4 recording up to 25,000,000 bytes. The file's contents determine its type; a declared content type is ignored.",
+        "The file to attach. PNG, JPEG, or PDF, up to 10 MiB (10,485,760 bytes), or an MP4 recording up to 50,000,000 bytes. The file's contents determine its type; a declared content type is ignored.",
     },
     description: {
       type: "string",
@@ -28610,6 +28614,7 @@ export const AMBBusinessAccountSubmissionSchema = {
     "status",
     "status_reason",
     "decided_by",
+    "business_website",
     "created_at",
     "updated_at",
   ],
@@ -28700,6 +28705,14 @@ export const AMBBusinessAccountSubmissionSchema = {
         "Who recorded this attempt's outcome, `automated_review` when Bird's automated review rejected it or `staff`. Null while the attempt waits, and for outcomes recorded before automated reviews.",
       example: null,
     },
+    business_website: {
+      type: ["string", "null"],
+      minLength: 1,
+      readOnly: true,
+      description:
+        "The brand's public website sent with this attempt, as stored. Null for attempts submitted before the website was required.",
+      example: "https://www.example.com",
+    },
     created_at: {
       type: "string",
       format: "date-time",
@@ -28753,6 +28766,7 @@ export const AMBBusinessAccountSubmissionCreateSchema = {
     "readiness_attachment_id",
     "use_cases_attachment_id",
     "video_attachment_id",
+    "business_website",
   ],
   properties: {
     readiness_attachment_id: {
@@ -28769,6 +28783,14 @@ export const AMBBusinessAccountSubmissionCreateSchema = {
       $ref: "#/components/schemas/AttachmentID",
       description:
         "Uploaded MP4 attachment demonstrating the customer experience.",
+    },
+    business_website: {
+      type: "string",
+      minLength: 1,
+      maxLength: 2048,
+      description:
+        "The brand's public website, as an `http` or `https` URL. Bird staff enter it on Apple's review form. Unlike `business_website` on RCS and 10DLC registrations, a host alone is accepted, because that is how people write a website, and `example.com` is stored as `https://example.com`. The 2,048-character limit counts the added `https://`.",
+      example: "https://www.example.com",
     },
   },
 } as const;
@@ -28915,11 +28937,31 @@ export const AMBChannelSettingsUpdateSchema = {
   },
 } as const;
 
+export const AMBPaymentEnvironmentSchema = {
+  type: "string",
+  minLength: 1,
+  enum: ["test", "live"],
+  description: "Isolates provider test data from live merchant payments.",
+} as const;
+
 export const AMBPaymentIDSchema = {
   type: "string",
   minLength: 1,
   pattern: "^apay_[0-9a-hjkmnp-tv-z]{26}$",
   example: "apay_01krdgeqcxet5s7t44vh8rt9mg",
+} as const;
+
+export const AMBPaymentConnectionIDSchema = {
+  type: "string",
+  minLength: 1,
+  pattern: "^apcon_[0-9a-hjkmnp-tv-z]{26}$",
+  example: "apcon_01krdgeqcxet5s7t44vh8rt9mg",
+} as const;
+
+export const AMBPaymentProviderSchema = {
+  type: "string",
+  minLength: 1,
+  enum: ["stripe", "airwallex"],
 } as const;
 
 export const AMBRoutingRuleIDSchema = {
@@ -30686,7 +30728,7 @@ export const AMBNativePaymentSchema = {
   additionalProperties: false,
   readOnly: true,
   description:
-    "An Apple Pay request. Read-only. It appears on existing messages, and sends and templates do not accept it. Apple Pay requests are in preview. Contains no payment token or provider credentials.",
+    "An Apple Pay request. Read-only. It appears on existing messages, and sends and templates do not accept it. Create one with `POST /v1/amb/conversations/{conversation_id}/payments`. Contains no payment token or provider credentials.",
   required: ["payment_id"],
   properties: {
     payment_id: {
@@ -32965,12 +33007,678 @@ export const AMBAuthenticationCreateSchema = {
   },
 } as const;
 
+export const AMBPaymentMethodSchema = {
+  type: "string",
+  minLength: 1,
+  enum: ["apple_pay"],
+} as const;
+
 export const AMBPaymentContactFieldSchema = {
   type: "string",
   minLength: 1,
   enum: ["postal_address", "name", "phone", "email", "phonetic_name"],
   description:
     "A contact detail Apple Pay asks the customer to confirm:\n\n- `postal_address`: Street address, city, region, postal code and country.\n- `name`: Given and family name.\n- `phone`: Phone number.\n- `email`: Email address.\n- `phonetic_name`: Phonetic given and family name.\n",
+} as const;
+
+export const AMBPaymentLineItemTypeSchema = {
+  type: "string",
+  minLength: 1,
+  enum: ["final", "pending"],
+  description:
+    "How Apple Pay shows the line. Defaults to `final`. The line counts toward the `amount` sum either way.\n\n- `final`: A settled amount.\n- `pending`: An estimate, such as tax before the address is known.\n",
+} as const;
+
+export const AMBPaymentLineItemSchema = {
+  type: "object",
+  additionalProperties: false,
+  required: ["label", "amount"],
+  properties: {
+    label: {
+      type: "string",
+      minLength: 1,
+      maxLength: 128,
+    },
+    amount: {
+      type: "string",
+      minLength: 1,
+      pattern: "^-?(?:0|[1-9][0-9]*)(?:\\.[0-9]+)?$",
+      description:
+        "Exact decimal amount in the payment currency. Negative items are allowed, but each amount must be a whole number of minor units and within 99,999,999 minor units in magnitude. Extra trailing zeroes are allowed.\n",
+    },
+    type: {
+      $ref: "#/components/schemas/AMBPaymentLineItemType",
+    },
+  },
+} as const;
+
+export const AMBPaymentShippingMethodSchema = {
+  type: "object",
+  additionalProperties: false,
+  required: ["identifier", "label", "detail", "amount"],
+  properties: {
+    identifier: {
+      type: "string",
+      minLength: 1,
+      maxLength: 64,
+      pattern: "^[A-Za-z0-9_-]+$",
+      description:
+        "Your identifier for the shipping option, unique within the request.",
+    },
+    label: {
+      type: "string",
+      minLength: 1,
+      maxLength: 100,
+      description:
+        "Name of the option on the Apple Pay sheet, such as `Express delivery`. At most 256 UTF-8 bytes.",
+    },
+    detail: {
+      type: "string",
+      minLength: 1,
+      maxLength: 100,
+      description:
+        "Detail under the label, such as `Arrives tomorrow`. At most 256 UTF-8 bytes.",
+    },
+    amount: {
+      type: "string",
+      minLength: 1,
+      pattern: "^(?:0|[1-9][0-9]*)(?:\\.[0-9]+)?$",
+      description:
+        "Shipping price in exact decimal units of the payment currency, in whole minor units. Zero is allowed.",
+    },
+  },
+} as const;
+
+export const AMBPaymentCheckoutSchema = {
+  type: "object",
+  additionalProperties: false,
+  required: ["version", "line_items"],
+  description:
+    "The checkout the Apple Pay sheet shows. Version 0 is the request's line items and shipping options. Each sheet change Bird saves adds one, whether an answer from the checkout update URL or the customer's pick of a shipping option.",
+  properties: {
+    version: {
+      type: "integer",
+      format: "int64",
+      minimum: 0,
+    },
+    line_items: {
+      type: "array",
+      maxItems: 20,
+      items: {
+        $ref: "#/components/schemas/AMBPaymentLineItem",
+      },
+      description:
+        "The order before shipping. Empty when the request named only an `amount`.",
+    },
+    shipping_methods: {
+      type: "array",
+      maxItems: 10,
+      items: {
+        $ref: "#/components/schemas/AMBPaymentShippingMethod",
+      },
+      description:
+        "The shipping options the customer chooses from. The first is the default. Omitted when none.",
+    },
+  },
+} as const;
+
+export const AMBPaymentAddressSchema = {
+  type: "object",
+  additionalProperties: false,
+  properties: {
+    lines: {
+      type: "array",
+      maxItems: 4,
+      items: {
+        type: "string",
+        minLength: 1,
+      },
+      description: "Street address lines, first line first.",
+    },
+    locality: {
+      type: "string",
+      minLength: 1,
+      description: "City or town.",
+    },
+    sub_locality: {
+      type: "string",
+      minLength: 1,
+      description: "District or neighbourhood, where the country uses one.",
+    },
+    administrative_area: {
+      type: "string",
+      minLength: 1,
+      description: "State, province or region.",
+    },
+    sub_administrative_area: {
+      type: "string",
+      minLength: 1,
+      description: "County or other subdivision, where the country uses one.",
+    },
+    postal_code: {
+      type: "string",
+      minLength: 1,
+    },
+    country_code: {
+      type: "string",
+      minLength: 2,
+      maxLength: 2,
+      pattern: "^[A-Z]{2}$",
+      description: "ISO 3166-1 alpha-2 country code.",
+    },
+  },
+} as const;
+
+export const AMBPaymentContactSchema = {
+  type: "object",
+  additionalProperties: false,
+  "x-sensitive": true,
+  description:
+    "Contact details the customer confirmed on the Apple Pay sheet. Holds only the fields the payment asked for that Apple returned.",
+  properties: {
+    given_name: {
+      type: "string",
+      minLength: 1,
+    },
+    family_name: {
+      type: "string",
+      minLength: 1,
+    },
+    phonetic_given_name: {
+      type: "string",
+      minLength: 1,
+    },
+    phonetic_family_name: {
+      type: "string",
+      minLength: 1,
+    },
+    email: {
+      type: "string",
+      minLength: 1,
+    },
+    phone_number: {
+      type: "string",
+      minLength: 1,
+    },
+    address: {
+      $ref: "#/components/schemas/AMBPaymentAddress",
+    },
+  },
+} as const;
+
+export const AMBPaymentStatusSchema = {
+  type: "string",
+  minLength: 1,
+  enum: [
+    "pending",
+    "processing",
+    "succeeded",
+    "failed",
+    "expired",
+    "cancelled",
+  ],
+  description:
+    "Payment request status:\n\n- `pending`: Awaiting a payment attempt. A retryable decline returns the\n  request to this status so the customer can try again before it expires.\n- `processing`: A payment attempt is in progress or its provider outcome is\n  unresolved. Wait for reconciliation before requesting another payment.\n- `succeeded`: The provider confirmed payment of `total_amount` in the\n  payment currency. Terminal.\n- `failed`: The request stopped because of a non-retryable payment or\n  dispatch failure. See `last_error` for the reason. Terminal.\n- `expired`: The request expired while awaiting a payment attempt. Terminal.\n- `cancelled`: The provider cancelled the payment, or the payment connection\n  was disconnected before payment could proceed. Terminal.\n",
+} as const;
+
+export const AMBPaymentErrorSchema = {
+  type: "object",
+  additionalProperties: false,
+  required: ["code", "description"],
+  properties: {
+    code: {
+      type: "string",
+      minLength: 1,
+    },
+    description: {
+      type: "string",
+      minLength: 1,
+    },
+  },
+} as const;
+
+export const AMBPaymentSchema = {
+  type: "object",
+  additionalProperties: false,
+  required: [
+    "id",
+    "conversation_id",
+    "business_account_id",
+    "connection_id",
+    "provider",
+    "environment",
+    "simulated",
+    "method",
+    "order_reference",
+    "amount",
+    "currency_code",
+    "status",
+    "message_id",
+    "expires_at",
+    "last_error",
+    "verified_at",
+    "provider_reference",
+    "created_at",
+    "updated_at",
+    "version",
+  ],
+  properties: {
+    id: {
+      $ref: "#/components/schemas/AMBPaymentID",
+    },
+    conversation_id: {
+      $ref: "#/components/schemas/AMBConversationID",
+    },
+    business_account_id: {
+      $ref: "#/components/schemas/AMBBusinessID",
+    },
+    connection_id: {
+      $ref: "#/components/schemas/AMBPaymentConnectionID",
+    },
+    provider: {
+      $ref: "#/components/schemas/AMBPaymentProvider",
+    },
+    environment: {
+      $ref: "#/components/schemas/AMBPaymentEnvironment",
+    },
+    simulated: {
+      type: "boolean",
+      description:
+        "True when the local test simulator produced this lifecycle. A simulated success is not provider or device verification.",
+    },
+    method: {
+      $ref: "#/components/schemas/AMBPaymentMethod",
+    },
+    description: {
+      type: "string",
+      minLength: 1,
+      maxLength: 100,
+      description:
+        "Human-readable payment description shown in the Messages bubble, limited to 256 UTF-8 bytes. Optional for compatibility with existing requests.",
+    },
+    order_reference: {
+      type: "string",
+      minLength: 1,
+      maxLength: 128,
+    },
+    amount: {
+      type: "string",
+      minLength: 1,
+      pattern: "^(?:0\\.[0-9]*[1-9][0-9]*|[1-9][0-9]*(?:\\.[0-9]+)?)$",
+      description:
+        "Requested amount in exact decimal units of the payment currency, before any shipping option. It is a whole number of minor units, at most 99,999,999 minor units. Extra trailing zeroes are allowed. The customer pays `total_amount`.\n",
+    },
+    total_amount: {
+      type: "string",
+      minLength: 1,
+      pattern: "^(?:0\\.[0-9]*[1-9][0-9]*|[1-9][0-9]*(?:\\.[0-9]+)?)$",
+      description:
+        "What the customer pays: the checkout's line items plus the chosen shipping option. Until a payment succeeds, including one that fails, expires or is cancelled, it is the line items plus the option the customer last picked, or the first. Equals `amount` when the request offered no shipping options and no checkout update changed it. Can be absent from a replayed response or event, and then the customer pays `amount`.\n",
+    },
+    currency_code: {
+      type: "string",
+      minLength: 3,
+      maxLength: 3,
+      pattern: "^[A-Z]{3}$",
+    },
+    shipping_contact_fields: {
+      type: "array",
+      items: {
+        $ref: "#/components/schemas/AMBPaymentContactField",
+      },
+      description:
+        "The shipping contact details the payment asked for, from the request or its template. Omitted when none.",
+    },
+    billing_contact_fields: {
+      type: "array",
+      items: {
+        $ref: "#/components/schemas/AMBPaymentContactField",
+      },
+      description:
+        "The billing contact details the payment asked for, from the request or its template. Omitted when none.",
+    },
+    checkout: {
+      $ref: "#/components/schemas/AMBPaymentCheckout",
+      description:
+        "The checkout the Apple Pay sheet shows, as the request set it and the checkout update URL last changed it. Omitted when the request offered no shipping options and no sheet change was saved.",
+    },
+    fallback_url: {
+      type: "string",
+      minLength: 1,
+      maxLength: 2048,
+      format: "uri",
+      description:
+        "The page Apple opens for devices without Apple Pay, the request's or its template's rendered link. Omitted when none.",
+    },
+    shipping_method: {
+      description:
+        "The shipping option the customer paid with. Null until the payment succeeds or when the request offered none, and left out of the `amb.payment.updated` event then.",
+      oneOf: [
+        {
+          $ref: "#/components/schemas/AMBPaymentShippingMethod",
+        },
+        {
+          type: "null",
+        },
+      ],
+    },
+    shipping_contact: {
+      description:
+        "The shipping contact the customer confirmed. Returned only by List conversation payments once the payment succeeds. Null in create responses, when the payment asked for none, or when Apple returned none of the requested details. Never in the `amb.payment.updated` event.",
+      oneOf: [
+        {
+          $ref: "#/components/schemas/AMBPaymentContact",
+        },
+        {
+          type: "null",
+        },
+      ],
+    },
+    billing_contact: {
+      description:
+        "The billing contact the customer confirmed. Returned only by List conversation payments once the payment succeeds. Null in create responses, when the payment asked for none, or when Apple returned none of the requested details. Never in the `amb.payment.updated` event.",
+      oneOf: [
+        {
+          $ref: "#/components/schemas/AMBPaymentContact",
+        },
+        {
+          type: "null",
+        },
+      ],
+    },
+    status: {
+      $ref: "#/components/schemas/AMBPaymentStatus",
+    },
+    message_id: {
+      oneOf: [
+        {
+          $ref: "#/components/schemas/AMBMessageID",
+        },
+        {
+          type: "null",
+        },
+      ],
+    },
+    expires_at: {
+      type: "string",
+      minLength: 1,
+      format: "date-time",
+    },
+    last_error: {
+      oneOf: [
+        {
+          $ref: "#/components/schemas/AMBPaymentError",
+        },
+        {
+          type: "null",
+        },
+      ],
+    },
+    verified_at: {
+      type: ["string", "null"],
+      minLength: 1,
+      format: "date-time",
+    },
+    provider_account_reference: {
+      type: "string",
+      minLength: 1,
+      description:
+        "Provider merchant account reference recorded for this payment. Omitted when unavailable.",
+    },
+    provider_reference: {
+      type: ["string", "null"],
+      minLength: 1,
+      description:
+        "Read-only diagnostic reference for the connected provider transaction.",
+    },
+    created_at: {
+      type: "string",
+      minLength: 1,
+      format: "date-time",
+    },
+    updated_at: {
+      type: "string",
+      minLength: 1,
+      format: "date-time",
+    },
+    version: {
+      type: "integer",
+      format: "int64",
+      minimum: 1,
+    },
+  },
+  example: {
+    id: "apay_01krdgeqcxet5s7t44vh8rt9mg",
+    conversation_id: "acv_01krdgeqcxet5s7t44vh8rt9mg",
+    business_account_id: "abz_01krdgeqcxet5s7t44vh8rt9mg",
+    connection_id: "apcon_01krdgeqcxet5s7t44vh8rt9mg",
+    provider: "stripe",
+    environment: "test",
+    simulated: false,
+    method: "apple_pay",
+    description: "Spring bouquet",
+    order_reference: "FL-4821",
+    amount: "120.00",
+    total_amount: "120.00",
+    currency_code: "USD",
+    status: "pending",
+    message_id: "amb_01krdgeqcxet5s7t44vh8rt9mg",
+    expires_at: "2026-12-04T10:15:00Z",
+    last_error: null,
+    verified_at: null,
+    provider_reference: null,
+    created_at: "2026-12-04T10:00:00Z",
+    updated_at: "2026-12-04T10:00:00Z",
+    version: 1,
+  },
+} as const;
+
+export const AMBPaymentListSchema = {
+  allOf: [
+    {
+      type: "object",
+      required: ["data"],
+      properties: {
+        data: {
+          type: "array",
+          items: {
+            $ref: "#/components/schemas/AMBPayment",
+          },
+        },
+      },
+    },
+    {
+      $ref: "#/components/schemas/_ListEnvelope",
+    },
+  ],
+} as const;
+
+export const AMBPaymentBillingContactFieldSchema = {
+  type: "string",
+  minLength: 1,
+  enum: ["postal_address", "name"],
+  description:
+    "A billing contact detail Apple Pay asks the customer to confirm. Apple Pay returns only these on the billing contact:\n\n- `postal_address`: Street address, city, region, postal code and country.\n- `name`: Given and family name.\n",
+} as const;
+
+export const AMBPaymentTemplateSchema = {
+  type: "object",
+  additionalProperties: false,
+  description:
+    "An Apple Pay message template reference. Identify the template by `id` or `slug`. Supply exactly one reference, optionally select a language, and pass variable values in `parameters`.\n",
+  oneOf: [
+    {
+      required: ["id"],
+    },
+    {
+      required: ["slug"],
+    },
+  ],
+  properties: {
+    id: {
+      description: "The workspace Apple Pay message template to send, by ID.",
+      $ref: "#/components/schemas/AMBTemplateID",
+    },
+    slug: {
+      allOf: [
+        {
+          $ref: "#/components/schemas/TemplateSlug",
+        },
+      ],
+      description:
+        "The workspace Apple Pay message template to send, by its immutable slug. Read the template's live version to see its variables.\n",
+      example: "fernlight_order",
+    },
+    language: {
+      allOf: [
+        {
+          $ref: "#/components/schemas/LanguageTag",
+        },
+      ],
+      description:
+        "Which of the template's languages to send. When the template does not have the language you ask for, its `on_missing_language` setting decides whether the closest available language is sent instead or the request is rejected. Omit it to send the first of these the template has: the conversation's locale, the business's default locale, then the template's default language. A request that omits it is never rejected for its language, and `language_source_required` does not apply.\n",
+      example: "fr",
+    },
+    parameters: {
+      type: "object",
+      additionalProperties: true,
+      description:
+        "Values for the template's variables, keyed by variable name. Read the live version to see the accepted keys and formats. Bird fills `amount`, `currency_code` and `order_reference` from the payment request, so passing any of them returns `422`. A missing required key, an undeclared key, an invalid value, or a serialized object over 16 KiB also returns `422`.\n",
+      example: {
+        first_name: "Avery",
+      },
+    },
+  },
+} as const;
+
+export const AMBPaymentCreateSchema = {
+  type: "object",
+  additionalProperties: false,
+  required: ["environment", "order_reference", "amount", "currency_code"],
+  not: {
+    anyOf: [
+      {
+        required: ["template", "description"],
+        properties: {
+          template: {},
+          description: {},
+        },
+      },
+      {
+        required: ["template", "total_label"],
+        properties: {
+          template: {},
+          total_label: {},
+        },
+      },
+    ],
+  },
+  properties: {
+    environment: {
+      $ref: "#/components/schemas/AMBPaymentEnvironment",
+    },
+    description: {
+      type: "string",
+      minLength: 1,
+      maxLength: 100,
+      description:
+        "Human-readable payment description shown in the Messages bubble, limited to 256 UTF-8 bytes. Optional for compatibility with existing requests. Sending it with `template`, which sets the bubble, returns `422`.",
+    },
+    order_reference: {
+      type: "string",
+      minLength: 1,
+      maxLength: 128,
+      description:
+        "Your reference for the order, such as your order number. Bird refuses the request while the business already has an unresolved or successful payment for the same reference in the same environment.",
+      example: "FL-4821",
+    },
+    amount: {
+      type: "string",
+      minLength: 1,
+      pattern: "^(?:0\\.[0-9]*[1-9][0-9]*|[1-9][0-9]*(?:\\.[0-9]+)?)$",
+      description:
+        "Positive order amount in exact decimal units of the payment currency, before any shipping option. It must be a whole number of minor units, at most 99,999,999 minor units, and equal the sum of `line_items` when supplied. Extra trailing zeroes are allowed.\n",
+      example: "120.00",
+    },
+    currency_code: {
+      type: "string",
+      minLength: 3,
+      maxLength: 3,
+      pattern: "^[A-Z]{3}$",
+      description:
+        "The payment currency as an upper-case ISO 4217 code, such as `USD` or `EUR`.",
+      example: "USD",
+    },
+    total_label: {
+      type: "string",
+      minLength: 1,
+      maxLength: 100,
+      description:
+        "Label shown beside the total on the Apple Pay sheet, limited to 100 characters and 256 UTF-8 bytes. Defaults to the configured merchant display name; separate from the message description. With `template`, the sheet shows the template's `total_label`, or the merchant display name when the template has none, and sending `total_label` as well returns `422`.",
+    },
+    line_items: {
+      type: "array",
+      minItems: 1,
+      maxItems: 20,
+      items: {
+        $ref: "#/components/schemas/AMBPaymentLineItem",
+      },
+    },
+    shipping_contact_fields: {
+      type: "array",
+      maxItems: 5,
+      uniqueItems: true,
+      items: {
+        $ref: "#/components/schemas/AMBPaymentContactField",
+      },
+      description:
+        "Shipping contact details Apple Pay asks the customer to confirm, filled from their Wallet. With `template`, leaving it out uses the template's `shipping_contact_fields`, and an empty list asks for none. Once the payment succeeds, List conversation payments returns them as `shipping_contact`. The payment provider records the name, phone number and address as the payment's shipping details, and the email as its billing email. Stripe records shipping details only when both `name` and `postal_address` are asked for.",
+    },
+    billing_contact_fields: {
+      type: "array",
+      maxItems: 2,
+      uniqueItems: true,
+      items: {
+        $ref: "#/components/schemas/AMBPaymentBillingContactField",
+      },
+      description:
+        "Billing contact details Apple Pay asks the customer to confirm. With `template`, leaving it out uses the template's `billing_contact_fields`, and an empty list asks for none. Accepts only `postal_address` and `name`, the details Apple Pay returns on the billing contact. Once the payment succeeds, List conversation payments returns them as `billing_contact`, and the payment provider records them as the payment's billing details.",
+    },
+    shipping_methods: {
+      type: "array",
+      minItems: 1,
+      maxItems: 10,
+      items: {
+        $ref: "#/components/schemas/AMBPaymentShippingMethod",
+      },
+      description:
+        "Shipping options the customer chooses from on the Apple Pay sheet. The first is the default. With options, `amount` and `line_items` cover the order before shipping, the customer pays the line items plus the chosen option, and `line_items` holds at most 19 lines. The configuration's checkout update URL can replace the options and line items while the customer is on the sheet. Each option's total must stay within 99,999,999 minor units and be chargeable by the connection's provider. Controlled test payments can't offer options.\n",
+    },
+    fallback_url: {
+      type: "string",
+      minLength: 1,
+      maxLength: 2048,
+      format: "uri",
+      description:
+        "HTTPS page Apple opens when the customer's device can't pay with Apple Pay, such as your web checkout. With `template`, leaving it out uses the template's `fallback_url`. If that link doesn't render as an HTTPS URL of at most 2,048 bytes without user information, for example because of the `order_reference`, the request returns `422` naming `apple_pay.fallback_url`; send your own `fallback_url` instead.",
+    },
+    template: {
+      allOf: [
+        {
+          $ref: "#/components/schemas/AMBPaymentTemplate",
+        },
+      ],
+      description:
+        "The Apple Pay message template whose bubbles, image and total label the request sends, and whose contact fields and fallback link it takes for the ones it leaves out. The template must be a published Apple Pay message. Bird renders it when it accepts the request, so a template change after Bird queues the message does not alter it. Omit it to send Bird's bubble, titled with `description` or, without one, the total label.\n",
+    },
+  },
+  example: {
+    environment: "test",
+    order_reference: "FL-4821",
+    amount: "120.00",
+    currency_code: "USD",
+    description: "Spring bouquet",
+  },
 } as const;
 
 export const AMBConversationTypingEventSchema = {
@@ -33613,7 +34321,7 @@ export const AMBTemplateSummarySchema = {
     content_kind: {
       readOnly: true,
       description:
-        "Derived message classification, matching the default language's content.\n",
+        "Derived message classification, matching the default language's content. A workspace template reports its draft's kind, which can differ from the live version a send uses. Filter with `live_content_kind` to list templates by what a send uses.\n",
       $ref: "#/components/schemas/AMBContentKind",
     },
     customize_before_use: {
@@ -33986,7 +34694,7 @@ export const AMBTemplateSchema = {
     content_kind: {
       readOnly: true,
       description:
-        "Derived message classification, matching the default language's content. Every language of a version shares one content_kind; a translation changes wording, not message type.\n",
+        "Derived message classification, matching the default language's content. A workspace template reports its draft's kind, which can differ from the live version a send uses. Every language of a version shares one content_kind; a translation changes wording, not message type.\n",
       $ref: "#/components/schemas/AMBContentKind",
     },
     customize_before_use: {
@@ -48656,6 +49364,7 @@ export const WebhookEventTypeSchema = {
     "amb.conversation_closed",
     "amb.conversation_reopened",
     "amb.conversation_started",
+    "amb.payment.updated",
     "amb.received",
     "amb.rejected",
     "amb.send_failed",
@@ -49576,6 +50285,37 @@ export const EventAMBConversationStartedSchema = {
     },
     data: {
       $ref: "#/components/schemas/EventAMBConversationData",
+    },
+  },
+} as const;
+
+export const AMBPaymentUpdatedEventTypeSchema = {
+  type: "string",
+  minLength: 1,
+  enum: ["amb.payment.updated"],
+  description: "Always `amb.payment.updated` for this event.",
+  example: "amb.payment.updated",
+} as const;
+
+export const EventAMBPaymentUpdatedSchema = {
+  type: "object",
+  additionalProperties: false,
+  description:
+    "An Apple Messages for Business payment changed durable state. Consumers deduplicate by payment id and version and ignore older versions.",
+  required: ["type", "timestamp", "data"],
+  properties: {
+    type: {
+      $ref: "#/components/schemas/AMBPaymentUpdatedEventType",
+    },
+    timestamp: {
+      type: "string",
+      minLength: 1,
+      format: "date-time",
+      description: "When Bird committed this payment version.",
+      example: "2026-12-04T10:15:00Z",
+    },
+    data: {
+      $ref: "#/components/schemas/AMBPayment",
     },
   },
 } as const;
@@ -56493,6 +57233,13 @@ export const AutomationPortKeySchema = {
   example: "success",
 } as const;
 
+export const VoiceTrunkGatewayIDSchema = {
+  type: "string",
+  minLength: 1,
+  pattern: "^vtg_[0-9a-hjkmnp-tv-z]{26}$",
+  example: "vtg_01krdgeqcxet5s7t44vh8rt9mg",
+} as const;
+
 export const BillingRateItemSortFieldSchema = {
   type: "string",
   description: "Field that orders a rate card listed by item.",
@@ -58611,13 +59358,6 @@ export const VoiceTrunkUpdateSchema = {
         "Deprecated: use `workspace_users_enabled`. A request that sends both with different values is rejected.\n",
     },
   },
-} as const;
-
-export const VoiceTrunkGatewayIDSchema = {
-  type: "string",
-  minLength: 1,
-  pattern: "^vtg_[0-9a-hjkmnp-tv-z]{26}$",
-  example: "vtg_01krdgeqcxet5s7t44vh8rt9mg",
 } as const;
 
 export const VoiceTrunkGatewaySchema = {
@@ -64088,6 +64828,9 @@ export const WebhookEventWritableSchema = {
       $ref: "#/components/schemas/EventAMBConversationStarted",
     },
     {
+      $ref: "#/components/schemas/EventAMBPaymentUpdated",
+    },
+    {
       $ref: "#/components/schemas/EventAMBReceivedWritable",
     },
     {
@@ -64286,6 +65029,7 @@ export const WebhookEventWritableSchema = {
         "#/components/schemas/EventAMBConversationReopened",
       "amb.conversation_started":
         "#/components/schemas/EventAMBConversationStarted",
+      "amb.payment.updated": "#/components/schemas/EventAMBPaymentUpdated",
       "amb.received": "#/components/schemas/EventAMBReceivedWritable",
       "amb.rejected": "#/components/schemas/EventAMBRejectedWritable",
       "amb.send_failed": "#/components/schemas/EventAMBSendFailedWritable",

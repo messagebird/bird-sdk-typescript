@@ -34,6 +34,7 @@ export class AmbBusinessAccountsSubmissionsResource extends Resource {
    *     readiness_attachment_id: "tca_01krdgeqcxet5s7t44vh8rt9mg",
    *     use_cases_attachment_id: "tca_01krdgeqcxet5s7t44vh8rt9mh",
    *     video_attachment_id: "tca_01krdgeqcxet5s7t44vh8rt9mj",
+   *     business_website: "https://www.example.com",
    *   },
    * );
    * console.log(result);

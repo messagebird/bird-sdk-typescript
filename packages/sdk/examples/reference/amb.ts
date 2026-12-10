@@ -51,6 +51,7 @@ export async function ambBusinessAccountsSubmissionsCreate() {
       readiness_attachment_id: "tca_01krdgeqcxet5s7t44vh8rt9mg",
       use_cases_attachment_id: "tca_01krdgeqcxet5s7t44vh8rt9mh",
       video_attachment_id: "tca_01krdgeqcxet5s7t44vh8rt9mj",
+      business_website: "https://www.example.com",
     },
   );
   console.log(result);
@@ -125,6 +126,31 @@ export async function ambConversationsRequestAuthentication() {
     { idempotencyKey },
   );
   console.log(auth.id, auth.status);
+}
+
+export async function ambConversationsRequestPayment() {
+  // Reuse the key only when retrying the same request. A replay returns the original payment.
+  const idempotencyKey = process.env.IDEMPOTENCY_KEY ?? crypto.randomUUID();
+  const payment = await bird.amb.conversations.requestPayment(
+    "acv_01krdgeqcxet5s7t44vh8rt9mg",
+    {
+      environment: "test",
+      order_reference: "FL-4821",
+      amount: "120.00",
+      currency_code: "USD",
+      description: "Spring bouquet",
+    },
+    { idempotencyKey },
+  );
+  console.log(payment.id, payment.status);
+}
+
+export async function ambConversationsListPayments() {
+  const result = await bird.amb.conversations.listPayments(
+    "acv_01krdgeqcxet5s7t44vh8rt9mg",
+    { limit: 2 },
+  );
+  console.log(result);
 }
 
 export async function ambConversationsList() {

@@ -1,8 +1,8 @@
-<!-- The hero lives in this package's assets/ and is served from the public mirror, so npm and GitHub both load it. Its source is clients/typescript/readme-hero/hero.html in Bird's monorepo. -->
+<!-- The hero is served from bird.com so npm and GitHub load the same file. Keep assets/readme-hero-*.png: README pages of earlier releases load them from the mirror's main branch. -->
 <a href="https://bird.com/docs/sdks/typescript">
   <picture>
-    <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/messagebird/bird-sdk-typescript/main/packages/sdk/assets/readme-hero-light.png">
-    <img alt="Send email, SMS and WhatsApp from TypeScript: a Bird SDK code sample that sends an email and prints its ID with the status accepted" src="https://raw.githubusercontent.com/messagebird/bird-sdk-typescript/main/packages/sdk/assets/readme-hero-dark.png" width="100%">
+    <source media="(prefers-color-scheme: dark)" srcset="https://bird.com/images/sdks/readme-hero/sdk-dark.png">
+    <img alt="Send email, SMS, and WhatsApp from TypeScript: a Bird SDK code sample that sends an email and prints its ID with the status accepted" src="https://bird.com/images/sdks/readme-hero/sdk-light.png" width="100%">
   </picture>
 </a>
 
@@ -26,7 +26,7 @@
 
 # @messagebird/sdk
 
-The official TypeScript SDK for the [Bird](https://bird.com) API. Send email, SMS and WhatsApp, verify customers, look up phone numbers and publish Realtime events from one typed client. Requests and responses are typed from Bird's public API, and failures throw errors you narrow with `instanceof`. Automatic retries reuse one [idempotency key](https://bird.com/docs/guides/idempotency), so a supported operation replays its first response instead of running twice. The SDK runs on Node.js, Bun, Deno and edge runtimes; the examples below read the API key from `process.env`, so on a runtime without it, pass the key from your platform's secret binding.
+The official TypeScript SDK for the [Bird](https://bird.com) API. Send email, SMS, and WhatsApp, reply to customers in Apple Messages for Business, place voice calls, verify customers, look up phone numbers, and publish Realtime events from one typed client. Requests and responses are typed from Bird's public API, and failures throw errors you narrow with `instanceof`. Automatic retries reuse one [idempotency key](https://bird.com/docs/guides/idempotency), so a retried send is accepted only once. The SDK runs on Node.js, Bun, Deno, and edge runtimes; the examples below read the API key from `process.env`, so on a runtime without it, pass the key from your platform's secret binding.
 
 ## Requirements
 
@@ -42,7 +42,7 @@ npm install @messagebird/sdk
 # or: bun add @messagebird/sdk
 ```
 
-> This SDK is generated from Bird's public OpenAPI bundle inside Bird's internal monorepo, which is the single source of truth; this repository tracks tagged releases. Generation runs in the monorepo, so `pnpm generate` won't work from a clone here — see [contribution guide](https://github.com/messagebird/bird-sdk-typescript/blob/main/CONTRIBUTING.md).
+> This repository is a read-only release mirror tracking tagged releases. Code generation runs upstream, so `pnpm generate` does not run from a clone here. See the [contribution guide](https://github.com/messagebird/bird-sdk-typescript/blob/main/CONTRIBUTING.md).
 
 ## Quickstart
 
@@ -72,7 +72,7 @@ Set channel defaults and the webhook secret once at construction. Defaulted fiel
 ```ts
 const bird = new BirdClient({
   apiKey: process.env.BIRD_API_KEY!,
-  email: { from: "hello@acme.com" }, // now optional in email.send
+  email: { from: "hello@example.com" }, // now optional in email.send
   webhooks: { secret: process.env.BIRD_WEBHOOK_SECRET! },
 });
 
@@ -128,7 +128,7 @@ Pass an `Idempotency-Key` so a retry replays the stored answer instead of buying
 
 ## Webhooks
 
-`unwrap` verifies a delivery's Standard Webhooks signature and returns a typed, discriminated event. **Pass the raw request body** — never the parsed JSON. Set the signing secret once via `webhooks: { secret }` on the client (or pass `{ secret }` per call).
+`unwrap` verifies a delivery's Standard Webhooks signature and returns a typed, discriminated event. **Pass the raw request body**, never the parsed JSON. Set the signing secret once via `webhooks: { secret }` on the client (or pass `{ secret }` per call).
 
 ```ts
 const event = bird.webhooks.unwrap(rawBody, request.headers);
@@ -136,15 +136,15 @@ switch (event.type) {
   case "email.delivered":
     console.log(event.data.email_id, event.data.recipient); // narrowed by event.type
     break;
-  default: // unknown future events land here — forward-compatible
+  default: // unknown future events land here (forward-compatible)
 }
 ```
 
-Manage the endpoints themselves on the same resource: `create` returns the signing secret once (it can only be rotated afterwards), and `list`, `get`, `update`, `delete`, `test`, `attempts`, `replay` and `rotateSecret` cover the rest.
+Manage the endpoints themselves on the same resource: `create` returns the signing secret once (it can only be rotated afterwards), and `list`, `get`, `update`, `delete`, `test`, `attempts`, `replay`, and `rotateSecret` cover the rest.
 
 ```ts
 const endpoint = await bird.webhooks.create({
-  url: "https://acme.com/hooks/bird",
+  url: "https://example.com/hooks/bird",
   events: ["email.delivered", "email.bounced"],
 });
 // endpoint.secret is shown only once: save it to your secret store, never to logs.
@@ -198,12 +198,12 @@ And `.withResponse()` exposes transport metadata (status, headers, request id) o
 
 ```ts
 const { data, response } = await bird.email.list().withResponse();
-response.headers.get("ratelimit"); // e.g. "api_list";r=842;t=35, see bird.com/docs/guides/rate-limits
+response.headers.get("ratelimit"); // for example, "api_list";r=842;t=35, see bird.com/docs/guides/rate-limits
 ```
 
 ## Escape hatch
 
-For endpoints the typed resources don't cover yet, `request<T>()` runs the full lifecycle (auth, retries, idempotency, error mapping) — you supply the response type:
+For endpoints the typed resources don't cover yet, `request<T>()` runs the full lifecycle (auth, retries, idempotency, error mapping), and you supply the response type:
 
 ```ts
 const received = await bird.request<InboundMessageList>({
@@ -230,9 +230,9 @@ On Node.js, `clientCertificate: { cert: "client.pem", key: "client.key" }` prese
 
 ## Apple Messages quickstart
 
-Use `bird.amb.send` to reply to an open, customer-initiated conversation as a configured, connected business account. Set `BIRD_API_KEY` and `AMB_CONVERSATION_ID`, then run the [Apple Messages example](https://github.com/messagebird/bird-sdk-typescript/blob/main/packages/sdk/examples/quickstart-amb.ts). The key needs `amb:read`, `amb:write` and `amb_management:read`.
+Use `bird.amb.send` to reply to an open, customer-initiated conversation as a configured, connected business account. Set `BIRD_API_KEY` and `AMB_CONVERSATION_ID`, then run the [Apple Messages example](https://github.com/messagebird/bird-sdk-typescript/blob/main/packages/sdk/examples/quickstart-amb.ts). The key needs `amb:read`, `amb:write`, and `amb_management:read`.
 
-The example sends a real reply. Verify the recipient and content before running it. `accepted` means queued; `sent` means Apple gateway acceptance, not device delivery or a read receipt. Request authentication in a conversation with `bird.amb.conversations.requestAuthentication` and read the result with `getAuthentication`. Native payment and invitation requests are not part of this public channel release.
+The example sends a real reply. Verify the recipient and content before running it. `accepted` means queued; `sent` means Apple gateway acceptance, not device delivery or a read receipt. Request authentication in a conversation with `bird.amb.conversations.requestAuthentication` and read the result with `getAuthentication`, or request Apple Pay with `requestPayment` and inspect outcomes with `listPayments`. Invitation requests are not part of this public channel release.
 
 ## Client enrichment
 

@@ -965,6 +965,8 @@ export type {
   AmbConversationsListMessagesQuery,
   AmbConversationsTypingParams,
   AmbConversationsRequestAuthenticationParams,
+  AmbConversationsRequestPaymentParams,
+  AmbConversationsListPaymentsQuery,
   AmbConversationsListQuery,
   AmbConversation,
 } from "./resources/ambConversations.gen.js";

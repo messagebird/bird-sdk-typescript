@@ -5,8 +5,8 @@ import { signSipUserToken } from "../src/sip-user-token.js";
 // The test vector the SIP users guide published, which
 // backend/internal/app/voice/sipusers/digest.go verifies.
 const vector = {
-  secret: "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
-  keyNumber: 1,
+  key: "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+  secret: "bsk_1_AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
   issuedAt: 1796115600,
   trunkDomain: "01kxp5bb9qf878642atrf0xy5r.trunk.eu1.sip.bird.com",
   externalId: "agent-1042",
@@ -24,7 +24,6 @@ describe("signSipUserToken", () => {
     vi.setSystemTime(vector.issuedAt * 1000);
     const credential = await signSipUserToken({
       secret: vector.secret,
-      keyNumber: vector.keyNumber,
       trunkDomain: vector.trunkDomain.toUpperCase(),
       externalId: vector.externalId.toUpperCase(),
       lifetimeSeconds: 3600,
@@ -40,7 +39,9 @@ describe("signSipUserToken", () => {
 
   it.each([
     { secret: "too-short" },
-    { keyNumber: 65536 },
+    { secret: vector.key },
+    { secret: `bsk_65536_${vector.key}` },
+    { secret: `bsk__${vector.key}` },
     { lifetimeSeconds: 299 },
     { lifetimeSeconds: 604801 },
     { trunkDomain: "sip.example.com" },
@@ -53,7 +54,6 @@ describe("signSipUserToken", () => {
     await expect(
       signSipUserToken({
         secret: vector.secret,
-        keyNumber: vector.keyNumber,
         trunkDomain: vector.trunkDomain,
         externalId: vector.externalId,
         ...override,

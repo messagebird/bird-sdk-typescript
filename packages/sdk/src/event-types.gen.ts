@@ -11,6 +11,7 @@ export const WebhookEventType = {
   AmbConversationClosed: "amb.conversation_closed",
   AmbConversationReopened: "amb.conversation_reopened",
   AmbConversationStarted: "amb.conversation_started",
+  AmbPaymentUpdated: "amb.payment.updated",
   AmbReceived: "amb.received",
   AmbRejected: "amb.rejected",
   AmbSendFailed: "amb.send_failed",

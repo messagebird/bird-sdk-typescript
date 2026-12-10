@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.2
+
+- Update the README header image to the new Bird design.
+
 ## 0.4.1
 
 - The npm README now opens with an overview, a Quickstart link, Realtime guides and install commands, and types its connection and sign-in error handlers for strict TypeScript.

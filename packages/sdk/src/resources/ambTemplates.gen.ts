@@ -10,7 +10,7 @@ export type AmbTemplatesListQuery = NonNullable<ListAmbTemplatesData["query"]>;
 
 export class AmbTemplatesResourceBase extends Resource {
   /**
-   * List workspace and built-in Apple Messages templates as a cursor page. Filter by scope, category, status, content kind, language, or a search across slug, name, and description. Read a version to retrieve content and variables.
+   * List workspace and built-in Apple Messages templates as a cursor page. Filter by scope, category, status, content kind, the live version's kind, whether the live version has required variables, language, or a search across slug, name, and description. Read a version to retrieve content and variables.
    */
   list(query?: AmbTemplatesListQuery, options?: RequestOptions): PaginatedPromise<AmbTemplateSummary> {
     return this.paginated<AmbTemplateSummary>("GET", options, ({ signal, headers }, cursor) =>
