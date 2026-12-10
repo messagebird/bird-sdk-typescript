@@ -445,6 +445,8 @@ export type ListEnvelopeWithTotal = ListEnvelope & {
   total?: number | null;
 };
 
+export type EmailBlockId = string;
+
 export type AssetId = string;
 
 /**
@@ -23987,8 +23989,6 @@ export type EmailCompetitiveVolumeSeries = {
  * Field used to order reusable email blocks.
  */
 export type EmailBlockSortField = "created_at" | "name";
-
-export type EmailBlockId = string;
 
 /**
  * A reusable email section with independently editable languages.

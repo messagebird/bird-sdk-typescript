@@ -668,6 +668,13 @@ export const _ListEnvelopeWithTotalSchema = {
   ],
 } as const;
 
+export const EmailBlockIDSchema = {
+  type: "string",
+  minLength: 1,
+  pattern: "^ebl_[0-9a-hjkmnp-tv-z]{26}$",
+  example: "ebl_01krdgeqcxet5s7t44vh8rt9mg",
+} as const;
+
 export const AssetIDSchema = {
   type: "string",
   minLength: 1,
@@ -43716,13 +43723,6 @@ export const EmailBlockSortFieldSchema = {
   description: "Field used to order reusable email blocks.",
   enum: ["created_at", "name"],
   default: "created_at",
-} as const;
-
-export const EmailBlockIDSchema = {
-  type: "string",
-  minLength: 1,
-  pattern: "^ebl_[0-9a-hjkmnp-tv-z]{26}$",
-  example: "ebl_01krdgeqcxet5s7t44vh8rt9mg",
 } as const;
 
 export const EmailBlockSchema = {
