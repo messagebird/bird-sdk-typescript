@@ -29,6 +29,10 @@ Revision zero initializes settings, and enabling requires complete selections.
 Read `email.inbox_insights.seed_tests.configuration.get` for the sending domain first and
 use its available list type, engagement profile and `regions[].value` names verbatim: they
 are not checked on save, and an unavailable one ends later runs with selection_unavailable.
+Before enabling or saving new selections, check providers with
+`email.inbox_insights.seed_tests.preview`: runs created after saving use these regions
+(existing runs keep theirs), and Gmail is in Primary Webmail. The preview spends no
+allowance.
 Disabling permanently stops existing runs' ungranted copies; re-enabling does not resume
 them. Already granted copies may still send. The response includes the workspace trigger
 address. While seeding is enabled, an eligible send to the trigger address starts a seed

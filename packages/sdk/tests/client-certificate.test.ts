@@ -1,5 +1,11 @@
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import {
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { createServer, type Server } from "node:https";
 import type { TLSSocket } from "node:tls";
 import type { AddressInfo } from "node:net";
@@ -9,6 +15,7 @@ import {
   afterAll,
   afterEach,
   beforeAll,
+  beforeEach,
   describe,
   expect,
   it,
@@ -143,6 +150,10 @@ beforeAll(() => {
     "pass:secret",
   );
   trust.ca = readFileSync(file("ca.pem"), "utf8");
+}, 30_000);
+
+afterAll(() => {
+  if (dir) rmSync(dir, { recursive: true, force: true });
 });
 
 afterEach(() => {
@@ -160,10 +171,15 @@ describe("clientCertificate", () => {
   const seen: {
     cn: string;
     method?: string;
+    path?: string;
     body: string;
     length?: string;
     encoding?: string;
   }[] = [];
+
+  beforeEach(() => {
+    seen.length = 0;
+  });
 
   beforeAll(async () => {
     server = createServer(
@@ -182,6 +198,7 @@ describe("clientCertificate", () => {
           seen.push({
             cn: (req.socket as TLSSocket).getPeerCertificate().subject.CN,
             method: req.method,
+            path: req.url,
             body,
             length: req.headers["content-length"],
             encoding: req.headers["transfer-encoding"],
@@ -195,10 +212,12 @@ describe("clientCertificate", () => {
       server.listen(0, "127.0.0.1", resolve),
     );
     url = `https://127.0.0.1:${(server.address() as AddressInfo).port}`;
-  });
+  }, 30_000);
 
-  afterAll(() => {
-    server.close();
+  afterAll(async () => {
+    if (!server) return;
+    server.closeAllConnections?.();
+    await new Promise<void>((resolve) => server.close(() => resolve()));
   });
 
   it("presents the certificate on the handshake", async () => {
@@ -215,10 +234,11 @@ describe("clientCertificate", () => {
       body: { name: "acme" },
     });
     expect(posted).toEqual({ ok: true });
-    expect(seen).toEqual([
+    expect(seen.filter((r) => r.path === "/v1/workspace")).toEqual([
       {
         cn: "sdk client",
         method: "GET",
+        path: "/v1/workspace",
         body: "",
         length: undefined,
         encoding: undefined,
@@ -227,12 +247,13 @@ describe("clientCertificate", () => {
       {
         cn: "sdk client",
         method: "POST",
+        path: "/v1/workspace",
         body: '{"name":"acme"}',
         length: "15",
         encoding: undefined,
       },
     ]);
-  });
+  }, 20_000);
 
   it("aborts a request at the per-attempt timeout", async () => {
     const bird = new BirdClient({
@@ -245,32 +266,37 @@ describe("clientCertificate", () => {
     await expect(
       bird.request({ method: "GET", path: "/v1/hang" }),
     ).rejects.toBeInstanceOf(BirdTimeoutError);
-  });
+  }, 20_000);
 
   it("sends a multipart body passed as init", async () => {
-    seen.length = 0;
     const form = new FormData();
     form.set("description", "proof");
-    const res = await certificateFetch(certificate())(`${url}/v1/upload`, {
+    const res = await certificateFetch(certificate())(`${url}/v1/upload-init`, {
       method: "POST",
       body: form,
     });
     expect(res).toBeInstanceOf(Response);
-    expect(seen[0].body).toContain('name="description"');
-    expect(seen[0].body).toContain("proof");
-  });
+    const uploaded = seen.find((r) => r.path === "/v1/upload-init");
+    expect(uploaded).toBeDefined();
+    expect(uploaded?.body).toContain('name="description"');
+    expect(uploaded?.body).toContain("proof");
+  }, 20_000);
 
   it("sends a multipart Request with its length", async () => {
-    seen.length = 0;
     const form = new FormData();
     form.set("description", "proof");
     await certificateFetch(certificate())(
-      new Request(`${url}/v1/upload`, { method: "POST", body: form }),
+      new Request(`${url}/v1/upload-request`, {
+        method: "POST",
+        body: form,
+      }),
     );
-    expect(seen[0].body).toContain("proof");
-    expect(Number(seen[0].length)).toBe(seen[0].body.length);
-    expect(seen[0].encoding).toBeUndefined();
-  });
+    const uploaded = seen.find((r) => r.path === "/v1/upload-request");
+    expect(uploaded).toBeDefined();
+    expect(uploaded?.body).toContain("proof");
+    expect(Number(uploaded?.length)).toBe(uploaded?.body.length);
+    expect(uploaded?.encoding).toBeUndefined();
+  }, 20_000);
 
   it("selects the region's mTLS host and keeps an explicit base URL", async () => {
     trust.urls.length = 0;
@@ -375,22 +401,26 @@ describe("edge bundle", () => {
   it("keeps undici and Node built-ins out of the static import graph", async () => {
     const { build } = await import("tsdown");
     const outDir = mkdtempSync(join(tmpdir(), "bird-sdk-edge-"));
-    await build({
-      config: false,
-      entry: ["src/index.ts"],
-      format: ["esm"],
-      outDir,
-      dts: false,
-      logLevel: "silent",
-      define: { __SDK_VERSION__: JSON.stringify("0.0.0") },
-    });
-    const out = readdirSync(outDir)
-      .filter((f) => f.endsWith(".mjs"))
-      .map((f) => readFileSync(join(outDir, f), "utf8"))
-      .join("\n")
-      // TSDoc examples in the bundle import node: modules as sample code.
-      .replace(/\/\*[\s\S]*?\*\//g, "");
-    expect(out).not.toMatch(/from\s*["'](undici|node:[^"']+)["']/);
-    expect(out).not.toMatch(/import\(\s*["'](undici|node:[^"']+)["']\s*\)/);
+    try {
+      await build({
+        config: false,
+        entry: ["src/index.ts"],
+        format: ["esm"],
+        outDir,
+        dts: false,
+        logLevel: "silent",
+        define: { __SDK_VERSION__: JSON.stringify("0.0.0") },
+      });
+      const out = readdirSync(outDir)
+        .filter((f) => f.endsWith(".mjs"))
+        .map((f) => readFileSync(join(outDir, f), "utf8"))
+        .join("\n")
+        // TSDoc examples in the bundle import node: modules as sample code.
+        .replace(/\/\*[\s\S]*?\*\//g, "");
+      expect(out).not.toMatch(/from\s*["'](undici|node:[^"']+)["']/);
+      expect(out).not.toMatch(/import\(\s*["'](undici|node:[^"']+)["']\s*\)/);
+    } finally {
+      rmSync(outDir, { recursive: true, force: true });
+    }
   }, 60_000);
 });

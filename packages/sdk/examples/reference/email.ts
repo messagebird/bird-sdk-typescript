@@ -424,6 +424,39 @@ export async function insights_email_competitive_volumeSeries() {
   console.log(report);
 }
 
+export async function insights_email_competitive_pricingEstimate() {
+  // Requires competitive:read permission in the target workspace.
+  const estimate = await bird.email.competitive.pricingEstimate({ operation: "watchlist" });
+  console.log(estimate);
+}
+
+export async function insights_email_competitive_declaration_get() {
+  // Requires competitive:read permission in the target workspace.
+  const declaration = await bird.email.competitive.declaration.get();
+  console.log(declaration.status, declaration.excluded_domains);
+}
+
+export async function insights_email_competitive_declaration_suggestions() {
+  // Requires competitive:read permission in the target workspace.
+  const found = await bird.email.competitive.declaration.suggestions();
+  for (const company of found.suggestions) {
+    console.log(company.company_id, company.company_name, company.anchor_domains);
+  }
+}
+
+export async function insights_email_competitive_declaration_set() {
+  // Requires competitive:write permission in the target workspace.
+  const found = await bird.email.competitive.declaration.suggestions();
+  const company = found.suggestions.find((s) => s.company_name === "Acme Group");
+  if (!company) throw new Error("Acme Group is not among the suggestions");
+  const declaration = await bird.email.competitive.declaration.set({
+    status: "in_panel",
+    company_id: company.company_id,
+    anchor_domain: company.anchor_domains[0],
+  });
+  console.log(declaration.status, declaration.excluded_domains);
+}
+
 export async function insights_email_competitive_watchlist_brands_campaigns_list() {
   // Requires competitive:read permission in the target workspace.
   const watchlist = await bird.email.competitive.watchlist.get({ range: 30 });
@@ -561,6 +594,19 @@ export async function seed_tests_configuration_get() {
   if (!sendingDomain) throw new Error("Verify mail.example.com in this workspace first");
   const report = await bird.email.inboxInsights.seedTests.configuration.get({ sending_domain: sendingDomain });
   console.log(report);
+}
+
+export async function seed_tests_preview() {
+  // Requires inbox_insights:read permission in the target workspace. Spends no allowance.
+  const preview = await bird.email.inboxInsights.seedTests.preview({
+    sending_domain: "mail.example.com",
+    list_type: "private",
+    engagement_profile: "all",
+    regions: ["Primary Webmail", "Europe - UK"],
+  });
+  for (const provider of preview.providers) {
+    console.log(provider.mailbox_provider, provider.seed_count);
+  }
 }
 
 export async function seed_tests_list() {

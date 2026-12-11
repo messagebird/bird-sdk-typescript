@@ -20,6 +20,21 @@ export const WebhookEventSchema = {
       $ref: "#/components/schemas/EventAMBConversationStarted",
     },
     {
+      $ref: "#/components/schemas/EventAMBInvitationAccepted",
+    },
+    {
+      $ref: "#/components/schemas/EventAMBInvitationDeclined",
+    },
+    {
+      $ref: "#/components/schemas/EventAMBInvitationRejected",
+    },
+    {
+      $ref: "#/components/schemas/EventAMBInvitationSendFailed",
+    },
+    {
+      $ref: "#/components/schemas/EventAMBInvitationSent",
+    },
+    {
       $ref: "#/components/schemas/EventAMBPaymentUpdated",
     },
     {
@@ -221,6 +236,15 @@ export const WebhookEventSchema = {
         "#/components/schemas/EventAMBConversationReopened",
       "amb.conversation_started":
         "#/components/schemas/EventAMBConversationStarted",
+      "amb.invitation.accepted":
+        "#/components/schemas/EventAMBInvitationAccepted",
+      "amb.invitation.declined":
+        "#/components/schemas/EventAMBInvitationDeclined",
+      "amb.invitation.rejected":
+        "#/components/schemas/EventAMBInvitationRejected",
+      "amb.invitation.send_failed":
+        "#/components/schemas/EventAMBInvitationSendFailed",
+      "amb.invitation.sent": "#/components/schemas/EventAMBInvitationSent",
       "amb.payment.updated": "#/components/schemas/EventAMBPaymentUpdated",
       "amb.received": "#/components/schemas/EventAMBReceived",
       "amb.rejected": "#/components/schemas/EventAMBRejected",
@@ -32530,6 +32554,243 @@ export const AMBMessageEventListSchema = {
   },
 } as const;
 
+export const AMBInvitationStatusSchema = {
+  type: "string",
+  minLength: 1,
+  enum: ["accepted", "sent", "rejected", "send_failed"],
+  description:
+    "Send status:\n\n- `accepted`: We accepted the invitation and queued it for sending.\n- `sent`: Apple's gateway accepted the invitation. This does not indicate a\n  customer response or delivery to a device.\n- `rejected`: We refused the invitation before submitting it to Apple because\n  billing could not accept the charge, including missing prices or insufficient\n  funds. The invitation was not charged.\n- `send_failed`: Sending stopped after queueing because Apple refused the\n  invitation, eligibility changed or retry attempts were exhausted. The charge\n  may stand. An earlier attempt may have reached Apple.\n  See `last_error` for details.\n",
+} as const;
+
+export const AMBInvitationIDSchema = {
+  type: "string",
+  minLength: 1,
+  pattern: "^ain_[0-9a-hjkmnp-tv-z]{26}$",
+  example: "ain_01krdgeqcxet5s7t44vh8rt9mg",
+} as const;
+
+export const AMBInvitationNotificationSchema = {
+  type: "object",
+  additionalProperties: false,
+  required: ["template_id", "reference_id", "parameters"],
+  description:
+    "The Apple-managed template and values used to render an invitation.",
+  properties: {
+    template_id: {
+      type: "string",
+      minLength: 1,
+      description:
+        "Apple template identifier approved for this business, such as `binaryChoice.engage.withImage`.",
+      example: "binaryChoice.engage.withImage",
+    },
+    reference_id: {
+      type: "string",
+      minLength: 1,
+      maxLength: 1000,
+      pattern: "^[^\"']+$",
+      description:
+        "Your reference for the invitation, such as an order number or case ID. Quotation marks and apostrophes are not accepted.",
+      example: "case-1009273616",
+    },
+    locale: {
+      type: "string",
+      description:
+        "Locale Apple uses to render the template. Omit it to use the template's default language.",
+      example: "en-us",
+    },
+    parameters: {
+      type: "object",
+      additionalProperties: true,
+      description:
+        "Values for the selected Apple template. For `binaryChoice.engage.withImage`, pass `brandName` (string) and `brandLogo` (PNG image as a base64 string, at most 90 KB). Supply the parameter names and JSON value shapes required by your approved template.",
+      example: {
+        brandName: "Acme Retail",
+        brandLogo:
+          "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=",
+      },
+    },
+  },
+} as const;
+
+export const AMBInvitationResponseStatusSchema = {
+  type: "string",
+  description:
+    "The customer's response to the invitation, separate from its send status.",
+  enum: ["accepted", "declined"],
+} as const;
+
+export const AMBInvitationSchema = {
+  description:
+    "An invitation sent through Apple Messages for Business. When the customer accepts, we open the conversation, join the one that is already open, or reopen it if it is closed, and set `conversation_id` immediately. If the business is disconnected when the customer accepts, or Apple ended the thread before we processed the acceptance, no conversation opens; we then link an existing conversation immediately, or the one the customer's next message creates.",
+  readOnly: true,
+  unevaluatedProperties: false,
+  dependentRequired: {
+    response_status: ["responded_at"],
+    responded_at: ["response_status"],
+  },
+  allOf: [
+    {
+      $ref: "#/components/schemas/Timestamps",
+    },
+    {
+      type: "object",
+      required: [
+        "id",
+        "business_account_id",
+        "from",
+        "to",
+        "notification",
+        "request_identifier",
+        "status",
+      ],
+      properties: {
+        id: {
+          $ref: "#/components/schemas/AMBInvitationID",
+          description:
+            "Invitation identifier assigned when we accept the request.",
+        },
+        business_account_id: {
+          $ref: "#/components/schemas/AMBBusinessID",
+          description:
+            "The Apple Messages for Business business that sent the invitation.",
+        },
+        conversation_id: {
+          $ref: "#/components/schemas/AMBConversationID",
+          description:
+            "The conversation linked to this invitation. Absent while no response is recorded, after a decline, and while no conversation exists.",
+        },
+        from: {
+          type: "string",
+          minLength: 1,
+          description: "Apple business identifier used to send the invitation.",
+          example: "b52d6267-2b62-4f8a-8842-0533d0f1dc07",
+        },
+        to: {
+          type: "string",
+          minLength: 5,
+          maxLength: 16,
+          pattern: "^\\+[1-9][0-9]{3,14}$",
+          description: "Customer phone number in canonical E.164 format.",
+          example: "+14155550100",
+        },
+        notification: {
+          $ref: "#/components/schemas/AMBInvitationNotification",
+          "x-sensitive": true,
+        },
+        request_identifier: {
+          type: "string",
+          minLength: 1,
+          description:
+            "Correlation identifier supplied in the request or generated by us.",
+        },
+        group: {
+          type: "string",
+          description:
+            "Department identifier for this invitation, when supplied.",
+        },
+        intent: {
+          type: "string",
+          description: "Purpose of the conversation, when supplied.",
+        },
+        status: {
+          $ref: "#/components/schemas/AMBInvitationStatus",
+        },
+        response_status: {
+          $ref: "#/components/schemas/AMBInvitationResponseStatus",
+          description:
+            "The customer's response. Absent until an authenticated, unambiguous invitation response is recorded.",
+        },
+        responded_at: {
+          type: "string",
+          format: "date-time",
+          description:
+            "When we received the invitation response. Absent while no response is recorded.",
+        },
+        last_error: {
+          $ref: "#/components/schemas/AMBError",
+          description:
+            "Failure details for an invitation we rejected or could not send. Omitted when there is no failure detail.",
+        },
+        cost: {
+          $ref: "#/components/schemas/Money",
+          description:
+            "Recorded amount charged for the invitation, in its source currency. Omitted when no amount is recorded, such as before pricing completes or when price detail is unavailable. Absence does not prove there was no wallet debit, and the amount may not appear later; organization billing users can check posted wallet debits in **Billing and payments** > **Spend**.",
+        },
+        sent_at: {
+          type: "string",
+          format: "date-time",
+          description: "When Apple's gateway accepted the invitation.",
+        },
+      },
+    },
+  ],
+} as const;
+
+export const AMBInvitationListSchema = {
+  allOf: [
+    {
+      type: "object",
+      required: ["data"],
+      properties: {
+        data: {
+          type: "array",
+          description: "Invitations in the workspace, newest first.",
+          items: {
+            $ref: "#/components/schemas/AMBInvitation",
+          },
+        },
+      },
+    },
+    {
+      $ref: "#/components/schemas/_ListEnvelope",
+    },
+  ],
+} as const;
+
+export const AMBInvitationCreateSchema = {
+  type: "object",
+  additionalProperties: false,
+  required: ["from", "to", "notification"],
+  description:
+    "An Apple Messages for Business invitation to send to a customer.",
+  properties: {
+    from: {
+      type: "string",
+      minLength: 1,
+      description:
+        "Apple business identifier of the brand sending the invitation. Read it from the business's `apple_business_id`.",
+      example: "b52d6267-2b62-4f8a-8842-0533d0f1dc07",
+    },
+    to: {
+      type: "string",
+      minLength: 5,
+      maxLength: 16,
+      pattern: "^\\+[1-9][0-9]{3,14}$",
+      description:
+        "Customer phone number in E.164 format, including the leading plus sign and country code. The customer must have opted in to invitations from this business before you call this endpoint.",
+      example: "+14155550100",
+    },
+    notification: {
+      $ref: "#/components/schemas/AMBInvitationNotification",
+      "x-sensitive": true,
+    },
+    request_identifier: {
+      type: "string",
+      description:
+        "Unique correlation identifier for this invitation. Omit it to let Bird generate a fresh value; do not reuse a request identifier across distinct invitations or resends (use `notification.reference_id` for reusable case or order labels).",
+    },
+    group: {
+      type: "string",
+      description: "Department identifier for this invitation.",
+    },
+    intent: {
+      type: "string",
+      description:
+        "Purpose of the conversation this invitation starts or continues.",
+    },
+  },
+} as const;
+
 export const AMBConversationStatusSchema = {
   type: "string",
   minLength: 1,
@@ -38324,7 +38585,7 @@ export const AutomaticSeedingSettingsUpdateSchema = {
       maxItems: 100,
       uniqueItems: true,
       description:
-        "Regions to place seeds in. Use `regions[].value` exactly as returned by `GET /v1/email/inbox-insights/seed-tests/configuration` for the sending domain your examples come from. Whitespace-only names are rejected, but names are not checked against that list when saved; a name it does not offer makes a later run end with `selection_unavailable`.",
+        "Regions to place seeds in. Use `regions[].value` exactly as returned by `GET /v1/email/inbox-insights/seed-tests/configuration` for the sending domain your examples come from. Whitespace-only names are rejected, but names are not checked against that list when saved; a name it does not offer makes a later run end with `selection_unavailable`. Regions include mailbox-provider groups such as Primary Webmail, which holds Gmail; check which providers a selection covers with `GET /v1/email/inbox-insights/seed-tests/coverage` before saving. Runs created after saving use these regions, while existing runs keep the ones they captured.",
       items: {
         type: "string",
         minLength: 1,
@@ -38960,7 +39221,7 @@ export const EmailInboxInsightsSeedTestRowSchema = {
             type: "string",
             minLength: 1,
           },
-          example: ["North America - US", "Europe - UK"],
+          example: ["Primary Webmail", "Europe - UK"],
         },
         delta_pts_vs_prior: {
           type: ["number", "null"],
@@ -39358,7 +39619,7 @@ export const EmailInboxInsightsSeedTestCreateSchema = {
       $ref: "#/components/schemas/EmailInboxInsightsSeedRegions",
       description:
         "The regions to place seeds in, as the seed-test configuration names them.",
-      example: ["North America - US", "Europe - UK"],
+      example: ["Primary Webmail", "Europe - UK"],
     },
     label: {
       type: "string",
@@ -39396,7 +39657,7 @@ export const EmailInboxInsightsSeedAddressSchema = {
       readOnly: true,
       description:
         "The region this address sits in, as the seed-test choices name it.",
-      example: "North America - US",
+      example: "Primary Webmail",
     },
     engaging: {
       type: "boolean",
@@ -39485,7 +39746,7 @@ export const EmailInboxInsightsSeedRegionOptionSchema = {
       minLength: 1,
       readOnly: true,
       description:
-        "The value to send when registering a test against this region. Free text rather than an enumeration: the set belongs to the measurement and is wider than the continents it looks like, so send one of these back verbatim rather than composing your own.\n",
+        "The value to send when registering a test against this region. Free text rather than an enumeration: the set belongs to the measurement and is wider than the continents it looks like, so send one of these back verbatim rather than composing your own. Some values are mailbox-provider groups rather than places: Gmail belongs to Primary Webmail, not to North America - US.\n",
       example: "North America - US",
     },
   },
@@ -39568,6 +39829,77 @@ export const EmailInboxInsightsSeedTestConfigurationSchema = {
       items: {
         $ref: "#/components/schemas/EmailInboxInsightsSeedEngagementProfileOption",
       },
+    },
+  },
+} as const;
+
+export const EmailInboxInsightsSeedProviderCoverageSchema = {
+  type: "object",
+  readOnly: true,
+  additionalProperties: false,
+  description:
+    "Seed addresses available at one mailbox provider for the selected options.",
+  required: ["mailbox_provider", "seed_count"],
+  properties: {
+    mailbox_provider: {
+      allOf: [
+        {
+          $ref: "#/components/schemas/EmailInboxInsightsMailboxProvider",
+        },
+      ],
+    },
+    seed_count: {
+      type: "integer",
+      minimum: 1,
+      description: "Addresses at this provider matching all selected options.",
+      example: 176,
+    },
+  },
+} as const;
+
+export const EmailInboxInsightsSeedTestCoverageSchema = {
+  type: "object",
+  readOnly: true,
+  additionalProperties: false,
+  description:
+    "Current address counts for the selected seed-test options, before registration.",
+  required: ["resource", "domain", "seed_count", "providers"],
+  properties: {
+    resource: {
+      type: "string",
+      minLength: 1,
+      description: "The resource represented by this response.",
+      example: "seed-test-coverage",
+    },
+    domain: {
+      type: "string",
+      minLength: 1,
+      description: "The sending domain the test would measure.",
+      example: "mail.acme.com",
+    },
+    seed_count: {
+      type: "integer",
+      minimum: 0,
+      description: "Total seed addresses matching all selected options.",
+      example: 297,
+    },
+    providers: {
+      type: "array",
+      description:
+        "Providers with matching addresses, ordered by provider name. An absent provider has no matching addresses.",
+      items: {
+        $ref: "#/components/schemas/EmailInboxInsightsSeedProviderCoverage",
+      },
+      example: [
+        {
+          mailbox_provider: "gmail",
+          seed_count: 176,
+        },
+        {
+          mailbox_provider: "hotmail",
+          seed_count: 121,
+        },
+      ],
     },
   },
 } as const;
@@ -41659,8 +41991,8 @@ export const EmailStatsBrandPeriodSchema = {
       format: "date-time",
       readOnly: true,
       description:
-        "Always `null` for Brand breakdowns because they read retained reporting events directly rather than asynchronous rollups.",
-      example: null,
+        'The best-effort refresh time of the statistics in this response; when they come from several rollups, it is the oldest of their latest refreshes. Events recorded before roughly this time are usually reflected, while more recent events may not be yet. Statistics are served from rolling aggregations that usually refresh within a minute, so a response can trail the latest events by a minute or more. Use this field to label data freshness (for example "as of 14:03") rather than assuming the numbers are up to the second. Null when the freshness boundary is not being reported.\n',
+      example: "2026-10-15T09:44:10Z",
     },
   },
 } as const;
@@ -41727,7 +42059,7 @@ export const EmailStatsByBrandResponseSchema = {
           $ref: "#/components/schemas/EmailStatsBrandPeriod",
           readOnly: true,
           description:
-            "The resolved window the response covers (inclusive calendar dates in `YYYY-MM-DD`, or RFC 3339 starts of the first and last included 15-minute quarters), plus `data_as_of` (`null` because this breakdown reads retained reporting events directly).",
+            "The resolved window the response covers (inclusive calendar dates in `YYYY-MM-DD`, or RFC 3339 starts of the first and last included 15-minute quarters), plus `data_as_of`, the freshness boundary the data is current to.",
         },
         data: {
           type: "array",
@@ -42838,6 +43170,9 @@ export const EmailCompetitiveWatchlistSummarySchema = {
     "competitor_sends_change_percent",
     "peer_cadence_median_per_week",
     "peer_inbox_placement_median_rate",
+    "inbox_placement_rank",
+    "inbox_placement_ranked_brands",
+    "inbox_placement_gap_points",
   ],
   properties: {
     share_of_volume_percent: {
@@ -42883,6 +43218,29 @@ export const EmailCompetitiveWatchlistSummarySchema = {
         "Median inbox placement across the brands you watch. Your own row is excluded, as with the cadence median.\n",
       example: 0.892,
     },
+    inbox_placement_rank: {
+      type: ["integer", "null"],
+      minimum: 1,
+      readOnly: true,
+      description:
+        "Where your inbox placement ranks among the brands in that median and your own sending, 1 being the highest. Brands whose placements round to the same tenth of a percent, halves rounding up, share a rank. `null` when you have no placement figure or no watched brand has one.\n",
+      example: 1,
+    },
+    inbox_placement_ranked_brands: {
+      type: ["integer", "null"],
+      minimum: 2,
+      readOnly: true,
+      description:
+        "How many placements that rank is out of, your own included. `null` exactly when the rank is.\n",
+      example: 7,
+    },
+    inbox_placement_gap_points: {
+      type: ["number", "null"],
+      readOnly: true,
+      description:
+        "Your inbox placement minus the peer median, in percentage points and not rounded. A placement of 0.921 against a median of 0.892 is 2.9. `null` when either figure is.\n",
+      example: 2.9,
+    },
   },
 } as const;
 
@@ -42891,6 +43249,16 @@ export const CompetitiveWatchlistBrandIDSchema = {
   minLength: 1,
   pattern: "^cwb_[0-9a-hjkmnp-tv-z]{26}$",
   example: "cwb_01krdgeqcxet5s7t44vh8rt9mg",
+} as const;
+
+export const EmailCompetitiveBrandIDSchema = {
+  type: "string",
+  minLength: 1,
+  maxLength: 19,
+  pattern: "^[0-9]+$",
+  description:
+    "Identifier of the brand in the panel's catalog, used to add it to the watchlist. It is a string for the same reason a campaign id is: the values are wide enough that a client storing every number as a floating point value would round them, and a rounded identifier matches no brand at all.\n",
+  example: "81531",
 } as const;
 
 export const EmailCompetitivePanelStatusSchema = {
@@ -42993,6 +43361,39 @@ export const EmailCompetitiveWatchlistRowProvenanceSchema = {
   },
 } as const;
 
+export const EmailCompetitiveRentalStateSchema = {
+  type: "string",
+  minLength: 1,
+  description:
+    "Where a watched brand's monthly rental stands. `active` renews each month.\n`held` was removed, or now sends from one of the workspace's own domains, and\nstays until the month already paid for ends, with its figures unless it is\nown. `paused` could not pay a renewal, from the wallet or a saved card, has no\nfigures, and is bought again automatically once the wallet can pay.\n",
+  enum: ["active", "held", "paused"],
+  example: "active",
+} as const;
+
+export const EmailCompetitiveRentalSchema = {
+  type: "object",
+  additionalProperties: false,
+  description:
+    "The watched brand's monthly rental, paid from the organization's wallet unless\nit is one of the brands your plan includes. A paid month starts on the day the\nbrand was bought, or bought again after a pause.\n",
+  required: ["state", "ends_at"],
+  properties: {
+    state: {
+      $ref: "#/components/schemas/EmailCompetitiveRentalState",
+      readOnly: true,
+      description:
+        "Where the rental stands. `active` renews each month. `held` was removed:\nit no longer renews and stays on the watchlist, with its figures unless\nit now sends from one of the workspace's own domains, until the month\nalready paid for ends, and adding it again before then keeps it\nat no charge. About five days before a month ends, its renewal reserves\nthe next month's price from the wallet and charges any shortfall to a\nsaved card. If advance funding fails, access continues until the paid\nmonth ends. Funding before that cutoff keeps the rental active. If the\nrenewal is still unfunded at expiry, the rental becomes `paused`:\nit has no figures, is listed only\nin the watchlist's `paused_brands`, still counts toward the organization's\nlimit, and is bought again automatically once the wallet can pay.\nFunding after expiry starts a new paid month when the brand is bought again.\n",
+    },
+    ends_at: {
+      type: ["string", "null"],
+      format: "date-time",
+      readOnly: true,
+      description:
+        "When a held brand's paid month ends and it leaves the watchlist. Null for a brand that is not held, and for a held brand whose date could not be read this time.\n",
+      example: null,
+    },
+  },
+} as const;
+
 export const EmailCompetitiveWatchlistRowSchema = {
   type: "object",
   additionalProperties: false,
@@ -43014,6 +43415,7 @@ export const EmailCompetitiveWatchlistRowSchema = {
     "audience_overlap_rate",
     "last_campaign",
     "provenance",
+    "rental",
   ],
   properties: {
     watchlist_brand_id: {
@@ -43021,6 +43423,16 @@ export const EmailCompetitiveWatchlistRowSchema = {
       readOnly: true,
       description:
         "The watchlist entry, for removing the brand. Absent on your own row, which is not a watchlist entry.",
+    },
+    brand_id: {
+      readOnly: true,
+      description:
+        "The brand's panel ID, as brand search returns it. Adding it again keeps a removed brand before its paid month ends. Absent on your own row.",
+      allOf: [
+        {
+          $ref: "#/components/schemas/EmailCompetitiveBrandID",
+        },
+      ],
     },
     is_workspace: {
       type: "boolean",
@@ -43135,6 +43547,113 @@ export const EmailCompetitiveWatchlistRowSchema = {
       readOnly: true,
       description: "Where each figure on this row came from.",
     },
+    rental: {
+      oneOf: [
+        {
+          $ref: "#/components/schemas/EmailCompetitiveRental",
+        },
+        {
+          type: "null",
+        },
+      ],
+      readOnly: true,
+      description:
+        "The brand's monthly rental: whether it renews or is held until its paid month ends after being removed. Null on your own row, which is not rented.\n",
+    },
+  },
+} as const;
+
+export const EmailCompetitiveWatchlistBrandSchema = {
+  description:
+    "A brand on the workspace's watchlist. This is the watchlist entry itself, with no figures on it; read the watchlist to get those.\n",
+  unevaluatedProperties: false,
+  allOf: [
+    {
+      $ref: "#/components/schemas/Timestamps",
+    },
+    {
+      type: "object",
+      required: [
+        "id",
+        "brand_id",
+        "name",
+        "industry",
+        "sending_domains",
+        "rental",
+      ],
+      properties: {
+        id: {
+          $ref: "#/components/schemas/CompetitiveWatchlistBrandID",
+          readOnly: true,
+          description: "The watchlist entry.",
+        },
+        brand_id: {
+          readOnly: true,
+          allOf: [
+            {
+              $ref: "#/components/schemas/EmailCompetitiveBrandID",
+            },
+          ],
+        },
+        name: {
+          type: "string",
+          minLength: 1,
+          readOnly: true,
+          description:
+            "The brand's name when it was added. It is kept as it was so the row still reads correctly if the brand is later renamed or stops being tracked.\n",
+          example: "Everlane",
+        },
+        industry: {
+          type: ["string", "null"],
+          readOnly: true,
+          description:
+            "The brand's industry when it was added, or null when the brand is not classified.",
+          example: "DTC Apparel",
+        },
+        sending_domains: {
+          type: "array",
+          minItems: 1,
+          readOnly: true,
+          description:
+            "The domains this brand's figures describe. Always one domain today, chosen as the one the panel sees the most of its mail from.\n",
+          items: {
+            type: "string",
+            minLength: 1,
+          },
+          example: ["everlane.com"],
+        },
+        rental: {
+          $ref: "#/components/schemas/EmailCompetitiveRental",
+          readOnly: true,
+          description:
+            "The brand's monthly rental: whether it renews, is held until its paid month ends after being removed, or is paused because a renewal could not be paid.\n",
+        },
+      },
+    },
+  ],
+} as const;
+
+export const EmailCompetitiveCostSchema = {
+  type: ["object", "null"],
+  additionalProperties: false,
+  description:
+    "What this request was charged, net of tax, in the organization's wallet currency. Zero when it was free: covered by included requests, returned again within 24 hours, cut short by a panel failure, or viewed in the dashboard. An answer with no data is charged like any other. `null` when the amount could not be read: Billing could not report the amount of a charge it made, or the wallet currency of a free request could not be read.\n",
+  required: ["amount", "currency_code"],
+  properties: {
+    amount: {
+      type: "string",
+      minLength: 1,
+      readOnly: true,
+      description:
+        "Amount charged, as a decimal string. Net of tax, which applies to your wallet balance rather than to an individual charge.\n",
+      example: "0.3",
+    },
+    currency_code: {
+      readOnly: true,
+      $ref: "#/components/schemas/CurrencyCode",
+      description: "ISO 4217 currency code of the organization's wallet.",
+      example: "USD",
+    },
   },
 } as const;
 
@@ -43143,7 +43662,16 @@ export const EmailCompetitiveWatchlistSchema = {
   additionalProperties: false,
   description:
     "The workspace's competitor watchlist with its figures for the requested period.\n\nThe list is capped by the organization's competitor limit and is returned whole,\nso it is not paginated. Your own row is included and is always first.\n",
-  required: ["period", "summary", "data"],
+  required: [
+    "period",
+    "summary",
+    "data",
+    "paused_brands",
+    "own_brands",
+    "fetched_at",
+    "replayed",
+    "cost",
+  ],
   properties: {
     period: {
       $ref: "#/components/schemas/EmailCompetitivePeriod",
@@ -43161,6 +43689,61 @@ export const EmailCompetitiveWatchlistSchema = {
       items: {
         $ref: "#/components/schemas/EmailCompetitiveWatchlistRow",
       },
+    },
+    paused_brands: {
+      type: "array",
+      readOnly: true,
+      description:
+        "Watched brands whose rental could not pay its last renewal. They have no figures until the wallet can pay and they are bought again, which happens automatically, and they still count toward the organization's limit. The brand, campaign, and send-time reads return `404` for a paused brand's `id` until it is bought again. Adding the brand again buys it at once, and removing it takes it off the watchlist.\n",
+      items: {
+        $ref: "#/components/schemas/EmailCompetitiveWatchlistBrand",
+      },
+      example: [
+        {
+          id: "cwb_01krf6z3qv8mdn5tw2hk7c9pbe",
+          brand_id: "60412",
+          name: "Allbirds",
+          industry: "DTC Footwear",
+          sending_domains: ["allbirds.com"],
+          rental: {
+            state: "paused",
+            ends_at: null,
+          },
+          created_at: "2026-07-02T08:30:00Z",
+          updated_at: "2026-09-02T08:30:00Z",
+        },
+      ],
+    },
+    own_brands: {
+      type: "array",
+      readOnly: true,
+      description:
+        "Watched brands that now send from one of the workspace's own domains. Competitive Insights returns no figures for them and charges nothing for them, and the brand, campaign, send-time and volume reads refuse them. A brand like this stops renewing, and leaves the watchlist when its paid month ends; until then it still counts toward the organization's limit. Own sending is outside Competitive Insights; Inbox Insights covers the workspace's verified sending domains.\n",
+      items: {
+        $ref: "#/components/schemas/EmailCompetitiveWatchlistBrand",
+      },
+      example: [],
+    },
+    fetched_at: {
+      type: "string",
+      format: "date-time",
+      minLength: 1,
+      readOnly: true,
+      description:
+        "When Bird read this answer from the panel. On a returned answer this is the original read, up to 24 hours ago.\n",
+      example: "2026-11-30T09:00:00Z",
+    },
+    replayed: {
+      type: "boolean",
+      readOnly: true,
+      description:
+        "Whether this is the answer the workspace got for the same request in the last 24 hours, returned again for free. Pass `refresh=true` to read the panel again.\n",
+      example: false,
+    },
+    cost: {
+      $ref: "#/components/schemas/EmailCompetitiveCost",
+      readOnly: true,
+      description: "What this request was charged.",
     },
   },
 } as const;
@@ -43250,6 +43833,64 @@ export const EmailCompetitivePanelMailboxProviderSchema = {
   example: "gmail",
 } as const;
 
+export const EmailCompetitiveCampaignFiguresSchema = {
+  type: "object",
+  description: "What the panel estimated about one campaign it observed.",
+  required: [
+    "reach",
+    "read_rate",
+    "has_creative",
+    "discount_percent",
+    "inbox_rate",
+    "spam_rate",
+  ],
+  properties: {
+    reach: {
+      type: ["integer", "null"],
+      format: "int64",
+      readOnly: true,
+      description:
+        "Estimated recipients this campaign reached, null when the panel observed the campaign but published no estimate for it.\n",
+      example: 410000,
+    },
+    read_rate: {
+      type: ["number", "null"],
+      readOnly: true,
+      description:
+        "Estimated share of recipients who read this campaign, null when the panel published no rate for it. Panel read rates count dwell time, so they do not move with the automatic opens that inflate a sender's own open rate.\n",
+      example: 0.228,
+    },
+    has_creative: {
+      type: "boolean",
+      readOnly: true,
+      description:
+        "Whether the panel captured the rendered email for this campaign.",
+      example: true,
+    },
+    discount_percent: {
+      type: ["number", "null"],
+      readOnly: true,
+      description:
+        "The first recognized percentage-discount offer in the subject, null when none is recognized. Does not detect dollar discounts, free shipping or offers revealed only inside the email.\n",
+      example: 40,
+    },
+    inbox_rate: {
+      type: ["number", "null"],
+      readOnly: true,
+      description:
+        "Share of this campaign that reached an inbox, null when the panel observed it without recording where it landed. It describes this send rather than the brand's domain, so a single bad campaign is visible against a brand whose overall placement still looks healthy.\n",
+      example: 0.879,
+    },
+    spam_rate: {
+      type: ["number", "null"],
+      readOnly: true,
+      description:
+        "Share of this campaign that was filed as spam, null on the same terms.",
+      example: 0.121,
+    },
+  },
+} as const;
+
 export const EmailCompetitiveCampaignSchema = {
   description: "One campaign an email panel observed a brand sending.",
   unevaluatedProperties: false,
@@ -43258,60 +43899,7 @@ export const EmailCompetitiveCampaignSchema = {
       $ref: "#/components/schemas/EmailCompetitiveCampaignSummary",
     },
     {
-      type: "object",
-      required: [
-        "reach",
-        "read_rate",
-        "has_creative",
-        "discount_percent",
-        "inbox_rate",
-        "spam_rate",
-      ],
-      properties: {
-        reach: {
-          type: ["integer", "null"],
-          format: "int64",
-          readOnly: true,
-          description:
-            "Estimated recipients this campaign reached, null when the panel observed the campaign but published no estimate for it.\n",
-          example: 410000,
-        },
-        read_rate: {
-          type: ["number", "null"],
-          readOnly: true,
-          description:
-            "Estimated share of recipients who read this campaign, null when the panel published no rate for it. Panel read rates count dwell time, so they do not move with the automatic opens that inflate a sender's own open rate.\n",
-          example: 0.228,
-        },
-        has_creative: {
-          type: "boolean",
-          readOnly: true,
-          description:
-            "Whether the panel captured the rendered email for this campaign.",
-          example: true,
-        },
-        discount_percent: {
-          type: ["number", "null"],
-          readOnly: true,
-          description:
-            "The first recognized percentage-discount offer in the subject, null when none is recognized. Does not detect dollar discounts, free shipping or offers revealed only inside the email.\n",
-          example: 40,
-        },
-        inbox_rate: {
-          type: ["number", "null"],
-          readOnly: true,
-          description:
-            "Share of this campaign that reached an inbox, null when the panel observed it without recording where it landed. It describes this send rather than the brand's domain, so a single bad campaign is visible against a brand whose overall placement still looks healthy.\n",
-          example: 0.879,
-        },
-        spam_rate: {
-          type: ["number", "null"],
-          readOnly: true,
-          description:
-            "Share of this campaign that was filed as spam, null on the same terms.",
-          example: 0.121,
-        },
-      },
+      $ref: "#/components/schemas/EmailCompetitiveCampaignFigures",
     },
   ],
 } as const;
@@ -43391,7 +43979,15 @@ export const EmailCompetitiveNotableFeedSchema = {
   additionalProperties: false,
   description:
     "Campaigns worth a second look across the brands a workspace watches.",
-  required: ["period", "panel_status", "data", "truncated"],
+  required: [
+    "period",
+    "panel_status",
+    "data",
+    "truncated",
+    "fetched_at",
+    "replayed",
+    "cost",
+  ],
   properties: {
     period: {
       $ref: "#/components/schemas/EmailCompetitivePeriod",
@@ -43420,17 +44016,28 @@ export const EmailCompetitiveNotableFeedSchema = {
         "Whether Bird omitted eligible panel findings to keep this response to 100 rows. False does not promise that the panel observed every qualifying campaign in the period.\n",
       example: false,
     },
+    fetched_at: {
+      type: "string",
+      format: "date-time",
+      minLength: 1,
+      readOnly: true,
+      description:
+        "When Bird read this answer from the panel. On a returned answer this is the original read, up to 24 hours ago.\n",
+      example: "2026-11-30T09:00:00Z",
+    },
+    replayed: {
+      type: "boolean",
+      readOnly: true,
+      description:
+        "Whether this is the answer the workspace got for the same request in the last 24 hours, returned again for free. Pass `refresh=true` to read the panel again.\n",
+      example: false,
+    },
+    cost: {
+      $ref: "#/components/schemas/EmailCompetitiveCost",
+      readOnly: true,
+      description: "What this request was charged.",
+    },
   },
-} as const;
-
-export const EmailCompetitiveBrandIDSchema = {
-  type: "string",
-  minLength: 1,
-  maxLength: 19,
-  pattern: "^[0-9]+$",
-  description:
-    "Identifier of the brand in the panel's catalog, used to add it to the watchlist. It is a string for the same reason a campaign id is: the values are wide enough that a client storing every number as a floating point value would round them, and a rounded identifier matches no brand at all.\n",
-  example: "81531",
 } as const;
 
 export const EmailCompetitiveWatchlistBrandCreateSchema = {
@@ -43444,63 +44051,6 @@ export const EmailCompetitiveWatchlistBrandCreateSchema = {
       $ref: "#/components/schemas/EmailCompetitiveBrandID",
     },
   },
-} as const;
-
-export const EmailCompetitiveWatchlistBrandSchema = {
-  description:
-    "A brand on the workspace's watchlist. This is the watchlist entry itself, with no figures on it; read the watchlist to get those.\n",
-  unevaluatedProperties: false,
-  allOf: [
-    {
-      $ref: "#/components/schemas/Timestamps",
-    },
-    {
-      type: "object",
-      required: ["id", "brand_id", "name", "industry", "sending_domains"],
-      properties: {
-        id: {
-          $ref: "#/components/schemas/CompetitiveWatchlistBrandID",
-          readOnly: true,
-          description: "The watchlist entry.",
-        },
-        brand_id: {
-          readOnly: true,
-          allOf: [
-            {
-              $ref: "#/components/schemas/EmailCompetitiveBrandID",
-            },
-          ],
-        },
-        name: {
-          type: "string",
-          minLength: 1,
-          readOnly: true,
-          description:
-            "The brand's name when it was added. It is kept as it was so the row still reads correctly if the brand is later renamed or stops being tracked.\n",
-          example: "Everlane",
-        },
-        industry: {
-          type: ["string", "null"],
-          readOnly: true,
-          description:
-            "The brand's industry when it was added, or null when the brand is not classified.",
-          example: "DTC Apparel",
-        },
-        sending_domains: {
-          type: "array",
-          minItems: 1,
-          readOnly: true,
-          description:
-            "The domains this brand's figures describe. Always one domain today, chosen as the one the panel sees the most of its mail from.\n",
-          items: {
-            type: "string",
-            minLength: 1,
-          },
-          example: ["everlane.com"],
-        },
-      },
-    },
-  ],
 } as const;
 
 export const EmailCompetitiveProviderPlacementSchema = {
@@ -43549,7 +44099,7 @@ export const EmailCompetitiveBrandProfileSchema = {
   additionalProperties: false,
   description:
     "One watched brand's figures for the period, with its placement broken out by mailbox provider.",
-  required: ["period", "brand", "providers"],
+  required: ["period", "brand", "providers", "fetched_at", "replayed", "cost"],
   properties: {
     period: {
       $ref: "#/components/schemas/EmailCompetitivePeriod",
@@ -43569,6 +44119,27 @@ export const EmailCompetitiveBrandProfileSchema = {
         $ref: "#/components/schemas/EmailCompetitiveProviderPlacement",
       },
     },
+    fetched_at: {
+      type: "string",
+      format: "date-time",
+      minLength: 1,
+      readOnly: true,
+      description:
+        "When Bird read this answer from the panel. On a returned answer this is the original read, up to 24 hours ago.\n",
+      example: "2026-11-30T09:00:00Z",
+    },
+    replayed: {
+      type: "boolean",
+      readOnly: true,
+      description:
+        "Whether this is the answer the workspace got for the same request in the last 24 hours, returned again for free. Pass `refresh=true` to read the panel again.\n",
+      example: false,
+    },
+    cost: {
+      $ref: "#/components/schemas/EmailCompetitiveCost",
+      readOnly: true,
+      description: "What this request was charged.",
+    },
   },
 } as const;
 
@@ -43579,6 +44150,36 @@ export const EmailCompetitiveCampaignSortSchema = {
   enum: ["sent_at"],
   default: "sent_at",
   example: "sent_at",
+} as const;
+
+export const EmailCompetitiveAnswerReceiptSchema = {
+  type: "object",
+  description:
+    "When a competitive answer was read from the panel, whether it is one returned again, and what the request cost.",
+  required: ["fetched_at", "replayed", "cost"],
+  properties: {
+    fetched_at: {
+      type: "string",
+      format: "date-time",
+      minLength: 1,
+      readOnly: true,
+      description:
+        "When Bird read this answer from the panel. On a returned answer this is the original read, up to 24 hours ago.\n",
+      example: "2026-11-30T09:00:00Z",
+    },
+    replayed: {
+      type: "boolean",
+      readOnly: true,
+      description:
+        "Whether this is the answer the workspace got for the same request in the last 24 hours, returned again for free. Pass `refresh=true` to read the panel again.\n",
+      example: false,
+    },
+    cost: {
+      $ref: "#/components/schemas/EmailCompetitiveCost",
+      readOnly: true,
+      description: "What this request was charged.",
+    },
+  },
 } as const;
 
 export const EmailCompetitiveCampaignFeedSchema = {
@@ -43639,8 +44240,28 @@ export const EmailCompetitiveCampaignFeedSchema = {
     {
       $ref: "#/components/schemas/_ListEnvelope",
     },
+    {
+      $ref: "#/components/schemas/EmailCompetitiveAnswerReceipt",
+    },
   ],
   unevaluatedProperties: false,
+} as const;
+
+export const EmailCompetitiveCampaignDetailSchema = {
+  description:
+    "One campaign an email panel observed a brand sending, with when it was read.",
+  unevaluatedProperties: false,
+  allOf: [
+    {
+      $ref: "#/components/schemas/EmailCompetitiveCampaignSummary",
+    },
+    {
+      $ref: "#/components/schemas/EmailCompetitiveCampaignFigures",
+    },
+    {
+      $ref: "#/components/schemas/EmailCompetitiveAnswerReceipt",
+    },
+  ],
 } as const;
 
 export const EmailCompetitiveWeekdaySchema = {
@@ -43744,7 +44365,16 @@ export const EmailCompetitiveSendTimeGridSchema = {
   type: "object",
   additionalProperties: false,
   description: "When a watched brand sends, by weekday and hour of the day.",
-  required: ["period", "timezone", "panel_status", "cells", "peak_send_window"],
+  required: [
+    "period",
+    "timezone",
+    "panel_status",
+    "cells",
+    "peak_send_window",
+    "fetched_at",
+    "replayed",
+    "cost",
+  ],
   properties: {
     period: {
       $ref: "#/components/schemas/EmailCompetitivePeriod",
@@ -43782,6 +44412,27 @@ export const EmailCompetitiveSendTimeGridSchema = {
       readOnly: true,
       description:
         "The hour of the day the brand sends most of its mail in, totalled across the whole week, or null when nothing was observed. It carries no weekday: for most brands the hour of the day is where the pattern is and the day of the week barely moves, so naming a busiest weekday would give a figure more meaning than it has. It is also not always the darkest cell, on the same reasoning: one busy Wednesday can outweigh the hour the brand mails in every single day.\n",
+    },
+    fetched_at: {
+      type: "string",
+      format: "date-time",
+      minLength: 1,
+      readOnly: true,
+      description:
+        "When Bird read this answer from the panel. On a returned answer this is the original read, up to 24 hours ago.\n",
+      example: "2026-11-30T09:00:00Z",
+    },
+    replayed: {
+      type: "boolean",
+      readOnly: true,
+      description:
+        "Whether this is the answer the workspace got for the same request in the last 24 hours, returned again for free. Pass `refresh=true` to read the panel again.\n",
+      example: false,
+    },
+    cost: {
+      $ref: "#/components/schemas/EmailCompetitiveCost",
+      readOnly: true,
+      description: "What this request was charged.",
     },
   },
 } as const;
@@ -43827,7 +44478,7 @@ export const EmailCompetitiveBrandSearchResultsSchema = {
   additionalProperties: false,
   description:
     "Brands matching the search. Ranked by how well they match, best first, and capped at 8 results because this backs a type-ahead. The panel's own answer is often shorter than the cap, in which case the cap was never the reason the list is short.\n",
-  required: ["data"],
+  required: ["data", "own_results_excluded"],
   properties: {
     data: {
       type: "array",
@@ -43837,6 +44488,13 @@ export const EmailCompetitiveBrandSearchResultsSchema = {
       items: {
         $ref: "#/components/schemas/EmailCompetitiveBrandMatch",
       },
+    },
+    own_results_excluded: {
+      type: "boolean",
+      readOnly: true,
+      description:
+        "Whether brands that send from the workspace's own domains were left out, or the query was one of those domains. Own sending is outside Competitive Insights; Inbox Insights covers the workspace's verified sending domains.",
+      example: false,
     },
   },
 } as const;
@@ -43939,7 +44597,7 @@ export const EmailCompetitiveVolumeSeriesSchema = {
   additionalProperties: false,
   description:
     "Volume over time for the requested watched brands, plus your own sending, on one shared daily axis.\n",
-  required: ["period", "data"],
+  required: ["period", "data", "fetched_at", "replayed", "cost"],
   properties: {
     period: {
       $ref: "#/components/schemas/EmailCompetitivePeriod",
@@ -43953,6 +44611,452 @@ export const EmailCompetitiveVolumeSeriesSchema = {
       items: {
         $ref: "#/components/schemas/EmailCompetitiveBrandSeries",
       },
+    },
+    fetched_at: {
+      type: "string",
+      format: "date-time",
+      minLength: 1,
+      readOnly: true,
+      description:
+        "When Bird read this answer from the panel. On a returned answer this is the original read, up to 24 hours ago.\n",
+      example: "2026-11-30T09:00:00Z",
+    },
+    replayed: {
+      type: "boolean",
+      readOnly: true,
+      description:
+        "Whether this is the answer the workspace got for the same request in the last 24 hours, returned again for free. Pass `refresh=true` to read the panel again.\n",
+      example: false,
+    },
+    cost: {
+      $ref: "#/components/schemas/EmailCompetitiveCost",
+      readOnly: true,
+      description: "What this request was charged.",
+    },
+  },
+} as const;
+
+export const EmailCompetitiveReadOperationSchema = {
+  type: "string",
+  minLength: 1,
+  description:
+    "A paid Competitive Insights read: `watchlist`, `volume_series`, `notable_campaigns`, `brand_profile` (a single brand's figures), `brand_campaigns` (one page of a brand's campaigns), `brand_campaign` (opening one campaign) or `brand_send_time`.",
+  enum: [
+    "watchlist",
+    "volume_series",
+    "notable_campaigns",
+    "brand_profile",
+    "brand_campaigns",
+    "brand_campaign",
+    "brand_send_time",
+  ],
+  example: "brand_profile",
+} as const;
+
+export const EmailCompetitivePricingEstimateStatusSchema = {
+  type: "string",
+  minLength: 1,
+  description:
+    "`covered` means the read would be free: every brand it covers has included requests left this month, or is not charged. `priced` includes the estimated charge. `no_price` means the read has no published price for your account; contact sales.",
+  enum: ["covered", "priced", "no_price"],
+  example: "priced",
+} as const;
+
+export const EmailCompetitivePricingEstimatePriceSchema = {
+  type: "object",
+  additionalProperties: false,
+  description:
+    "Estimated charge in the organization's wallet currency, priced as the read's own charge would be, with tax calculated separately.",
+  required: [
+    "billable_units",
+    "unit_price",
+    "net_amount",
+    "tax_rate",
+    "tax_amount",
+    "gross_amount",
+  ],
+  properties: {
+    billable_units: {
+      type: "integer",
+      format: "int64",
+      minimum: 0,
+      readOnly: true,
+      description:
+        "Units the read would be charged for, such as six Measures for each brand profile beyond its included requests.",
+      example: 6,
+    },
+    unit_price: {
+      $ref: "#/components/schemas/Money",
+      readOnly: true,
+      description:
+        "Price per unit in the organization's wallet currency, before tax.",
+    },
+    net_amount: {
+      $ref: "#/components/schemas/Money",
+      readOnly: true,
+      description: "Estimated charge before tax.",
+    },
+    tax_rate: {
+      type: "string",
+      minLength: 1,
+      readOnly: true,
+      description:
+        "Applicable tax fraction expressed as a decimal string, such as 0.21 for 21 percent.",
+      example: "0.21",
+    },
+    tax_amount: {
+      $ref: "#/components/schemas/Money",
+      readOnly: true,
+      description: "Tax added to the net amount.",
+    },
+    gross_amount: {
+      $ref: "#/components/schemas/Money",
+      readOnly: true,
+      description:
+        "Net amount plus tax, which is what the wallet would be debited.",
+    },
+  },
+} as const;
+
+export const EmailCompetitivePricingEstimateSchema = {
+  type: "object",
+  additionalProperties: false,
+  description:
+    "Advisory cost of one fresh Competitive Insights read, using this month's included requests and current prices. It reserves nothing and does not authorize the read: the read takes included requests as it runs, so concurrent reads can change the outcome. Repeating a read within 24 hours returns the saved answer for free, which this estimate does not consider.",
+  required: ["operation", "brands", "charged_brands", "as_of", "status"],
+  properties: {
+    operation: {
+      $ref: "#/components/schemas/EmailCompetitiveReadOperation",
+      readOnly: true,
+      description: "The read this estimate prices.",
+    },
+    brands: {
+      type: "integer",
+      minimum: 0,
+      readOnly: true,
+      description: "Watched brands the read covers.",
+      example: 1,
+    },
+    charged_brands: {
+      type: "integer",
+      minimum: 0,
+      readOnly: true,
+      description:
+        "Covered brands with no included requests left this month, which the read would be charged for.",
+      example: 1,
+    },
+    as_of: {
+      type: "string",
+      format: "date-time",
+      minLength: 1,
+      readOnly: true,
+      description:
+        "When the estimate was calculated. Included requests, prices and tax can change before the read.",
+      example: "2026-11-30T09:00:00Z",
+    },
+    status: {
+      $ref: "#/components/schemas/EmailCompetitivePricingEstimateStatus",
+      readOnly: true,
+    },
+    price: {
+      $ref: "#/components/schemas/EmailCompetitivePricingEstimatePrice",
+      readOnly: true,
+      description:
+        "Present only when status is priced. An absent price never represents a free read.",
+    },
+  },
+} as const;
+
+export const EmailCompetitiveDeclarationStatusSchema = {
+  type: "string",
+  minLength: 1,
+  description:
+    "What the workspace has declared about itself. `undeclared` means nothing is\ndeclared yet. `in_panel` names the panel company the workspace is, whose\nbrands' sending domains then count as the workspace's own. `not_in_panel`\ndeclares that the panel does not list the workspace's company.\n",
+  enum: ["undeclared", "in_panel", "not_in_panel"],
+  example: "in_panel",
+} as const;
+
+export const EmailCompetitiveCompanyIDSchema = {
+  type: "string",
+  minLength: 1,
+  maxLength: 19,
+  pattern: "^[0-9]+$",
+  description:
+    "Identifier of a company in the panel's catalog. It is a string for the same reason a brand id is: the values are wide enough that a client storing every number as a floating point value would round them.\n",
+  example: "1204",
+} as const;
+
+export const EmailCompetitiveDeclarationRefreshIssueSchema = {
+  type: "string",
+  minLength: 1,
+  description:
+    "Why the daily refresh kept the declared company's domains as they were instead\nof updating them. The declaration still excludes those domains; declare again\nto resolve it.\n\n- `company_changed`: the panel now ties the anchor domain to another company.\n  Read the suggestions and declare the company the workspace is now.\n- `anchor_not_in_panel`: the panel no longer ties the anchor domain to any\n  company. Declare through another verified sending domain, or declare\n  `not_in_panel`.\n- `anchor_unverified`: the anchor is no longer one of the workspace's verified\n  sending domains. Verify it again, or declare through another verified domain.\n",
+  "x-extensible-enum": [
+    "company_changed",
+    "anchor_not_in_panel",
+    "anchor_unverified",
+  ],
+  example: "company_changed",
+} as const;
+
+export const EmailCompetitiveExcludedDomainSourceSchema = {
+  type: "string",
+  minLength: 1,
+  description:
+    "Why the domain is listed. `declared_company` is a sending\ndomain of a brand of the declared company. `dedicated_ip` is a domain the\npanel saw sending from one of the workspace's dedicated IPs.\n",
+  "x-extensible-enum": ["declared_company", "dedicated_ip"],
+  example: "declared_company",
+} as const;
+
+export const EmailCompetitiveExcludedDomainSchema = {
+  type: "object",
+  additionalProperties: false,
+  readOnly: true,
+  description:
+    "A domain reported for the declared company or observed on a dedicated IP.",
+  required: ["domain", "source"],
+  properties: {
+    domain: {
+      type: "string",
+      minLength: 1,
+      description: "The domain reported by the panel.",
+      example: "acme-outlet.com",
+    },
+    source: {
+      $ref: "#/components/schemas/EmailCompetitiveExcludedDomainSource",
+    },
+  },
+} as const;
+
+export const EmailCompetitiveCompanyBrandSchema = {
+  type: "object",
+  additionalProperties: false,
+  readOnly: true,
+  description: "One of a panel company's brands and the domains it sends from.",
+  required: ["brand_id", "name", "sending_domains"],
+  properties: {
+    brand_id: {
+      $ref: "#/components/schemas/EmailCompetitiveBrandID",
+    },
+    name: {
+      type: "string",
+      minLength: 1,
+      description: "The brand's name.",
+      example: "Acme Outlet",
+    },
+    sending_domains: {
+      type: "array",
+      description: "The domains the panel sees this brand send from.",
+      items: {
+        type: "string",
+        minLength: 1,
+      },
+      example: ["acme-outlet.com"],
+    },
+  },
+} as const;
+
+export const EmailCompetitiveDeclarationSchema = {
+  type: "object",
+  additionalProperties: false,
+  readOnly: true,
+  description:
+    "The panel company the workspace has declared itself to be, and the domains reported for that company or observed on its dedicated IPs. Its verified sending domains count as its own too and are listed with its domains.",
+  required: [
+    "status",
+    "company_id",
+    "company_name",
+    "anchor_domain",
+    "declared_at",
+    "refreshed_at",
+    "refresh_issue",
+    "excluded_domains",
+  ],
+  properties: {
+    status: {
+      $ref: "#/components/schemas/EmailCompetitiveDeclarationStatus",
+    },
+    company_id: {
+      description:
+        "The declared company, or `null` unless `status` is `in_panel`.",
+      oneOf: [
+        {
+          $ref: "#/components/schemas/EmailCompetitiveCompanyID",
+        },
+        {
+          type: "null",
+        },
+      ],
+    },
+    company_name: {
+      type: ["string", "null"],
+      description:
+        "The declared company's name in the panel, or `null` unless `status` is `in_panel`.",
+      example: "Acme Group",
+    },
+    anchor_domain: {
+      type: ["string", "null"],
+      description:
+        "The verified sending domain the company was found through, or `null` unless `status` is `in_panel`.",
+      example: "mail.acme.com",
+    },
+    declared_at: {
+      type: ["string", "null"],
+      format: "date-time",
+      description:
+        "When the declaration was made, or `null` while `undeclared`.",
+    },
+    refreshed_at: {
+      type: ["string", "null"],
+      format: "date-time",
+      description:
+        "When the declared company's domains were last applied, or `null` unless `status` is `in_panel`.",
+    },
+    refresh_issue: {
+      description:
+        "Why the daily refresh kept the declared company's domains instead of updating them, or `null` when the last refresh updated them or none has run. Declare again to resolve it.",
+      oneOf: [
+        {
+          $ref: "#/components/schemas/EmailCompetitiveDeclarationRefreshIssue",
+        },
+        {
+          type: "null",
+        },
+      ],
+      example: null,
+    },
+    excluded_domains: {
+      type: "array",
+      description:
+        "Domains reported for the declared company or observed on dedicated IPs. Public and private suffixes, such as `co.uk` and `myshopify.com`, are listed but ignored when matching own domains. Other entries and their subdomains count as the workspace's own, so brands sending from them cannot be watched.",
+      items: {
+        $ref: "#/components/schemas/EmailCompetitiveExcludedDomain",
+      },
+    },
+    brands: {
+      type: "array",
+      description:
+        "The declared company's brands as the panel listed them when the declaration was saved. Returned only by the update.",
+      items: {
+        $ref: "#/components/schemas/EmailCompetitiveCompanyBrand",
+      },
+    },
+  },
+} as const;
+
+export const EmailCompetitiveDeclarationUpdateStatusSchema = {
+  type: "string",
+  minLength: 1,
+  description:
+    "`in_panel` declares the panel company found through one of the workspace's\nverified sending domains, and needs `company_id` and `anchor_domain`.\n`not_in_panel` declares that the panel does not list the workspace's company,\nand takes neither.\n",
+  enum: ["in_panel", "not_in_panel"],
+  example: "in_panel",
+} as const;
+
+export const EmailCompetitiveDeclarationUpdateSchema = {
+  type: "object",
+  additionalProperties: false,
+  description:
+    "The workspace's declaration. Declare `in_panel` with a `company_id` and the verified sending domain it was found through, as a suggestion returns them, or `not_in_panel` with neither.",
+  required: ["status"],
+  properties: {
+    status: {
+      $ref: "#/components/schemas/EmailCompetitiveDeclarationUpdateStatus",
+    },
+    company_id: {
+      allOf: [
+        {
+          $ref: "#/components/schemas/EmailCompetitiveCompanyID",
+        },
+      ],
+      description: "The panel company to declare. Required for `in_panel`.",
+    },
+    anchor_domain: {
+      type: "string",
+      minLength: 1,
+      maxLength: 253,
+      description:
+        "One of the workspace's verified sending domains that the company sends from. Required for `in_panel`.",
+      example: "mail.acme.com",
+    },
+  },
+} as const;
+
+export const EmailCompetitiveDeclarationSuggestionSchema = {
+  type: "object",
+  additionalProperties: false,
+  readOnly: true,
+  description:
+    "A panel company that sends from one or more of the workspace's verified sending domains.",
+  required: ["company_id", "company_name", "anchor_domains", "brands"],
+  properties: {
+    company_id: {
+      $ref: "#/components/schemas/EmailCompetitiveCompanyID",
+    },
+    company_name: {
+      type: "string",
+      minLength: 1,
+      description: "The company's name in the panel.",
+      example: "Acme Group",
+    },
+    anchor_domains: {
+      type: "array",
+      minItems: 1,
+      description:
+        "The workspace's verified sending domains the panel ties to this company. Declare the company with any one of them as `anchor_domain`.",
+      items: {
+        type: "string",
+        minLength: 1,
+      },
+      example: ["mail.acme.com"],
+    },
+    brands: {
+      type: "array",
+      description: "The company's brands and the domains each sends from.",
+      items: {
+        $ref: "#/components/schemas/EmailCompetitiveCompanyBrand",
+      },
+    },
+  },
+} as const;
+
+export const EmailCompetitiveDeclarationSuggestionsSchema = {
+  type: "object",
+  additionalProperties: false,
+  readOnly: true,
+  description:
+    "Panel companies found behind the workspace's verified sending domains.",
+  required: ["suggestions", "unmatched_domains", "complete", "truncated"],
+  properties: {
+    suggestions: {
+      type: "array",
+      description:
+        "Each company found, with the verified domains that led to it.",
+      items: {
+        $ref: "#/components/schemas/EmailCompetitiveDeclarationSuggestion",
+      },
+    },
+    unmatched_domains: {
+      type: "array",
+      description:
+        "Verified sending domains looked up that no panel company sends from.",
+      items: {
+        type: "string",
+        minLength: 1,
+      },
+      example: ["notify.acme.dev"],
+    },
+    complete: {
+      type: "boolean",
+      description:
+        "`false` when a lookup failed, so a company may be missing. Ask again shortly before concluding the workspace is not in the panel.",
+      example: true,
+    },
+    truncated: {
+      type: "boolean",
+      description:
+        "`true` when some verified sending domains were not looked up. One request looks up eight names, and a subdomain and its registered domain count as two.",
+      example: false,
     },
   },
 } as const;
@@ -49610,6 +50714,11 @@ export const WebhookEventTypeSchema = {
     "amb.conversation_closed",
     "amb.conversation_reopened",
     "amb.conversation_started",
+    "amb.invitation.accepted",
+    "amb.invitation.declined",
+    "amb.invitation.rejected",
+    "amb.invitation.send_failed",
+    "amb.invitation.sent",
     "amb.payment.updated",
     "amb.received",
     "amb.rejected",
@@ -50565,6 +51674,331 @@ export const EventAMBConversationStartedSchema = {
     },
     data: {
       $ref: "#/components/schemas/EventAMBConversationData",
+    },
+  },
+} as const;
+
+export const AMBInvitationAcceptedEventTypeSchema = {
+  type: "string",
+  minLength: 1,
+  enum: ["amb.invitation.accepted"],
+  description: "Always `amb.invitation.accepted` for this event.",
+  example: "amb.invitation.accepted",
+} as const;
+
+export const EventAMBInvitationResponseDataSchema = {
+  type: "object",
+  additionalProperties: false,
+  description:
+    "Customer response outcome frozen when Bird recorded the invitation response. The envelope `timestamp` is when Bird received the response. Fetch the invitation with `GET /v1/amb/invitations/{invitation_id}` for template details, billing, or later conversation linkage. Because reads can lag behind event publication, an immediate `GET` can briefly return `404` or an older state; the webhook event is authoritative for this transition, so retry briefly.",
+  required: [
+    "workspace_id",
+    "invitation_id",
+    "business_account_id",
+    "to",
+    "response",
+  ],
+  properties: {
+    workspace_id: {
+      $ref: "#/components/schemas/WorkspaceID",
+      description: "Workspace that owns this invitation.",
+    },
+    invitation_id: {
+      $ref: "#/components/schemas/AMBInvitationID",
+      description: "Invitation identifier.",
+    },
+    business_account_id: {
+      $ref: "#/components/schemas/AMBBusinessID",
+      description:
+        "Apple Messages for Business business that sent the invitation.",
+    },
+    to: {
+      type: "string",
+      minLength: 5,
+      maxLength: 16,
+      pattern: "^\\+[1-9][0-9]{3,14}$",
+      description: "Customer phone number in canonical E.164 format.",
+      example: "+14155550100",
+    },
+    response: {
+      $ref: "#/components/schemas/AMBInvitationResponseStatus",
+      description: "The customer's response recorded by this event.",
+    },
+    conversation_id: {
+      $ref: "#/components/schemas/AMBConversationID",
+      description:
+        "Conversation linked to this invitation at acceptance. Omitted on declines and when no conversation was linked at acceptance. Presence identifies the linked conversation rather than proving it is currently open: a newer close can leave it closed, and sending a message may still return `422`.",
+    },
+  },
+} as const;
+
+export const EventAMBInvitationAcceptedSchema = {
+  type: "object",
+  additionalProperties: false,
+  description:
+    "The customer accepted an invitation. When Bird linked a conversation at acceptance, `data.conversation_id` names it; presence does not prove the conversation is still open, because a newer close can leave it closed and sending may still return `422`.",
+  required: ["type", "timestamp", "data"],
+  properties: {
+    type: {
+      $ref: "#/components/schemas/AMBInvitationAcceptedEventType",
+    },
+    timestamp: {
+      type: "string",
+      minLength: 1,
+      format: "date-time",
+      description:
+        "When Bird received the customer's acceptance, independent of webhook delivery time.",
+      example: "2026-12-10T12:05:00Z",
+    },
+    data: {
+      $ref: "#/components/schemas/EventAMBInvitationResponseData",
+      example: {
+        workspace_id: "ws_01krdgeqcxet5s7t44vh8rt9mg",
+        invitation_id: "ain_01krdgeqcxet5s7t44vh8rt9mg",
+        business_account_id: "abz_01krdgeqcxet5s7t44vh8rt9mg",
+        to: "+14155550100",
+        response: "accepted",
+        conversation_id: "acv_01krdgeqcxet5s7t44vh8rt9mg",
+      },
+    },
+  },
+} as const;
+
+export const AMBInvitationDeclinedEventTypeSchema = {
+  type: "string",
+  minLength: 1,
+  enum: ["amb.invitation.declined"],
+  description: "Always `amb.invitation.declined` for this event.",
+  example: "amb.invitation.declined",
+} as const;
+
+export const EventAMBInvitationDeclinedSchema = {
+  type: "object",
+  additionalProperties: false,
+  description:
+    "The customer declined an invitation. Declining does not open, close, or suppress a conversation.",
+  required: ["type", "timestamp", "data"],
+  properties: {
+    type: {
+      $ref: "#/components/schemas/AMBInvitationDeclinedEventType",
+    },
+    timestamp: {
+      type: "string",
+      minLength: 1,
+      format: "date-time",
+      description:
+        "When Bird received the customer's decline, independent of webhook delivery time.",
+      example: "2026-12-10T12:05:00Z",
+    },
+    data: {
+      $ref: "#/components/schemas/EventAMBInvitationResponseData",
+      example: {
+        workspace_id: "ws_01krdgeqcxet5s7t44vh8rt9mg",
+        invitation_id: "ain_01krdgeqcxet5s7t44vh8rt9mg",
+        business_account_id: "abz_01krdgeqcxet5s7t44vh8rt9mg",
+        to: "+14155550100",
+        response: "declined",
+      },
+    },
+  },
+} as const;
+
+export const AMBInvitationRejectedEventTypeSchema = {
+  type: "string",
+  minLength: 1,
+  enum: ["amb.invitation.rejected"],
+  description: "Always `amb.invitation.rejected` for this event.",
+  example: "amb.invitation.rejected",
+} as const;
+
+export const AMBInvitationSendEventStatusSchema = {
+  type: "string",
+  minLength: 1,
+  description:
+    "Terminal send status reported by an invitation send-outcome webhook event.",
+  enum: ["sent", "send_failed", "rejected"],
+} as const;
+
+export const AMBInvitationEventErrorSchema = {
+  type: "object",
+  additionalProperties: false,
+  description:
+    "Failure detail for an invitation Bird rejected or could not send.",
+  required: ["code", "description"],
+  properties: {
+    code: {
+      $ref: "#/components/schemas/AMBStatsErrorCode",
+    },
+    description: {
+      type: "string",
+      minLength: 1,
+      description:
+        "The failure in words. Free-form, so branch on `code` and show this to a human.",
+      example: "Apple refused the invitation (HTTP 404).",
+    },
+  },
+} as const;
+
+export const EventAMBInvitationSendDataSchema = {
+  type: "object",
+  additionalProperties: false,
+  description:
+    "Invitation send outcome frozen when Bird recorded the send transition. The envelope `timestamp` is when the transition happened. Fetch the invitation with `GET /v1/amb/invitations/{invitation_id}` for template details, billing, or response state. Because reads can lag behind event publication, an immediate `GET` can briefly return `404` or an older state; the webhook event is authoritative for this transition, so retry briefly.",
+  required: [
+    "workspace_id",
+    "invitation_id",
+    "business_account_id",
+    "to",
+    "status",
+  ],
+  properties: {
+    workspace_id: {
+      $ref: "#/components/schemas/WorkspaceID",
+      description: "Workspace that owns this invitation.",
+    },
+    invitation_id: {
+      $ref: "#/components/schemas/AMBInvitationID",
+      description: "Invitation identifier.",
+    },
+    business_account_id: {
+      $ref: "#/components/schemas/AMBBusinessID",
+      description:
+        "Apple Messages for Business business that sent the invitation.",
+    },
+    to: {
+      type: "string",
+      minLength: 5,
+      maxLength: 16,
+      pattern: "^\\+[1-9][0-9]{3,14}$",
+      description: "Customer phone number in canonical E.164 format.",
+      example: "+14155550100",
+    },
+    status: {
+      $ref: "#/components/schemas/AMBInvitationSendEventStatus",
+      description: "Terminal send status reported by this event.",
+    },
+    error: {
+      $ref: "#/components/schemas/AMBInvitationEventError",
+      description:
+        "Failure detail when `status` is `send_failed` or `rejected`. Omitted for `sent`.",
+    },
+  },
+} as const;
+
+export const EventAMBInvitationRejectedSchema = {
+  type: "object",
+  additionalProperties: false,
+  description:
+    "Bird refused an invitation before submitting it to Apple because billing could not accept the charge, such as a missing price or insufficient balance. The invitation was not charged.",
+  required: ["type", "timestamp", "data"],
+  properties: {
+    type: {
+      $ref: "#/components/schemas/AMBInvitationRejectedEventType",
+    },
+    timestamp: {
+      type: "string",
+      minLength: 1,
+      format: "date-time",
+      description:
+        "When Bird refused the invitation, independent of webhook delivery time.",
+      example: "2026-12-10T12:00:01Z",
+    },
+    data: {
+      $ref: "#/components/schemas/EventAMBInvitationSendData",
+      example: {
+        workspace_id: "ws_01krdgeqcxet5s7t44vh8rt9mg",
+        invitation_id: "ain_01krdgeqcxet5s7t44vh8rt9mg",
+        business_account_id: "abz_01krdgeqcxet5s7t44vh8rt9mg",
+        to: "+14155550100",
+        status: "rejected",
+        error: {
+          code: "bird:price_missing",
+          description:
+            "We have no price for this invitation, so it was not sent.",
+        },
+      },
+    },
+  },
+} as const;
+
+export const AMBInvitationSendFailedEventTypeSchema = {
+  type: "string",
+  minLength: 1,
+  enum: ["amb.invitation.send_failed"],
+  description: "Always `amb.invitation.send_failed` for this event.",
+  example: "amb.invitation.send_failed",
+} as const;
+
+export const EventAMBInvitationSendFailedSchema = {
+  type: "object",
+  additionalProperties: false,
+  description:
+    "Sending stopped for an invitation after queueing because the workspace was suspended, eligibility or the sending business changed, Apple refused the invitation, or retry attempts were exhausted. The payload carries the failure detail in `data.error`.",
+  required: ["type", "timestamp", "data"],
+  properties: {
+    type: {
+      $ref: "#/components/schemas/AMBInvitationSendFailedEventType",
+    },
+    timestamp: {
+      type: "string",
+      minLength: 1,
+      format: "date-time",
+      description:
+        "When Bird stopped attempting to send the invitation, independent of webhook delivery time.",
+      example: "2026-12-10T12:00:02Z",
+    },
+    data: {
+      $ref: "#/components/schemas/EventAMBInvitationSendData",
+      example: {
+        workspace_id: "ws_01krdgeqcxet5s7t44vh8rt9mg",
+        invitation_id: "ain_01krdgeqcxet5s7t44vh8rt9mg",
+        business_account_id: "abz_01krdgeqcxet5s7t44vh8rt9mg",
+        to: "+14155550100",
+        status: "send_failed",
+        error: {
+          code: "apple:404",
+          description: "Apple refused the invitation (HTTP 404).",
+        },
+      },
+    },
+  },
+} as const;
+
+export const AMBInvitationSentEventTypeSchema = {
+  type: "string",
+  minLength: 1,
+  enum: ["amb.invitation.sent"],
+  description: "Always `amb.invitation.sent` for this event.",
+  example: "amb.invitation.sent",
+} as const;
+
+export const EventAMBInvitationSentSchema = {
+  type: "object",
+  additionalProperties: false,
+  description:
+    "Apple's gateway accepted an outbound invitation from Bird. This does not establish delivery to a device or a customer response.",
+  required: ["type", "timestamp", "data"],
+  properties: {
+    type: {
+      $ref: "#/components/schemas/AMBInvitationSentEventType",
+    },
+    timestamp: {
+      type: "string",
+      minLength: 1,
+      format: "date-time",
+      description:
+        "When Apple's gateway accepted the invitation, independent of webhook delivery time.",
+      example: "2026-12-10T12:00:02Z",
+    },
+    data: {
+      $ref: "#/components/schemas/EventAMBInvitationSendData",
+      example: {
+        workspace_id: "ws_01krdgeqcxet5s7t44vh8rt9mg",
+        invitation_id: "ain_01krdgeqcxet5s7t44vh8rt9mg",
+        business_account_id: "abz_01krdgeqcxet5s7t44vh8rt9mg",
+        to: "+14155550100",
+        status: "sent",
+      },
     },
   },
 } as const;
@@ -57024,6 +58458,13 @@ export const VoiceLegSchema = {
   },
 } as const;
 
+export const InvoiceIDSchema = {
+  type: "string",
+  minLength: 1,
+  pattern: "^inv_[0-9a-hjkmnp-tv-z]{26}$",
+  example: "inv_01krdgeqcxet5s7t44vh8rt9mg",
+} as const;
+
 export const WalletIDSchema = {
   type: "string",
   minLength: 1,
@@ -57072,6 +58513,381 @@ export const BillingPricingIntervalSchema = {
       maximum: 366,
       description: "Number of units in the period.",
       example: 3,
+    },
+  },
+} as const;
+
+export const ItemizedExportTypeSchema = {
+  type: "string",
+  enum: ["voice_cdr"],
+  description:
+    "Itemized export type. Determines the item column set in the exported file.",
+} as const;
+
+export const ItemizedExportIDSchema = {
+  type: "string",
+  minLength: 1,
+  pattern: "^iex_[0-9a-hjkmnp-tv-z]{26}$",
+  example: "iex_01krdgeqcxet5s7t44vh8rt9mg",
+} as const;
+
+export const ItemizedExportFormatSchema = {
+  type: "string",
+  enum: ["csv", "parquet"],
+  description:
+    "Output file format. Defaults to `csv` (gzipped CSV `.csv.gz`). Use `parquet` for Zstd-compressed Apache Parquet (`.parquet`).",
+} as const;
+
+export const ItemizedExportStatusSchema = {
+  type: "string",
+  enum: ["queued", "running", "completed", "failed", "expired"],
+  description: "Execution lifecycle state of the itemized export job.",
+} as const;
+
+export const BillingItemizedExportSelectionSchema = {
+  type: "object",
+  additionalProperties: false,
+  properties: {
+    invoice_id: {
+      oneOf: [
+        {
+          $ref: "#/components/schemas/InvoiceID",
+        },
+        {
+          type: "null",
+        },
+      ],
+    },
+    from: {
+      type: ["string", "null"],
+      format: "date-time",
+    },
+    to: {
+      type: ["string", "null"],
+      format: "date-time",
+    },
+    workspace_id: {
+      oneOf: [
+        {
+          $ref: "#/components/schemas/WorkspaceID",
+        },
+        {
+          type: "null",
+        },
+      ],
+    },
+  },
+} as const;
+
+export const ItemizedExportVoiceCoverageStatusSchema = {
+  type: "string",
+  enum: ["complete", "provisional"],
+  description:
+    "Recency indicator for Voice CDR activity at `as_of`. `provisional` means a date-range selection overlaps the 1-hour settlement window before `as_of` (`from < as_of` and `to > as_of - 1h`). `complete` means the selection lies outside that window, including invoice exports and older or future-only date ranges. Financial reconciliation is reported separately in `reconciliation`. Create a new export to pick up any call records that arrive after `as_of`.",
+} as const;
+
+export const BillingItemizedExportVoiceCoverageSchema = {
+  type: "object",
+  additionalProperties: false,
+  required: ["status", "as_of"],
+  properties: {
+    status: {
+      $ref: "#/components/schemas/ItemizedExportVoiceCoverageStatus",
+    },
+    as_of: {
+      type: "string",
+      format: "date-time",
+      minLength: 1,
+    },
+  },
+} as const;
+
+export const ItemizedExportReconciliationStatusSchema = {
+  type: "string",
+  enum: ["complete", "partial"],
+  description:
+    "Financial reconciliation status comparing exported Billing events against ledger lines.",
+} as const;
+
+export const BillingItemizedExportReconciliationSchema = {
+  type: "object",
+  additionalProperties: false,
+  required: [
+    "status",
+    "net_amount",
+    "tax_amount",
+    "gross_amount",
+    "net_delta",
+    "tax_delta",
+    "gross_delta",
+    "affected_invoice_line_ids",
+  ],
+  properties: {
+    status: {
+      $ref: "#/components/schemas/ItemizedExportReconciliationStatus",
+    },
+    net_amount: {
+      type: "string",
+      minLength: 1,
+    },
+    tax_amount: {
+      type: "string",
+      minLength: 1,
+    },
+    gross_amount: {
+      type: "string",
+      minLength: 1,
+    },
+    net_delta: {
+      type: "string",
+      minLength: 1,
+    },
+    tax_delta: {
+      type: "string",
+      minLength: 1,
+    },
+    gross_delta: {
+      type: "string",
+      minLength: 1,
+    },
+    affected_invoice_line_ids: {
+      type: "array",
+      items: {
+        type: "string",
+        minLength: 1,
+      },
+    },
+  },
+} as const;
+
+export const BillingItemizedExportErrorSchema = {
+  type: "object",
+  additionalProperties: false,
+  required: ["code", "message"],
+  properties: {
+    code: {
+      type: "string",
+      minLength: 1,
+    },
+    message: {
+      type: "string",
+      minLength: 1,
+    },
+  },
+} as const;
+
+export const BillingItemizedExportSchema = {
+  type: "object",
+  additionalProperties: false,
+  required: ["id", "type", "format", "status", "selection", "created_at"],
+  properties: {
+    id: {
+      $ref: "#/components/schemas/ItemizedExportID",
+    },
+    type: {
+      $ref: "#/components/schemas/ItemizedExportType",
+    },
+    format: {
+      $ref: "#/components/schemas/ItemizedExportFormat",
+    },
+    status: {
+      $ref: "#/components/schemas/ItemizedExportStatus",
+    },
+    selection: {
+      $ref: "#/components/schemas/BillingItemizedExportSelection",
+    },
+    currency: {
+      oneOf: [
+        {
+          $ref: "#/components/schemas/CurrencyCode",
+        },
+        {
+          type: "null",
+        },
+      ],
+    },
+    row_count: {
+      type: ["integer", "null"],
+      format: "int64",
+    },
+    sha256: {
+      type: ["string", "null"],
+    },
+    voice_coverage: {
+      oneOf: [
+        {
+          $ref: "#/components/schemas/BillingItemizedExportVoiceCoverage",
+        },
+        {
+          type: "null",
+        },
+      ],
+    },
+    reconciliation: {
+      oneOf: [
+        {
+          $ref: "#/components/schemas/BillingItemizedExportReconciliation",
+        },
+        {
+          type: "null",
+        },
+      ],
+    },
+    error: {
+      oneOf: [
+        {
+          $ref: "#/components/schemas/BillingItemizedExportError",
+        },
+        {
+          type: "null",
+        },
+      ],
+    },
+    created_at: {
+      type: "string",
+      format: "date-time",
+      minLength: 1,
+    },
+    completed_at: {
+      type: ["string", "null"],
+      format: "date-time",
+    },
+    expires_at: {
+      type: ["string", "null"],
+      format: "date-time",
+    },
+  },
+} as const;
+
+export const BillingItemizedExportListResponseSchema = {
+  unevaluatedProperties: false,
+  allOf: [
+    {
+      $ref: "#/components/schemas/_ListEnvelope",
+    },
+    {
+      type: "object",
+      required: ["data"],
+      properties: {
+        data: {
+          type: "array",
+          items: {
+            $ref: "#/components/schemas/BillingItemizedExport",
+          },
+        },
+      },
+    },
+  ],
+} as const;
+
+export const CreateBillingItemizedExportRequestSchema = {
+  type: "object",
+  additionalProperties: false,
+  required: ["type"],
+  properties: {
+    type: {
+      $ref: "#/components/schemas/ItemizedExportType",
+    },
+    format: {
+      $ref: "#/components/schemas/ItemizedExportFormat",
+    },
+    invoice_id: {
+      $ref: "#/components/schemas/InvoiceID",
+      description:
+        "Export itemized billing events and voice activity for this debit invoice. Mutually exclusive with `from` and `to`.",
+    },
+    from: {
+      type: "string",
+      format: "date-time",
+      minLength: 1,
+      description:
+        "Start of the UTC export window (inclusive). Must be paired with `to`, at most 93 days long, and mutually exclusive with `invoice_id`.",
+    },
+    to: {
+      type: "string",
+      format: "date-time",
+      minLength: 1,
+      description:
+        "End of the UTC export window (exclusive). Must be paired with `from`.",
+    },
+    currency: {
+      $ref: "#/components/schemas/CurrencyCode",
+      description:
+        "Optional ISO 4217 currency filter in period mode; required when the period spans multiple currencies. Rejected in invoice mode.",
+    },
+    workspace_id: {
+      $ref: "#/components/schemas/WorkspaceID",
+      description:
+        "Optional workspace filter limiting both Billing and channel records to one workspace in the organization.",
+    },
+  },
+  example: {
+    type: "voice_cdr",
+    format: "csv",
+    invoice_id: "inv_01j9a8b2000000000000000001",
+  },
+} as const;
+
+export const BillingItemizedExportDownloadResponseSchema = {
+  type: "object",
+  additionalProperties: false,
+  required: [
+    "url",
+    "expires_at",
+    "filename",
+    "content_type",
+    "bytes",
+    "sha256",
+  ],
+  properties: {
+    url: {
+      type: "string",
+      format: "uri",
+      minLength: 1,
+      description:
+        "Short-lived presigned URL to download the export file directly.",
+    },
+    expires_at: {
+      type: "string",
+      format: "date-time",
+      minLength: 1,
+      description: "Effective expiry timestamp of the presigned URL.",
+    },
+    filename: {
+      type: "string",
+      minLength: 1,
+    },
+    content_type: {
+      type: "string",
+      minLength: 1,
+    },
+    bytes: {
+      type: "integer",
+      format: "int64",
+    },
+    sha256: {
+      type: "string",
+      minLength: 1,
+    },
+    voice_coverage: {
+      oneOf: [
+        {
+          $ref: "#/components/schemas/BillingItemizedExportVoiceCoverage",
+        },
+        {
+          type: "null",
+        },
+      ],
+    },
+    reconciliation: {
+      oneOf: [
+        {
+          $ref: "#/components/schemas/BillingItemizedExportReconciliation",
+        },
+        {
+          type: "null",
+        },
+      ],
     },
   },
 } as const;
@@ -59410,6 +61226,13 @@ export const BillingWalletSchema = {
       description:
         "Balance you can spend, in currency units. Usage is charged as it happens, so this drops within seconds of sending and can be lower than the balance the wallet transactions add up to, which only reflects charges that have settled. Funds held for upcoming renewals are also excluded. Credit headroom is reported separately in `credit_limit`, and postpaid accounts can keep spending past a zero balance up to that limit.",
       example: "118.00",
+    },
+    purchase_balance: {
+      type: "string",
+      minLength: 1,
+      description:
+        "Balance available for purchases, in currency units, after deducting funds reserved for usage and renewals. Add `credit_limit` when checking purchase capacity. Unspent funds reserved for sending remain excluded until released. The balance can change before a purchase is accepted.",
+      example: "100.00",
     },
     settled_balance: {
       type: "string",
@@ -65476,6 +67299,21 @@ export const WebhookEventWritableSchema = {
       $ref: "#/components/schemas/EventAMBConversationStarted",
     },
     {
+      $ref: "#/components/schemas/EventAMBInvitationAccepted",
+    },
+    {
+      $ref: "#/components/schemas/EventAMBInvitationDeclined",
+    },
+    {
+      $ref: "#/components/schemas/EventAMBInvitationRejected",
+    },
+    {
+      $ref: "#/components/schemas/EventAMBInvitationSendFailed",
+    },
+    {
+      $ref: "#/components/schemas/EventAMBInvitationSent",
+    },
+    {
       $ref: "#/components/schemas/EventAMBPaymentUpdated",
     },
     {
@@ -65677,6 +67515,15 @@ export const WebhookEventWritableSchema = {
         "#/components/schemas/EventAMBConversationReopened",
       "amb.conversation_started":
         "#/components/schemas/EventAMBConversationStarted",
+      "amb.invitation.accepted":
+        "#/components/schemas/EventAMBInvitationAccepted",
+      "amb.invitation.declined":
+        "#/components/schemas/EventAMBInvitationDeclined",
+      "amb.invitation.rejected":
+        "#/components/schemas/EventAMBInvitationRejected",
+      "amb.invitation.send_failed":
+        "#/components/schemas/EventAMBInvitationSendFailed",
+      "amb.invitation.sent": "#/components/schemas/EventAMBInvitationSent",
       "amb.payment.updated": "#/components/schemas/EventAMBPaymentUpdated",
       "amb.received": "#/components/schemas/EventAMBReceivedWritable",
       "amb.rejected": "#/components/schemas/EventAMBRejectedWritable",
@@ -71808,6 +73655,131 @@ export const AMBMessageEventListWritableSchema = {
   },
 } as const;
 
+export const AMBInvitationWritableSchema = {
+  description:
+    "An invitation sent through Apple Messages for Business. When the customer accepts, we open the conversation, join the one that is already open, or reopen it if it is closed, and set `conversation_id` immediately. If the business is disconnected when the customer accepts, or Apple ended the thread before we processed the acceptance, no conversation opens; we then link an existing conversation immediately, or the one the customer's next message creates.",
+  readOnly: true,
+  unevaluatedProperties: false,
+  dependentRequired: {
+    response_status: ["responded_at"],
+    responded_at: ["response_status"],
+  },
+  allOf: [
+    {
+      type: "object",
+      required: [
+        "id",
+        "business_account_id",
+        "from",
+        "to",
+        "notification",
+        "request_identifier",
+        "status",
+      ],
+      properties: {
+        id: {
+          $ref: "#/components/schemas/AMBInvitationID",
+          description:
+            "Invitation identifier assigned when we accept the request.",
+        },
+        business_account_id: {
+          $ref: "#/components/schemas/AMBBusinessID",
+          description:
+            "The Apple Messages for Business business that sent the invitation.",
+        },
+        conversation_id: {
+          $ref: "#/components/schemas/AMBConversationID",
+          description:
+            "The conversation linked to this invitation. Absent while no response is recorded, after a decline, and while no conversation exists.",
+        },
+        from: {
+          type: "string",
+          minLength: 1,
+          description: "Apple business identifier used to send the invitation.",
+          example: "b52d6267-2b62-4f8a-8842-0533d0f1dc07",
+        },
+        to: {
+          type: "string",
+          minLength: 5,
+          maxLength: 16,
+          pattern: "^\\+[1-9][0-9]{3,14}$",
+          description: "Customer phone number in canonical E.164 format.",
+          example: "+14155550100",
+        },
+        notification: {
+          $ref: "#/components/schemas/AMBInvitationNotification",
+          "x-sensitive": true,
+        },
+        request_identifier: {
+          type: "string",
+          minLength: 1,
+          description:
+            "Correlation identifier supplied in the request or generated by us.",
+        },
+        group: {
+          type: "string",
+          description:
+            "Department identifier for this invitation, when supplied.",
+        },
+        intent: {
+          type: "string",
+          description: "Purpose of the conversation, when supplied.",
+        },
+        status: {
+          $ref: "#/components/schemas/AMBInvitationStatus",
+        },
+        response_status: {
+          $ref: "#/components/schemas/AMBInvitationResponseStatus",
+          description:
+            "The customer's response. Absent until an authenticated, unambiguous invitation response is recorded.",
+        },
+        responded_at: {
+          type: "string",
+          format: "date-time",
+          description:
+            "When we received the invitation response. Absent while no response is recorded.",
+        },
+        last_error: {
+          $ref: "#/components/schemas/AMBErrorWritable",
+          description:
+            "Failure details for an invitation we rejected or could not send. Omitted when there is no failure detail.",
+        },
+        cost: {
+          $ref: "#/components/schemas/Money",
+          description:
+            "Recorded amount charged for the invitation, in its source currency. Omitted when no amount is recorded, such as before pricing completes or when price detail is unavailable. Absence does not prove there was no wallet debit, and the amount may not appear later; organization billing users can check posted wallet debits in **Billing and payments** > **Spend**.",
+        },
+        sent_at: {
+          type: "string",
+          format: "date-time",
+          description: "When Apple's gateway accepted the invitation.",
+        },
+      },
+    },
+  ],
+} as const;
+
+export const AMBInvitationListWritableSchema = {
+  allOf: [
+    {
+      type: "object",
+      required: ["data"],
+      properties: {
+        data: {
+          type: "array",
+          description: "Invitations in the workspace, newest first.",
+          items: {
+            $ref: "#/components/schemas/AMBInvitationWritable",
+          },
+        },
+      },
+    },
+    {
+      $ref: "#/components/schemas/_ListEnvelope",
+    },
+  ],
+} as const;
+
 export const AMBConversationRoutingChangeWritableSchema = {
   type: "object",
   additionalProperties: false,
@@ -72805,6 +74777,71 @@ export const EmailInboxInsightsSeedTestsWritableSchema = {
       },
     },
   ],
+} as const;
+
+export const EmailInboxInsightsSeedProviderCoverageWritableSchema = {
+  type: "object",
+  readOnly: true,
+  additionalProperties: false,
+  description:
+    "Seed addresses available at one mailbox provider for the selected options.",
+  required: ["mailbox_provider", "seed_count"],
+  properties: {
+    mailbox_provider: {},
+    seed_count: {
+      type: "integer",
+      minimum: 1,
+      description: "Addresses at this provider matching all selected options.",
+      example: 176,
+    },
+  },
+} as const;
+
+export const EmailInboxInsightsSeedTestCoverageWritableSchema = {
+  type: "object",
+  readOnly: true,
+  additionalProperties: false,
+  description:
+    "Current address counts for the selected seed-test options, before registration.",
+  required: ["resource", "domain", "seed_count", "providers"],
+  properties: {
+    resource: {
+      type: "string",
+      minLength: 1,
+      description: "The resource represented by this response.",
+      example: "seed-test-coverage",
+    },
+    domain: {
+      type: "string",
+      minLength: 1,
+      description: "The sending domain the test would measure.",
+      example: "mail.acme.com",
+    },
+    seed_count: {
+      type: "integer",
+      minimum: 0,
+      description: "Total seed addresses matching all selected options.",
+      example: 297,
+    },
+    providers: {
+      type: "array",
+      description:
+        "Providers with matching addresses, ordered by provider name. An absent provider has no matching addresses.",
+      items: {
+        $ref: "#/components/schemas/EmailInboxInsightsSeedProviderCoverageWritable",
+      },
+      example: [
+        {
+          mailbox_provider: "gmail",
+          seed_count: 176,
+        },
+        {
+          mailbox_provider: "hotmail",
+          seed_count: 121,
+        },
+      ],
+    },
+  },
 } as const;
 
 export const EmailInboxInsightsDomainsWritableSchema = {
@@ -73863,6 +75900,235 @@ export const EmailCompetitiveVolumeSeriesWritableSchema = {
   additionalProperties: false,
   description:
     "Volume over time for the requested watched brands, plus your own sending, on one shared daily axis.\n",
+} as const;
+
+export const EmailCompetitivePricingEstimatePriceWritableSchema = {
+  type: "object",
+  additionalProperties: false,
+  description:
+    "Estimated charge in the organization's wallet currency, priced as the read's own charge would be, with tax calculated separately.",
+} as const;
+
+export const EmailCompetitivePricingEstimateWritableSchema = {
+  type: "object",
+  additionalProperties: false,
+  description:
+    "Advisory cost of one fresh Competitive Insights read, using this month's included requests and current prices. It reserves nothing and does not authorize the read: the read takes included requests as it runs, so concurrent reads can change the outcome. Repeating a read within 24 hours returns the saved answer for free, which this estimate does not consider.",
+} as const;
+
+export const EmailCompetitiveExcludedDomainWritableSchema = {
+  type: "object",
+  additionalProperties: false,
+  readOnly: true,
+  description:
+    "A domain reported for the declared company or observed on a dedicated IP.",
+  required: ["domain", "source"],
+  properties: {
+    domain: {
+      type: "string",
+      minLength: 1,
+      description: "The domain reported by the panel.",
+      example: "acme-outlet.com",
+    },
+    source: {
+      $ref: "#/components/schemas/EmailCompetitiveExcludedDomainSource",
+    },
+  },
+} as const;
+
+export const EmailCompetitiveCompanyBrandWritableSchema = {
+  type: "object",
+  additionalProperties: false,
+  readOnly: true,
+  description: "One of a panel company's brands and the domains it sends from.",
+  required: ["brand_id", "name", "sending_domains"],
+  properties: {
+    brand_id: {
+      $ref: "#/components/schemas/EmailCompetitiveBrandID",
+    },
+    name: {
+      type: "string",
+      minLength: 1,
+      description: "The brand's name.",
+      example: "Acme Outlet",
+    },
+    sending_domains: {
+      type: "array",
+      description: "The domains the panel sees this brand send from.",
+      items: {
+        type: "string",
+        minLength: 1,
+      },
+      example: ["acme-outlet.com"],
+    },
+  },
+} as const;
+
+export const EmailCompetitiveDeclarationWritableSchema = {
+  type: "object",
+  additionalProperties: false,
+  readOnly: true,
+  description:
+    "The panel company the workspace has declared itself to be, and the domains reported for that company or observed on its dedicated IPs. Its verified sending domains count as its own too and are listed with its domains.",
+  required: [
+    "status",
+    "company_id",
+    "company_name",
+    "anchor_domain",
+    "declared_at",
+    "refreshed_at",
+    "refresh_issue",
+    "excluded_domains",
+  ],
+  properties: {
+    status: {
+      $ref: "#/components/schemas/EmailCompetitiveDeclarationStatus",
+    },
+    company_id: {
+      description:
+        "The declared company, or `null` unless `status` is `in_panel`.",
+      oneOf: [
+        {
+          $ref: "#/components/schemas/EmailCompetitiveCompanyID",
+        },
+        {
+          type: "null",
+        },
+      ],
+    },
+    company_name: {
+      type: ["string", "null"],
+      description:
+        "The declared company's name in the panel, or `null` unless `status` is `in_panel`.",
+      example: "Acme Group",
+    },
+    anchor_domain: {
+      type: ["string", "null"],
+      description:
+        "The verified sending domain the company was found through, or `null` unless `status` is `in_panel`.",
+      example: "mail.acme.com",
+    },
+    declared_at: {
+      type: ["string", "null"],
+      format: "date-time",
+      description:
+        "When the declaration was made, or `null` while `undeclared`.",
+    },
+    refreshed_at: {
+      type: ["string", "null"],
+      format: "date-time",
+      description:
+        "When the declared company's domains were last applied, or `null` unless `status` is `in_panel`.",
+    },
+    refresh_issue: {
+      description:
+        "Why the daily refresh kept the declared company's domains instead of updating them, or `null` when the last refresh updated them or none has run. Declare again to resolve it.",
+      oneOf: [
+        {
+          $ref: "#/components/schemas/EmailCompetitiveDeclarationRefreshIssue",
+        },
+        {
+          type: "null",
+        },
+      ],
+      example: null,
+    },
+    excluded_domains: {
+      type: "array",
+      description:
+        "Domains reported for the declared company or observed on dedicated IPs. Public and private suffixes, such as `co.uk` and `myshopify.com`, are listed but ignored when matching own domains. Other entries and their subdomains count as the workspace's own, so brands sending from them cannot be watched.",
+      items: {
+        $ref: "#/components/schemas/EmailCompetitiveExcludedDomainWritable",
+      },
+    },
+    brands: {
+      type: "array",
+      description:
+        "The declared company's brands as the panel listed them when the declaration was saved. Returned only by the update.",
+      items: {
+        $ref: "#/components/schemas/EmailCompetitiveCompanyBrandWritable",
+      },
+    },
+  },
+} as const;
+
+export const EmailCompetitiveDeclarationSuggestionWritableSchema = {
+  type: "object",
+  additionalProperties: false,
+  readOnly: true,
+  description:
+    "A panel company that sends from one or more of the workspace's verified sending domains.",
+  required: ["company_id", "company_name", "anchor_domains", "brands"],
+  properties: {
+    company_id: {
+      $ref: "#/components/schemas/EmailCompetitiveCompanyID",
+    },
+    company_name: {
+      type: "string",
+      minLength: 1,
+      description: "The company's name in the panel.",
+      example: "Acme Group",
+    },
+    anchor_domains: {
+      type: "array",
+      minItems: 1,
+      description:
+        "The workspace's verified sending domains the panel ties to this company. Declare the company with any one of them as `anchor_domain`.",
+      items: {
+        type: "string",
+        minLength: 1,
+      },
+      example: ["mail.acme.com"],
+    },
+    brands: {
+      type: "array",
+      description: "The company's brands and the domains each sends from.",
+      items: {
+        $ref: "#/components/schemas/EmailCompetitiveCompanyBrandWritable",
+      },
+    },
+  },
+} as const;
+
+export const EmailCompetitiveDeclarationSuggestionsWritableSchema = {
+  type: "object",
+  additionalProperties: false,
+  readOnly: true,
+  description:
+    "Panel companies found behind the workspace's verified sending domains.",
+  required: ["suggestions", "unmatched_domains", "complete", "truncated"],
+  properties: {
+    suggestions: {
+      type: "array",
+      description:
+        "Each company found, with the verified domains that led to it.",
+      items: {
+        $ref: "#/components/schemas/EmailCompetitiveDeclarationSuggestionWritable",
+      },
+    },
+    unmatched_domains: {
+      type: "array",
+      description:
+        "Verified sending domains looked up that no panel company sends from.",
+      items: {
+        type: "string",
+        minLength: 1,
+      },
+      example: ["notify.acme.dev"],
+    },
+    complete: {
+      type: "boolean",
+      description:
+        "`false` when a lookup failed, so a company may be missing. Ask again shortly before concluding the workspace is not in the panel.",
+      example: true,
+    },
+    truncated: {
+      type: "boolean",
+      description:
+        "`true` when some verified sending domains were not looked up. One request looks up eight names, and a subdomain and its registered domain count as two.",
+      example: false,
+    },
+  },
 } as const;
 
 export const EmailBlockWritableSchema = {
@@ -79061,6 +81327,13 @@ export const BillingWalletWritableSchema = {
       description:
         "Balance you can spend, in currency units. Usage is charged as it happens, so this drops within seconds of sending and can be lower than the balance the wallet transactions add up to, which only reflects charges that have settled. Funds held for upcoming renewals are also excluded. Credit headroom is reported separately in `credit_limit`, and postpaid accounts can keep spending past a zero balance up to that limit.",
       example: "118.00",
+    },
+    purchase_balance: {
+      type: "string",
+      minLength: 1,
+      description:
+        "Balance available for purchases, in currency units, after deducting funds reserved for usage and renewals. Add `credit_limit` when checking purchase capacity. Unspent funds reserved for sending remain excluded until released. The balance can change before a purchase is accepted.",
+      example: "100.00",
     },
     settled_balance: {
       type: "string",

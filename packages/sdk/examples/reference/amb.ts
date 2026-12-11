@@ -355,3 +355,35 @@ export async function ambSuppressionsAdd() {
   });
   console.log(result);
 }
+
+export async function ambInvitationsList() {
+  const result = await bird.amb.invitations.list({
+    business_account_id: "abz_01krdgeqcxet5s7t44vh8rt9mg",
+    limit: 2,
+  });
+  console.log(result);
+}
+
+export async function ambInvitationsGet() {
+  const result = await bird.amb.invitations.get(
+    "ain_01krdgeqcxet5s7t44vh8rt9mg",
+  );
+  console.log(result);
+}
+
+export async function ambInvitationsSend() {
+  const result = await bird.amb.invitations.send({
+    from: "b52d6267-2b62-4f8a-8842-0533d0f1dc07",
+    to: "+14155550100",
+    notification: {
+      template_id: "binaryChoice.engage.withImage",
+      reference_id: "case-1009273616",
+      parameters: {
+        brandName: "Acme Retail",
+        brandLogo:
+          "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=",
+      },
+    },
+  });
+  console.log(result);
+}

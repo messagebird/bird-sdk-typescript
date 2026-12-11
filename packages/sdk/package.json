@@ -1,6 +1,6 @@
 {
   "name": "@messagebird/sdk",
-  "version": "0.169.0",
+  "version": "0.170.0",
   "description": "Official TypeScript SDK for the Bird API: email, SMS, WhatsApp, voice, Apple Messages, verify, lookup, and Realtime.",
   "license": "MIT",
   "author": "Bird",

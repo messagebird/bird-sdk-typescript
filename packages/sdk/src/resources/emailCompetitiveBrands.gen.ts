@@ -16,6 +16,9 @@ with its highest-volume sending domain, not every domain a brand uses. Resolve
 ambiguous names against the intended domain before any authorized addition.
 An empty or limited result describes this search, not exhaustive panel coverage.
 The returned panel `brand_id` differs from a saved `watchlist_brand_id`.
+Brands sending from the workspace's own domains are left out and
+`own_results_excluded` is true. Own sending is outside Competitive
+Insights; Inbox Insights covers the workspace's verified sending domains.
    *
    * @example Find a competitor brand
    * // Requires competitive:read permission in the target workspace.

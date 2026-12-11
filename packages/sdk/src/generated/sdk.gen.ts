@@ -58,6 +58,9 @@ import type {
   CreateAmbConversationTypingData,
   CreateAmbConversationTypingErrors,
   CreateAmbConversationTypingResponses,
+  CreateAmbInvitationData,
+  CreateAmbInvitationErrors,
+  CreateAmbInvitationResponses,
   CreateAmbMessageData,
   CreateAmbMessageErrors,
   CreateAmbMessageResponses,
@@ -457,6 +460,9 @@ import type {
   GetAmbInboundStatsSummaryData,
   GetAmbInboundStatsSummaryErrors,
   GetAmbInboundStatsSummaryResponses,
+  GetAmbInvitationData,
+  GetAmbInvitationErrors,
+  GetAmbInvitationResponses,
   GetAmbMessageData,
   GetAmbMessageErrors,
   GetAmbMessageResponses,
@@ -583,9 +589,18 @@ import type {
   GetEmailCompetitiveBrandSendTimeData,
   GetEmailCompetitiveBrandSendTimeErrors,
   GetEmailCompetitiveBrandSendTimeResponses,
+  GetEmailCompetitiveDeclarationData,
+  GetEmailCompetitiveDeclarationErrors,
+  GetEmailCompetitiveDeclarationResponses,
+  GetEmailCompetitiveDeclarationSuggestionsData,
+  GetEmailCompetitiveDeclarationSuggestionsErrors,
+  GetEmailCompetitiveDeclarationSuggestionsResponses,
   GetEmailCompetitiveNotableCampaignsData,
   GetEmailCompetitiveNotableCampaignsErrors,
   GetEmailCompetitiveNotableCampaignsResponses,
+  GetEmailCompetitivePricingEstimateData,
+  GetEmailCompetitivePricingEstimateErrors,
+  GetEmailCompetitivePricingEstimateResponses,
   GetEmailCompetitiveVolumeSeriesData,
   GetEmailCompetitiveVolumeSeriesErrors,
   GetEmailCompetitiveVolumeSeriesResponses,
@@ -616,6 +631,9 @@ import type {
   GetEmailInboxInsightsSeedTestConfigurationData,
   GetEmailInboxInsightsSeedTestConfigurationErrors,
   GetEmailInboxInsightsSeedTestConfigurationResponses,
+  GetEmailInboxInsightsSeedTestCoverageData,
+  GetEmailInboxInsightsSeedTestCoverageErrors,
+  GetEmailInboxInsightsSeedTestCoverageResponses,
   GetEmailInboxInsightsSeedTestsData,
   GetEmailInboxInsightsSeedTestsErrors,
   GetEmailInboxInsightsSeedTestsResponses,
@@ -1003,6 +1021,9 @@ import type {
   ListAmbConversationsData,
   ListAmbConversationsErrors,
   ListAmbConversationsResponses,
+  ListAmbInvitationsData,
+  ListAmbInvitationsErrors,
+  ListAmbInvitationsResponses,
   ListAmbMessageEventsData,
   ListAmbMessageEventsErrors,
   ListAmbMessageEventsResponses,
@@ -1507,6 +1528,9 @@ import type {
   UpdateEmailBroadcastData,
   UpdateEmailBroadcastErrors,
   UpdateEmailBroadcastResponses,
+  UpdateEmailCompetitiveDeclarationData,
+  UpdateEmailCompetitiveDeclarationErrors,
+  UpdateEmailCompetitiveDeclarationResponses,
   UpdateEmailInboxInsightsDomainData,
   UpdateEmailInboxInsightsDomainErrors,
   UpdateEmailInboxInsightsDomainResponses,
@@ -10671,6 +10695,106 @@ export const listAmbMessageEvents = <ThrowOnError extends boolean = false>(
   });
 
 /**
+ * List Apple Messages invitations
+ *
+ * Returns a paginated list of the workspace's Apple Messages for Business invitations, newest first. Filter the history by business, send status (`accepted` means queued by Bird, separate from `response_status`), creation time, or a case-insensitive match on the recipient phone number or notification reference.
+ */
+export const listAmbInvitations = <ThrowOnError extends boolean = false>(
+  options?: Options<ListAmbInvitationsData, ThrowOnError>,
+): RequestResult<
+  ListAmbInvitationsResponses,
+  ListAmbInvitationsErrors,
+  ThrowOnError
+> =>
+  (options?.client ?? client).get<
+    ListAmbInvitationsResponses,
+    ListAmbInvitationsErrors,
+    ThrowOnError
+  >({
+    security: [
+      { scheme: "bearer", type: "http" },
+      {
+        in: "cookie",
+        name: "bird_session",
+        type: "apiKey",
+      },
+    ],
+    url: "/v1/amb/invitations",
+    ...options,
+  });
+
+/**
+ * Send an Apple Messages invitation
+ *
+ * Sends an Apple Messages for Business invitation to a customer phone number
+ * using an Apple-managed template. You must collect the customer's explicit
+ * opt-in for invitations to this number before calling this endpoint. This
+ * call does not create a consent record.
+ *
+ * The `202` response means we accepted and queued the invitation. It does
+ * not mean Apple accepted or delivered it. Use `GET /v1/amb/invitations/{invitation_id}` to read the
+ * current status. A read may briefly return `404` before the queued invitation
+ * is persisted.
+ *
+ */
+export const createAmbInvitation = <ThrowOnError extends boolean = false>(
+  options: Options<CreateAmbInvitationData, ThrowOnError>,
+): RequestResult<
+  CreateAmbInvitationResponses,
+  CreateAmbInvitationErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    CreateAmbInvitationResponses,
+    CreateAmbInvitationErrors,
+    ThrowOnError
+  >({
+    security: [
+      { scheme: "bearer", type: "http" },
+      {
+        in: "cookie",
+        name: "bird_session",
+        type: "apiKey",
+      },
+    ],
+    url: "/v1/amb/invitations",
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...options.headers,
+    },
+  });
+
+/**
+ * Get an Apple Messages invitation
+ *
+ * Returns an Apple Messages for Business invitation with its current send status (`accepted` means queued by Bird), customer `response_status`, failure details, and cost when available. A newly accepted invitation may briefly return `404` before the queued worker persists it.
+ */
+export const getAmbInvitation = <ThrowOnError extends boolean = false>(
+  options: Options<GetAmbInvitationData, ThrowOnError>,
+): RequestResult<
+  GetAmbInvitationResponses,
+  GetAmbInvitationErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    GetAmbInvitationResponses,
+    GetAmbInvitationErrors,
+    ThrowOnError
+  >({
+    security: [
+      { scheme: "bearer", type: "http" },
+      {
+        in: "cookie",
+        name: "bird_session",
+        type: "apiKey",
+      },
+    ],
+    url: "/v1/amb/invitations/{invitation_id}",
+    ...options,
+  });
+
+/**
  * List conversations
  *
  * Returns the conversations your business has with customers on Apple
@@ -12894,6 +13018,11 @@ export const createEmailInboxInsightsSeedTest = <
  * the seed pools the account can use, the regions seeds can be placed in, and
  * the engagement behaviours the seeds can simulate.
  *
+ * Regions include mailbox-provider groups as well as geographic areas, so a
+ * selection of country regions alone can leave out large providers such as
+ * Gmail. Preview a selection's mailbox providers with
+ * `GET /v1/email/inbox-insights/seed-tests/coverage` before registering.
+ *
  * A seed pool flagged unavailable is one the account has not been provisioned
  * for, and no self-serve route enables one, so leave it out of the choices you
  * offer rather than showing it unpickable. This is reference data
@@ -12927,6 +13056,53 @@ export const getEmailInboxInsightsSeedTestConfiguration = <
       },
     ],
     url: "/v1/email/inbox-insights/seed-tests/configuration",
+    ...options,
+  });
+
+/**
+ * Preview a seed test's mailbox providers
+ *
+ * Returns address counts by mailbox provider for the selected seed pool,
+ * engagement profile and regions. Counts the complete matching inventory for
+ * the account without registering a test or using the test allowance.
+ *
+ * Use it before registering a test or saving automatic seeding settings to check
+ * that the providers your audience uses are included. Region names are provider
+ * groups as well as geographic areas: for example, Gmail belongs to Primary
+ * Webmail rather than North America - US. A provider missing from the response
+ * has no addresses for these options.
+ *
+ * Registration allocates addresses separately and may return a different count
+ * even if inventory has not changed. Use the addresses returned by registration
+ * for your send. This snapshot does not reserve addresses, and inventory can change.
+ *
+ * A pool or profile the configuration does not report as available, or a region
+ * it does not list, returns 422 E01001.
+ *
+ */
+export const getEmailInboxInsightsSeedTestCoverage = <
+  ThrowOnError extends boolean = false,
+>(
+  options: Options<GetEmailInboxInsightsSeedTestCoverageData, ThrowOnError>,
+): RequestResult<
+  GetEmailInboxInsightsSeedTestCoverageResponses,
+  GetEmailInboxInsightsSeedTestCoverageErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    GetEmailInboxInsightsSeedTestCoverageResponses,
+    GetEmailInboxInsightsSeedTestCoverageErrors,
+    ThrowOnError
+  >({
+    security: [
+      { scheme: "bearer", type: "http" },
+      {
+        in: "cookie",
+        name: "bird_session",
+        type: "apiKey",
+      },
+    ],
+    url: "/v1/email/inbox-insights/seed-tests/coverage",
     ...options,
   });
 
@@ -13185,7 +13361,7 @@ export const getEmailStatsByTag = <ThrowOnError extends boolean = false>(
  *
  * Returns selected delivery, engagement, and latency metrics for the workspace. Combine filters, one grouping dimension, and a time grain for reports such as weekly deliveries by recipient domain for a campaign. Events are selected and bucketed by when they occurred. An open in the window can belong to a message sent earlier; later outcomes outside the window are excluded. Ungrouped requests return one summary; grouped pages retain each group's complete series. Counts deduplicate by each metric's identity; event counts are not audience sizes. Undefined rates or empty latency samples return null.
  *
- * Dates include whole local days. Instants include the quarter-hour containing the requested end. Responses echo normalized UTC bounds with an exclusive end. Follow cursors using the original body and replace the cursor fields. Requests can cover up to 365 local days or 720 hours for instant bounds, subject to available history. Unsupported combinations, unavailable history, or query-size limits return 422; a failed query returns no partial report.
+ * Dates include whole local days. Instants include the quarter-hour containing the requested end. Responses echo normalized UTC bounds with an exclusive end. Follow cursors using the original body and replace the cursor fields. Requests can cover up to 365 local days or 720 hours for instant bounds, subject to available history. Unsupported combinations, unavailable history, or query-size limits return 422; a failed query returns no partial report. A request that can't finish reading in time returns `503` (`E01017`). Latency percentiles over long periods take the longest to read, so request a shorter period when this happens.
  *
  * Idempotency is best-effort replay. Responses up to 256 KiB may be replayed while retained; larger valid responses up to 4 MiB are read again on retry. A key does not freeze an analytics snapshot. SDK iterators use your explicit key for the first page and a fresh automatic key per continuation page, reusing that page's key across retries. For a fresh read, omit the key or use a new one.
  *
@@ -13677,7 +13853,7 @@ export const getEmailStatsByBroadcast = <ThrowOnError extends boolean = false>(
  *
  * Rows are ranked by the `sort` metric (default `processed`) descending and paginated with the requested `limit` (default 50, hard maximum 200). Rows are computed against event time (not send time), so engagement received during the period for messages sent earlier is included. Preserve `from`, `to`, `sort`, and `timezone` when following `next_cursor` or `prev_cursor`; if the first request omitted `from` or `to`, pass the returned `period.from` and `period.to` on continuation so the cursor stays valid across local midnight.
  *
- * This endpoint reads retained reporting events directly (`data_as_of` is `null`), covering up to the last 180 days starting on or after `2026-09-23T00:00:00Z`. Requesting dates before the available history boundary returns `422` (`E04072`). When drilling down into a single Brand with `POST /v1/email/stats/query`, use local today or earlier for `to` (since `POST /v1/email/stats/query` rejects future calendar dates).
+ * This endpoint covers up to the last 180 days starting on or after `2026-09-23T00:00:00Z`. Counts and latency percentiles are approximate and may lag newly received activity; `data_as_of` reports refresh freshness when available. Requesting dates before the available history boundary returns `422` (`E04072`). When drilling down into a single Brand with `POST /v1/email/stats/query`, use local today or earlier for `to` (since `POST /v1/email/stats/query` rejects future calendar dates).
  *
  */
 export const getEmailStatsByBrand = <ThrowOnError extends boolean = false>(
@@ -14088,8 +14264,8 @@ export const getSuppression = <ThrowOnError extends boolean = false>(
  *
  * Figures about a competitor are estimates from an email panel, which observes a
  * sample of real inboxes and scales what it sees up to a whole audience. They
- * are fetched while the request runs; the panel can revise recent measurements,
- * so two requests minutes apart can differ. Your send volume and cadence cover
+ * are read when the answer is fetched (`fetched_at`); the panel can revise recent
+ * measurements, so two fresh answers minutes apart can differ. Your send volume and cadence cover
  * the workspace, while your panel rates and overlap use its highest-volume
  * sending domain. The `provenance` object records each metric's source.
  *
@@ -14100,6 +14276,18 @@ export const getSuppression = <ThrowOnError extends boolean = false>(
  *
  * `esp` and `list_size` are the exception, and are always `null` here. Read a
  * single brand to get them.
+ *
+ * A watched brand that now sends from one of the workspace's own domains is
+ * listed in `own_brands` instead, with no figures and no charge.
+ *
+ * A request uses one of each covered brand's monthly included requests, and is
+ * charged for brands that have none left, even when the panel holds no data for them.
+ * An answer a panel failure cut short is free and uses nothing. Repeating the same request within 24 hours returns that answer
+ * again for free, with `replayed` set; pass `refresh=true` to read the panel again.
+ * `cost` shows what the request was charged.
+ *
+ * A request the wallet cannot pay for is refused with `402` and not charged, as
+ * is one that would take the caller past its monthly spend cap (`E24007`).
  *
  */
 export const getEmailCompetitiveWatchlist = <
@@ -14151,6 +14339,18 @@ export const getEmailCompetitiveWatchlist = <
  * This is a separate request from the watchlist on purpose, so a slow or degraded panel
  * read cannot delay the watchlist itself.
  *
+ * A request uses one of each covered brand's monthly included requests, and is
+ * charged for brands that have none left, even when the panel holds no data for them.
+ * An answer a panel failure cut short is free and uses nothing. Repeating the same request within 24 hours returns that answer
+ * again for free, with `replayed` set; pass `refresh=true` to read the panel again.
+ * `cost` shows what the request was charged.
+ *
+ * Brands that now send from the workspace's own domains are left out, and
+ * nothing is charged for them.
+ *
+ * A request the wallet cannot pay for is refused with `402` and not charged, as
+ * is one that would take the caller past its monthly spend cap (`E24007`).
+ *
  */
 export const getEmailCompetitiveNotableCampaigns = <
   ThrowOnError extends boolean = false,
@@ -14190,9 +14390,24 @@ export const getEmailCompetitiveNotableCampaigns = <
  * A brand the panel has never seen send cannot be measured at all and is
  * refused.
  *
+ * Watching a brand is a monthly rental paid from the organization's wallet,
+ * unless it is one of the brands your plan includes. The first month is
+ * charged when the brand is added and the rental renews monthly from then; a
+ * paused brand that is bought again starts its months from that day. A wallet
+ * that cannot pay the first month is refused with `402`. Adding a brand you
+ * removed earlier, while its paid month lasts, keeps it at no charge; adding a
+ * paused brand buys it again.
+ *
  * How many brands can be watched is capped per organization, counted across
  * every workspace it owns, so the same competitor watched from two workspaces
- * uses two of the allowance.
+ * uses two of the allowance. A removed brand keeps its place until its paid
+ * month ends, and a paused brand keeps its place until you remove it. A brand
+ * that sends from one of your workspace's own domains cannot be watched. Own
+ * domains are your workspace's verified sending domains, the sending domains
+ * of the company it declared, domains seen sending from its dedicated IPs, and
+ * subdomains of any of these. A brand that becomes your own while it is being
+ * added, because a company was declared at the same time, comes back `held`:
+ * its first month stays charged and it does not renew.
  *
  */
 export const createEmailCompetitiveWatchlistBrand = <
@@ -14228,9 +14443,12 @@ export const createEmailCompetitiveWatchlistBrand = <
 /**
  * Remove a competitor brand from the watchlist
  *
- * Takes a brand off the workspace's watchlist and frees its place in the
- * organization's allowance. Nothing about the brand is retained, so adding it
- * again starts a fresh entry.
+ * Stops watching a brand. An active brand stops renewing and is not refunded: it
+ * stays on the watchlist as held, with its figures and its place in the
+ * organization's allowance, until the month already paid for ends, and then
+ * leaves. Removing a held brand again changes nothing, and adding it again
+ * before its paid month ends keeps it at no charge. A paused brand is taken off
+ * the watchlist at once.
  *
  */
 export const deleteEmailCompetitiveWatchlistBrand = <
@@ -14272,8 +14490,22 @@ export const deleteEmailCompetitiveWatchlistBrand = <
  * built from raw counts, and are identical. The per-provider breakdown, `esp`, and
  * `list_size` are available only here.
  *
- * Every figure is an estimate from an email panel, fetched while the request runs,
- * except your own inbox rate where noted.
+ * Every figure is an estimate from an email panel, read when the answer is fetched
+ * (`fetched_at`), except your own inbox rate where noted.
+ *
+ * A brand whose rental is paused returns `404` until it is bought again.
+ *
+ * A request uses one of each covered brand's monthly included requests, and is
+ * charged for brands that have none left, even when the panel holds no data for them.
+ * An answer a panel failure cut short is free and uses nothing. Repeating the same request within 24 hours returns that answer
+ * again for free, with `replayed` set; pass `refresh=true` to read the panel again.
+ * `cost` shows what the request was charged.
+ *
+ * A brand that now sends from one of the workspace's own domains is refused with
+ * `E24010` and nothing is charged; the watchlist lists it in `own_brands`.
+ *
+ * A request the wallet cannot pay for is refused with `402` and not charged, as
+ * is one that would take the caller past its monthly spend cap (`E24007`).
  *
  */
 export const getEmailCompetitiveBrand = <ThrowOnError extends boolean = false>(
@@ -14309,13 +14541,25 @@ export const getEmailCompetitiveBrand = <ThrowOnError extends boolean = false>(
  *
  * Each campaign is one send the panel saw reach real inboxes, so the subject and
  * timing are what the brand's subscribers received rather than anything the brand
- * published. Volume and read rate are panel estimates, fetched while the request
- * runs.
+ * published. Volume and read rate are panel estimates, read when the answer is
+ * fetched (`fetched_at`).
  *
  * The panel folds a day's low-volume sending into a single synthetic entry with no
  * creative and no volume. Those are left out, so the count here is lower than the
  * number of rows the panel holds and describes campaigns a person would recognise
  * as campaigns.
+ *
+ * A request uses one of each covered brand's monthly included requests, and is
+ * charged for brands that have none left, even when the panel holds no data for them.
+ * An answer a panel failure cut short is free and uses nothing. Repeating the same request within 24 hours returns that answer
+ * again for free, with `replayed` set; pass `refresh=true` to read the panel again.
+ * `cost` shows what the request was charged.
+ *
+ * A brand that now sends from one of the workspace's own domains is refused with
+ * `E24010` and nothing is charged; the watchlist lists it in `own_brands`.
+ *
+ * A request the wallet cannot pay for is refused with `402` and not charged, as
+ * is one that would take the caller past its monthly spend cap (`E24007`).
  *
  */
 export const getEmailCompetitiveBrandCampaigns = <
@@ -14358,6 +14602,18 @@ export const getEmailCompetitiveBrandCampaigns = <
  * The panel folds a day of low-volume sending into one synthetic entry, and the campaign
  * list leaves those out. They stand for a day of sending rather than for a campaign
  * anyone sent, so they come back as not found here as well.
+ *
+ * A request uses one of each covered brand's monthly included requests, and is
+ * charged for brands that have none left, even when the panel holds no data for them.
+ * An answer a panel failure cut short is free and uses nothing. Repeating the same request within 24 hours returns that answer
+ * again for free, with `replayed` set; pass `refresh=true` to read the panel again.
+ * `cost` shows what the request was charged.
+ *
+ * A brand that now sends from one of the workspace's own domains is refused with
+ * `E24010` and nothing is charged; the watchlist lists it in `own_brands`.
+ *
+ * A request the wallet cannot pay for is refused with `402` and not charged, as
+ * is one that would take the caller past its monthly spend cap (`E24007`).
  *
  */
 export const getEmailCompetitiveBrandCampaign = <
@@ -14408,6 +14664,18 @@ export const getEmailCompetitiveBrandCampaign = <
  * with little variation down its rows is a real finding about how the brand mails
  * rather than a gap in the data.
  *
+ * A request uses one of each covered brand's monthly included requests, and is
+ * charged for brands that have none left, even when the panel holds no data for them.
+ * An answer a panel failure cut short is free and uses nothing. Repeating the same request within 24 hours returns that answer
+ * again for free, with `replayed` set; pass `refresh=true` to read the panel again.
+ * `cost` shows what the request was charged.
+ *
+ * A brand that now sends from one of the workspace's own domains is refused with
+ * `E24010` and nothing is charged; the watchlist lists it in `own_brands`.
+ *
+ * A request the wallet cannot pay for is refused with `402` and not charged, as
+ * is one that would take the caller past its monthly spend cap (`E24007`).
+ *
  */
 export const getEmailCompetitiveBrandSendTime = <
   ThrowOnError extends boolean = false,
@@ -14447,6 +14715,10 @@ export const getEmailCompetitiveBrandSendTime = <
  * sending domain could not be resolved. An empty result means no watchable match
  * was returned for this query; try a more specific name or known sending domain.
  *
+ * Brands that send from the workspace's own domains are left out too, and
+ * `own_results_excluded` says so. A query that is one of those domains returns
+ * no results. Own sending is outside Competitive Insights; Inbox Insights covers the workspace's verified sending domains.
+ *
  */
 export const searchEmailCompetitiveBrands = <
   ThrowOnError extends boolean = false,
@@ -14483,8 +14755,8 @@ export const searchEmailCompetitiveBrands = <
  * and each month of range adds to how long the request takes, so ask for the few
  * you are plotting.
  *
- * Competitor volume is an estimate from an email panel, fetched while the request
- * runs. Your own line counts messages accepted for delivery. The `source` field on each line records which of the two it is, and
+ * Competitor volume is an estimate from an email panel, read when the answer is
+ * fetched (`fetched_at`). Your own line counts messages accepted for delivery. The `source` field on each line records which of the two it is, and
  * the two are not measuring the same thing, so a chart putting them on one axis
  * should say so.
  *
@@ -14493,6 +14765,18 @@ export const searchEmailCompetitiveBrands = <
  * point is the last whole UTC day, not the one in progress, so your own line and a
  * competitor's cover the same days. A line with no points at all has a `panel_status`
  * saying why.
+ *
+ * A request uses one of each covered brand's monthly included requests, and is
+ * charged for brands that have none left, even when the panel holds no data for them.
+ * An answer a panel failure cut short is free and uses nothing. Repeating the same request within 24 hours returns that answer
+ * again for free, with `replayed` set; pass `refresh=true` to read the panel again.
+ * `cost` shows what the request was charged.
+ *
+ * Naming a brand that now sends from one of the workspace's own domains refuses
+ * the whole chart with `E24010`, and nothing is charged.
+ *
+ * A request the wallet cannot pay for is refused with `402` and not charged, as
+ * is one that would take the caller past its monthly spend cap (`E24007`).
  *
  */
 export const getEmailCompetitiveVolumeSeries = <
@@ -14521,6 +14805,206 @@ export const getEmailCompetitiveVolumeSeries = <
       },
     ],
     url: "/v1/email/competitive/volume-series",
+    ...options,
+  });
+
+/**
+ * Estimate the cost of a Competitive Insights read
+ *
+ * Estimates what one fresh Competitive Insights read would cost right now, without
+ * making it. Each read uses one of every covered brand's monthly included requests,
+ * and is charged for brands that have none left. The estimate counts which brands
+ * would be charged and prices them the way the read's own charge would.
+ *
+ * Name the read in `operation`. The watchlist and notable campaigns cover every brand
+ * you watch, so they take no brands. The volume series covers the brands you list,
+ * and the single-brand reads take exactly one. Calling this endpoint is free.
+ *
+ * The estimate is advisory: it reserves nothing, and a read made later can find the
+ * included requests used by other reads in between. A repeat of a read within 24
+ * hours returns the saved answer for free, which this estimate does not consider, and
+ * a read whose answer a panel failure cuts short is not charged. A read whose answer
+ * holds no data is charged as estimated.
+ *
+ * Brands that now send from the workspace's own domains are left out of the
+ * watchlist and notable-feed counts, and an operation naming one fails with
+ * `E24010`, as the read would.
+ *
+ */
+export const getEmailCompetitivePricingEstimate = <
+  ThrowOnError extends boolean = false,
+>(
+  options: Options<GetEmailCompetitivePricingEstimateData, ThrowOnError>,
+): RequestResult<
+  GetEmailCompetitivePricingEstimateResponses,
+  GetEmailCompetitivePricingEstimateErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    GetEmailCompetitivePricingEstimateResponses,
+    GetEmailCompetitivePricingEstimateErrors,
+    ThrowOnError
+  >({
+    querySerializer: {
+      parameters: { watchlist_brand_ids: { array: { explode: false } } },
+    },
+    security: [
+      { scheme: "bearer", type: "http" },
+      {
+        in: "cookie",
+        name: "bird_session",
+        type: "apiKey",
+      },
+    ],
+    url: "/v1/email/competitive/pricing-estimate",
+    ...options,
+  });
+
+/**
+ * Get the workspace's declared company
+ *
+ * Returns the panel company the workspace has declared itself to be, or that it
+ * declared it is not in the panel, along with the domains reported for that
+ * company or observed on its dedicated IPs.
+ *
+ * A brand that sends from one of the workspace's own domains, or from a
+ * subdomain of one, cannot be watched. Own domains are the workspace's verified
+ * sending domains, the sending domains of the company it declared, and domains
+ * seen sending from its dedicated IPs. Verified sending domains are listed with
+ * the workspace's domains rather than here. Public and private suffixes
+ * reported by the panel are listed but ignored when matching own domains.
+ *
+ * The declared company's brands are read again daily. When the anchor domain no
+ * longer leads to the declared company, or is no longer verified, the refresh
+ * keeps the domains it had and reports why in `refresh_issue`; declare again to
+ * resolve it. Domains seen on dedicated IPs are refreshed daily too. An IP must
+ * have been held by the organization for at least two days before it is
+ * eligible. Domains appear after a daily lookup observes them within its
+ * requested period. Sending only just after purchase may fall outside that
+ * period; eligibility does not guarantee attribution.
+ *
+ */
+export const getEmailCompetitiveDeclaration = <
+  ThrowOnError extends boolean = false,
+>(
+  options?: Options<GetEmailCompetitiveDeclarationData, ThrowOnError>,
+): RequestResult<
+  GetEmailCompetitiveDeclarationResponses,
+  GetEmailCompetitiveDeclarationErrors,
+  ThrowOnError
+> =>
+  (options?.client ?? client).get<
+    GetEmailCompetitiveDeclarationResponses,
+    GetEmailCompetitiveDeclarationErrors,
+    ThrowOnError
+  >({
+    security: [
+      { scheme: "bearer", type: "http" },
+      {
+        in: "cookie",
+        name: "bird_session",
+        type: "apiKey",
+      },
+    ],
+    url: "/v1/email/competitive/declaration",
+    ...options,
+  });
+
+/**
+ * Declare the workspace's company
+ *
+ * Declares which panel company the workspace is, or that the panel does not
+ * list its company. Declaring a company makes the sending domains of all its
+ * brands count as the workspace's own, so a brand sending from one of them
+ * cannot be watched. Public and private suffixes reported by the panel are
+ * ignored when matching own domains. Declaring `not_in_panel` removes those
+ * domains.
+ *
+ * Declare a company through one of the workspace's verified sending domains:
+ * pass the `company_id` and `anchor_domain` a suggestion returns. The panel is
+ * asked which company sends from `anchor_domain` when you declare, and a
+ * different company is refused. Declaring again replaces the earlier
+ * declaration.
+ *
+ * Declaring a company also acts on watched brands that now send from its
+ * domains, as removing them would: a rented brand stops renewing, with no
+ * refund, and leaves the watchlist when its paid period ends; a brand watched
+ * before rentals, with no paid period, is removed at once.
+ *
+ */
+export const updateEmailCompetitiveDeclaration = <
+  ThrowOnError extends boolean = false,
+>(
+  options: Options<UpdateEmailCompetitiveDeclarationData, ThrowOnError>,
+): RequestResult<
+  UpdateEmailCompetitiveDeclarationResponses,
+  UpdateEmailCompetitiveDeclarationErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).patch<
+    UpdateEmailCompetitiveDeclarationResponses,
+    UpdateEmailCompetitiveDeclarationErrors,
+    ThrowOnError
+  >({
+    security: [
+      { scheme: "bearer", type: "http" },
+      {
+        in: "cookie",
+        name: "bird_session",
+        type: "apiKey",
+      },
+    ],
+    url: "/v1/email/competitive/declaration",
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...options.headers,
+    },
+  });
+
+/**
+ * Suggest the workspace's company
+ *
+ * Asks the panel which companies send from the workspace's verified sending
+ * domains, so you can declare the one the workspace is. Each suggestion names a
+ * company, its brands, and the verified domains that led to it; declare it with
+ * any one of those as `anchor_domain`.
+ *
+ * Up to eight names are looked up per request; a verified subdomain and its
+ * registered domain count as two, so `mail.acme.com` can be matched through
+ * `acme.com`. A workspace with more verified domains than fit has the one it
+ * sends the most from looked up first, and `truncated` is `true`. Domains no
+ * company sends from are listed in `unmatched_domains`. When a lookup fails,
+ * `complete` is `false` and a company may be missing. A workspace with no
+ * verified sending domains gets an empty list with `complete: true`.
+ *
+ */
+export const getEmailCompetitiveDeclarationSuggestions = <
+  ThrowOnError extends boolean = false,
+>(
+  options?: Options<
+    GetEmailCompetitiveDeclarationSuggestionsData,
+    ThrowOnError
+  >,
+): RequestResult<
+  GetEmailCompetitiveDeclarationSuggestionsResponses,
+  GetEmailCompetitiveDeclarationSuggestionsErrors,
+  ThrowOnError
+> =>
+  (options?.client ?? client).get<
+    GetEmailCompetitiveDeclarationSuggestionsResponses,
+    GetEmailCompetitiveDeclarationSuggestionsErrors,
+    ThrowOnError
+  >({
+    security: [
+      { scheme: "bearer", type: "http" },
+      {
+        in: "cookie",
+        name: "bird_session",
+        type: "apiKey",
+      },
+    ],
+    url: "/v1/email/competitive/declaration/suggestions",
     ...options,
   });
 
@@ -17976,7 +18460,7 @@ export const listBillingOperatorNetworks = <
 /**
  * List wallets
  *
- * Returns all wallets for the organization. A wallet is created automatically with the organization and pays usage charges. Amounts are decimal strings in `currency_code`; `balance` is the amount currently available to spend, excluding additional `credit_limit` headroom. Requires a delegated user OAuth token with `org:billing:read`; workspace and organization master API keys are refused with `403`.
+ * Returns all wallets for the organization. A wallet is created automatically with the organization and pays usage charges. Amounts are decimal strings in `currency_code`; `balance` is the amount currently available to spend, excluding additional `credit_limit` headroom. Requires an organization master API key or delegated user OAuth token with `org:billing:read`; workspace API keys are refused with `403`.
  *
  */
 export const listBillingWallets = <ThrowOnError extends boolean = false>(

@@ -8,7 +8,7 @@ export type { BillingWalletList };
 
 export class BillingWalletsResource extends Resource {
   /**
-   * Read wallet balances for the organization authorized by your delegated user OAuth token. Requires org:billing:read; workspace and master API keys cannot read organization wallets.
+   * Read wallet balances for the organization authorized by your organization master API key or delegated user OAuth token. Requires org:billing:read; workspace API keys cannot read organization wallets.
    */
   list(options?: RequestOptions): APIPromise<BillingWalletList> {
     return this.call<BillingWalletList>("GET", options, ({ signal, headers }) =>

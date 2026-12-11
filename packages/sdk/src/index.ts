@@ -595,6 +595,8 @@ export {
   EmailInboxInsightsSeedEngagementProfile,
   EmailInboxInsightsSeedListType,
   EmailCompetitiveCampaignSignal,
+  EmailCompetitiveDeclarationRefreshIssue,
+  EmailCompetitiveExcludedDomainSource,
   EmailEventType,
   EmailRejectionReason,
   EmailLookupFlag,
@@ -719,6 +721,8 @@ export type {
   EmailInboxInsightsSeedEngagementProfileValue,
   EmailInboxInsightsSeedListTypeValue,
   EmailCompetitiveCampaignSignalValue,
+  EmailCompetitiveDeclarationRefreshIssueValue,
+  EmailCompetitiveExcludedDomainSourceValue,
   EmailEventTypeValue,
   EmailRejectionReasonValue,
   EmailLookupFlagValue,
@@ -887,6 +891,12 @@ export type {
 } from "./resources/emailCompetitiveBrands.gen.js";
 
 export type {
+  EmailCompetitiveDeclaration,
+  EmailCompetitiveDeclarationSuggestions,
+  EmailCompetitiveDeclarationSetParams,
+} from "./resources/emailCompetitiveDeclaration.gen.js";
+
+export type {
   EmailCompetitiveWatchlist,
   EmailCompetitiveNotableFeed,
   EmailCompetitiveWatchlistGetQuery,
@@ -1035,6 +1045,17 @@ export type {
   AmbInboundStatsSummary,
 } from "./resources/ambStatsInbound.gen.js";
 export type {
+  AmbInvitationsListQuery,
+  AmbInvitationsSendParams,
+  AmbInvitation,
+} from "./resources/ambInvitations.gen.js";
+export type {
+  AmbInvitationList,
+  AmbInvitationNotification,
+  AmbInvitationResponseStatus,
+  AmbInvitationStatus,
+} from "./generated/types.gen.js";
+export type {
   AmbSuppressionsListQuery,
   AmbSuppressionsAddParams,
   AmbSuppression,
@@ -1052,10 +1073,12 @@ export type {
 } from "./generated/types.gen.js";
 
 export type {
+  EmailInboxInsightsSeedTestCoverage,
   EmailInboxInsightsSeedTestRegistration,
   EmailInboxInsightsSeedTests,
   EmailInboxInsightsSeedTestsCreateParams,
   EmailInboxInsightsSeedTestsListQuery,
+  EmailInboxInsightsSeedTestsPreviewQuery,
 } from "./resources/emailInboxInsightsSeedTests.gen.js";
 export type {
   EmailInboxInsightsSeedTestConfiguration,

@@ -18,14 +18,25 @@ domains, not necessarily its whole program. `watchlist_brand_id` identifies
 a saved entry; `email.competitive.watchlist.brands.get` adds provider detail.
 
 Rate fields are fractions (0.2 means 20%); fields ending in percent already
-use percentages. Your measured sends and cadence cover the workspace; your
-panel rates and overlap describe its highest-volume sending domain. Overlap
-uses that domain's panel-observed audience as denominator. `provenance`
-identifies each metric's source. Panel read rate is not your open rate;
-placement rates cannot establish counts of your delivered messages in spam.
+use percentages, and fields ending in points are percentage points. Your
+measured sends and cadence cover the workspace; your panel rates and overlap
+describe its highest-volume sending domain. Overlap uses that domain's
+panel-observed audience as denominator. `provenance` identifies each
+metric's source. Panel read rate is not your open rate; placement rates
+cannot establish counts of your delivered messages in spam.
 Campaign cadence is not per-subscriber frequency. Interpret nulls by field:
 rates can be unavailable, while last_campaign can mean none was observed and
 overlap can mean no overlap was returned. Do not replace nulls with zeros.
+
+Charged per covered brand once its monthly included requests run out, even
+when the answer holds no data; answers a panel failure cut short are free. A
+repeat within 24 hours replays free (`replayed`); only pass `refresh=true`
+when newer figures are needed. `cost` reports each request's charge. Brands
+that now send from the workspace's own domains are listed in `own_brands`
+without figures or charge; reads naming them fail with `E24010`. `402` means
+the wallet cannot pay, or `E24007` that the caller's monthly spend cap would
+be passed. Price a read with `email.competitive.pricing_estimate` first, and
+ask the person before spending more than 1 in the wallet's own currency (USD 1 or EUR 1).
    *
    * @example Read watchlist figures without replacing missing values
    * // Requires competitive:read permission in the target workspace.
@@ -43,6 +54,12 @@ A campaign can appear for multiple signals, each with its own evidence.
 truncated reports omitted eligible findings; this report has no cursor pages.
 Each finding carries the watched-brand and campaign IDs for
 `email.competitive.watchlist.brands.campaigns.get`.
+
+Charged per covered brand once its monthly included requests run out, even when
+the answer holds no data; answers a panel failure cut short are free. A repeat within 24 hours replays free (`replayed`); only
+pass `refresh=true` when newer figures are needed. `cost` reports each
+request's charge. `402` means the wallet cannot pay, or `E24007` that the
+caller's monthly spend cap would be passed.
    *
    * @example Read notable campaigns
    * // Requires competitive:read permission in the target workspace.

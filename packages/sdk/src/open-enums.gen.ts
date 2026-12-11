@@ -577,6 +577,33 @@ export const EmailCompetitiveCampaignSignal = {
 export type EmailCompetitiveCampaignSignalValue = (typeof EmailCompetitiveCampaignSignal)[keyof typeof EmailCompetitiveCampaignSignal];
 
 /**
+ * Values of EmailCompetitiveDeclarationRefreshIssue known at this SDK version. The wire value is an open
+ * string: a value added by a newer server deserializes unchanged, so switch on
+ * these with a `default` branch rather than treating the set as closed.
+ */
+export const EmailCompetitiveDeclarationRefreshIssue = {
+  AnchorNotInPanel: "anchor_not_in_panel",
+  AnchorUnverified: "anchor_unverified",
+  CompanyChanged: "company_changed",
+} as const;
+
+/** A known EmailCompetitiveDeclarationRefreshIssue value. */
+export type EmailCompetitiveDeclarationRefreshIssueValue = (typeof EmailCompetitiveDeclarationRefreshIssue)[keyof typeof EmailCompetitiveDeclarationRefreshIssue];
+
+/**
+ * Values of EmailCompetitiveExcludedDomainSource known at this SDK version. The wire value is an open
+ * string: a value added by a newer server deserializes unchanged, so switch on
+ * these with a `default` branch rather than treating the set as closed.
+ */
+export const EmailCompetitiveExcludedDomainSource = {
+  DeclaredCompany: "declared_company",
+  DedicatedIp: "dedicated_ip",
+} as const;
+
+/** A known EmailCompetitiveExcludedDomainSource value. */
+export type EmailCompetitiveExcludedDomainSourceValue = (typeof EmailCompetitiveExcludedDomainSource)[keyof typeof EmailCompetitiveExcludedDomainSource];
+
+/**
  * Values of EmailEventType known at this SDK version. The wire value is an open
  * string: a value added by a newer server deserializes unchanged, so switch on
  * these with a `default` branch rather than treating the set as closed.
