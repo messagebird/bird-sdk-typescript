@@ -507,6 +507,25 @@ export async function whatsappSuppressionsGet() {
   console.log(suppression.reason, suppression.ended_at ?? "still in force");
 }
 
+export async function whatsappCallingPermissionsList() {
+  // A live permission means the contact agreed to calls from that number. An empty page
+  // only means none matches this identifier: try their other one (phone number or BSUID)
+  // before asking again.
+  const permissions = await bird.whatsapp.callingPermissions.list({
+    from: "+15550001234", // your WhatsApp number
+    to: "+15550001111", // the contact's phone number or BSUID
+  });
+  for (const permission of permissions.data ?? []) {
+    console.log(permission.id, permission.is_permanent ? "permanent" : permission.expires_at);
+  }
+}
+
+export async function whatsappCallingPermissionsGet() {
+  // A rejected, withdrawn or expired permission is not found.
+  const permission = await bird.whatsapp.callingPermissions.get("wacp_01kc3m9z7ffqsv5d0c4cwg8xhn");
+  console.log(permission.to.phone_number ?? permission.to.bsuid, permission.expires_at ?? "permanent");
+}
+
 export async function whatsappSuppressionsAdd() {
   // Omit waba to block the address for the whole workspace, whichever account
   // sends. With it, your other accounts keep reaching them, and the same

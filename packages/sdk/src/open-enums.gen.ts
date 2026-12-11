@@ -394,6 +394,19 @@ export const EmailBlockSubmissionStatus = {
 export type EmailBlockSubmissionStatusValue = (typeof EmailBlockSubmissionStatus)[keyof typeof EmailBlockSubmissionStatus];
 
 /**
+ * Values of EmailBroadcastLimitResolutionAction known at this SDK version. The wire value is an open
+ * string: a value added by a newer server deserializes unchanged, so switch on
+ * these with a `default` branch rather than treating the set as closed.
+ */
+export const EmailBroadcastLimitResolutionAction = {
+  ContactSales: "contact_sales",
+  UpgradePlan: "upgrade_plan",
+} as const;
+
+/** A known EmailBroadcastLimitResolutionAction value. */
+export type EmailBroadcastLimitResolutionActionValue = (typeof EmailBroadcastLimitResolutionAction)[keyof typeof EmailBroadcastLimitResolutionAction];
+
+/**
  * Values of EmailBroadcastParameterProblemCode known at this SDK version. The wire value is an open
  * string: a value added by a newer server deserializes unchanged, so switch on
  * these with a `default` branch rather than treating the set as closed.

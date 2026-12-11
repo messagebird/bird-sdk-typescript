@@ -1792,7 +1792,7 @@ export const EmailDeliveryStatsSchema = {
   additionalProperties: false,
   readOnly: true,
   description:
-    "Delivery counts and rates for the scope of the containing row (a time bucket, a breakdown dimension, or the whole period). Lifecycle counts identify distinct recipients that reached the named stage in scope; `oob_bounces` counts distinct failure events. Period summaries count each identity once per metric across the whole window, so adding time-bucket distinct counts can overstate the summary. Event time determines attribution; send time does not. A recipient delivered on Monday counts in Monday's row. A recipient who bounced and then succeeded on a retry can appear in both `bounced` and `delivered`. Very large counts are close estimates rather than exact tallies.\n\nThese counts are successive lifecycle stages, so a recipient can appear in more than one:\n\n- `rejected`: Happens before any send attempt, from suppression, policy, or a generation failure.\n- `deferred`: A temporary in-flight delay that is still being retried.\n- `bounced`: A delivery failure, with its own hard, soft, admin, block, and undetermined sub-types.\n- `complained`: Post-delivery spam feedback.\n\nEach rate is a fraction and is null when its denominator is zero. `delivery_rate` and `bounce_rate` fall in the range 0 to 1, while event-time `complaint_rate` and `oob_rate` can exceed 1 when late signals outnumber attempts in a narrow window. `accepted` is reported only where it can be attributed (time buckets and the period summary). Breakdown rows omit it.\n",
+    "Delivery counts and rates for the scope of the containing row (a time bucket, a breakdown dimension, or the whole period). Lifecycle counts identify distinct recipients that reached the named stage in scope; `oob_bounces` counts distinct failure events. Period summaries count each identity once per metric across the whole window, so adding time-bucket distinct counts can overstate the summary. Event time determines attribution; send time does not. A recipient delivered on Monday counts in Monday's row. A recipient who bounced and then succeeded on a retry can appear in both `bounced` and `delivered`. Very large counts are close estimates rather than exact tallies.\n\nThese counts are successive lifecycle stages, so a recipient can appear in more than one:\n\n- `rejected`: Sending stopped because of suppression, policy, or a generation failure.\n- `deferred`: A temporary in-flight delay that is still being retried.\n- `bounced`: A delivery failure, with its own hard, soft, admin, block, and undetermined sub-types.\n- `complained`: Post-delivery spam feedback.\n\nEach rate is a fraction and is null when its denominator is zero. `delivery_rate` and `bounce_rate` fall in the range 0 to 1, while event-time `complaint_rate` and `oob_rate` can exceed 1 when late signals outnumber attempts in a narrow window. `accepted` is reported only where it can be attributed (time buckets and the period summary). Breakdown rows omit it.\n",
   required: [
     "processed",
     "delivered",
@@ -1871,7 +1871,7 @@ export const EmailDeliveryStatsSchema = {
       minimum: 0,
       readOnly: true,
       description:
-        "Distinct recipients rejected before any delivery attempt. Includes recipients on the workspace suppression list, transmissions that could not be completed, message-generation failures, and recipients refused by sending policy. The per-recipient `rejection_reason` field on `GET /v1/email/messages/{message_id}/recipients` surfaces the specific cause.\n",
+        "Distinct recipients whose email was stopped. Includes recipients on the workspace suppression list, transmissions that could not be completed, message-generation failures, and recipients refused by sending policy. The per-recipient `rejection_reason` field on `GET /v1/email/messages/{message_id}/recipients` surfaces the specific cause.\n",
       example: 10,
     },
     oob_bounces: {
@@ -7730,7 +7730,7 @@ export const EmailMessageStatusSchema = {
     "canceled",
   ],
   description:
-    "Aggregate delivery status of an email, derived from its recipients' states.\n\nIn flight:\n\n- `scheduled`: The message is queued to send at a future time and has not been dispatched yet.\n- `accepted`: The initial status of an immediate send. The message is queued for its recipients.\n- `processed`: Delivery is underway, so at least one recipient's message is on its way out and none has failed.\n- `deferred`: At least one recipient's mailbox provider asked for a retry, and delivery attempts continue.\n\nFinal:\n\n- `delivered`: Every recipient's mail server accepted the message.\n- `bounced`: Every recipient permanently failed (bounced or was rejected).\n- `rejected`: Every recipient was rejected before a delivery attempt (for example, all recipients were suppressed).\n- `partial_failure`: Some recipients permanently failed while others were delivered or are still in flight.\n- `canceled`: A scheduled message was canceled before it was sent.\n\n`complained` takes precedence over every other status: at least one recipient reported\nthe message as spam, regardless of what happened to the rest.\n",
+    "Aggregate delivery status of an email, derived from its recipients' states.\n\nIn flight:\n\n- `scheduled`: The message is queued to send at a future time and has not been dispatched yet.\n- `accepted`: The initial status of an immediate send. The message is queued for its recipients.\n- `processed`: Delivery is underway, so at least one recipient's message is on its way out and none has failed.\n- `deferred`: At least one recipient's mailbox provider asked for a retry, and delivery attempts continue.\n\nFinal:\n\n- `delivered`: Every recipient's mail server accepted the message.\n- `bounced`: Every recipient permanently failed (bounced or was rejected).\n- `rejected`: Sending to every recipient was stopped (for example, all recipients were suppressed).\n- `partial_failure`: Some recipients permanently failed while others were delivered or are still in flight.\n- `canceled`: A scheduled message was canceled before it was sent.\n\n`complained` takes precedence over every other status: at least one recipient reported\nthe message as spam, regardless of what happened to the rest.\n",
 } as const;
 
 export const EmailMessageEngagementSchema = {
@@ -8056,7 +8056,7 @@ export const EmailMessageSchema = {
       readOnly: true,
       default: 0,
       description:
-        "Number of recipients rejected before delivery. Read the per-recipient `rejection_reason` field on `GET /v1/email/messages/{message_id}/recipients` for the specific cause.\n",
+        "Number of recipients whose email was stopped. Read the per-recipient `rejection_reason` field on `GET /v1/email/messages/{message_id}/recipients` for the specific cause.\n",
     },
     processing_latency_ms: {
       type: ["integer", "null"],
@@ -8817,7 +8817,7 @@ export const EmailRecipientSchema = {
         "EmailRecipientStatusRejected",
       ],
       description:
-        "Delivery status for this recipient:\n\n- `accepted`: The send has been taken and is being prepared for delivery.\n- `processed`: This recipient's message is on its way out.\n- `deferred`: The recipient's mailbox provider asked for a retry, and delivery attempts continue.\n- `delivered`: The recipient's mail server accepted the message.\n- `bounced`: Delivery permanently failed (see `bounce_type` for hard vs soft).\n- `complained`: The recipient reported the message as spam.\n- `rejected`: Delivery was never attempted. Check `rejection_reason`, or the message status for a schedule canceled before delivery.\n",
+        "Delivery status for this recipient:\n\n- `accepted`: The send has been taken and is being prepared for delivery.\n- `processed`: This recipient's message is on its way out.\n- `deferred`: The recipient's mailbox provider asked for a retry, and delivery attempts continue.\n- `delivered`: The recipient's mail server accepted the message.\n- `bounced`: Delivery permanently failed (see `bounce_type` for hard vs soft).\n- `complained`: The recipient reported the message as spam.\n- `rejected`: Sending to this recipient was stopped. Check `rejection_reason`, or the message status for a schedule canceled before delivery.\n",
     },
     rejection_reason: {
       type: ["string", "null"],
@@ -8834,7 +8834,7 @@ export const EmailRecipientSchema = {
         null,
       ],
       description:
-        "Present on `status: rejected` rows. Specifies why the recipient was rejected:\n\n- `recipient_suppressed`: The recipient is on the workspace suppression list, so\n  delivery was never attempted.\n- `transmission_failed`: The message could not be transmitted for delivery.\n- `generation_failure`: The message could not be built for delivery (template or\n  content issue).\n- `policy_rejection`: The message was refused by sending policy.\n- `domain_unverified`: The sending domain was not verified.\n- `quota_exceeded`: The organization's send quota was reached.\n- `recipient_not_allowed`: A recipient was not permitted for this send (for shared\n  onboarding-domain sends, recipients must be verified workspace members).\n- `workspace_suspended`: The workspace is suspended, so this mail was not sent and will not be sent after reactivation. Contact Bird support to reactivate the workspace.\n",
+        "Present on `status: rejected` rows. Specifies why the recipient was rejected:\n\n- `recipient_suppressed`: The recipient is on the workspace suppression list, so\n  delivery was never attempted.\n- `transmission_failed`: Transmission to the email provider failed or was never confirmed.\n- `generation_failure`: The message could not be built for delivery (template or\n  content issue).\n- `policy_rejection`: The message was refused by sending policy.\n- `domain_unverified`: The sending domain was not verified.\n- `quota_exceeded`: The organization's send quota was reached.\n- `recipient_not_allowed`: A recipient was not permitted for this send (for shared\n  onboarding-domain sends, recipients must be verified workspace members).\n- `workspace_suspended`: The workspace is suspended, so sending this mail was stopped and it will not be sent after reactivation. Contact Bird support to reactivate the workspace.\n",
     },
     bounce_type: {
       type: ["string", "null"],
@@ -8943,7 +8943,7 @@ export const EmailEventTypeSchema = {
   type: "string",
   minLength: 1,
   description:
-    "Type of an event in a message's per-recipient delivery timeline.\n\n- `email.scheduled`: We accepted a send scheduled for a future time. Fires once for each message regardless of its recipient count.\n- `email.accepted`: We accepted the send and are getting ready to deliver it. Fires once per requested recipient.\n- `email.processed`: We queued the message for delivery to the recipient's mail server.\n- `email.deferred`: The recipient's mail server temporarily refused the message. Delivery remains pending and is retried. Can fire more than once per recipient.\n- `email.delivered`: The recipient's mail server accepted the message.\n- `email.bounced`: Delivery permanently failed at the recipient's mail server.\n- `email.out_of_band_bounce`: A bounce notification arrived after the message had already been accepted for delivery.\n- `email.rejected`: We rejected the message before attempting delivery, for example because the recipient is suppressed.\n- `email.canceled`: A scheduled send was canceled before it fired. Fires once for each message regardless of its recipient count.\n- `email.opened`: The recipient opened the message. Can fire more than once per recipient.\n- `email.clicked`: The recipient clicked a tracked link in the message. Can fire more than once per recipient.\n- `email.unsubscribed`: The recipient opted out through a tracked unsubscribe link in the message.\n- `email.list_unsubscribed`: The recipient opted out through the one-click unsubscribe control in their mail client.\n- `email.complained`: The recipient reported the message as spam through their mailbox provider.\n\nWe can add new event types to this list over time, so treat a value you do not recognize as a new type rather than as an error.\n",
+    "Type of an event in a message's per-recipient delivery timeline.\n\n- `email.scheduled`: We accepted a send scheduled for a future time. Fires once for each message regardless of its recipient count.\n- `email.accepted`: We accepted the send and are getting ready to deliver it. Fires once per requested recipient.\n- `email.processed`: We queued the message for delivery to the recipient's mail server.\n- `email.deferred`: The recipient's mail server temporarily refused the message. Delivery remains pending and is retried. Can fire more than once per recipient.\n- `email.delivered`: The recipient's mail server accepted the message.\n- `email.bounced`: Delivery permanently failed at the recipient's mail server.\n- `email.out_of_band_bounce`: A bounce notification arrived after the message had already been accepted for delivery.\n- `email.rejected`: We stopped sending the message, for example because the recipient is suppressed.\n- `email.canceled`: A scheduled send was canceled before it fired. Fires once for each message regardless of its recipient count.\n- `email.opened`: The recipient opened the message. Can fire more than once per recipient.\n- `email.clicked`: The recipient clicked a tracked link in the message. Can fire more than once per recipient.\n- `email.unsubscribed`: The recipient opted out through a tracked unsubscribe link in the message.\n- `email.list_unsubscribed`: The recipient opted out through the one-click unsubscribe control in their mail client.\n- `email.complained`: The recipient reported the message as spam through their mailbox provider.\n\nWe can add new event types to this list over time, so treat a value you do not recognize as a new type rather than as an error.\n",
   "x-extensible-enum": [
     "email.accepted",
     "email.bounced",
@@ -9043,7 +9043,7 @@ export const EmailEventSchema = {
         null,
       ],
       description:
-        "Specific cause of rejection. Present on `email.rejected` events only.\n\n- `recipient_suppressed`: The recipient is on the workspace suppression list.\n- `transmission_failed`: The message could not be transmitted for delivery.\n- `generation_failure`: The message could not be built for delivery, because of a template or content issue.\n- `policy_rejection`: The message was refused by sending policy.\n- `domain_unverified`: The sending domain was not verified.\n- `quota_exceeded`: The organization's send quota was reached.\n- `recipient_not_allowed`: This recipient was not allowed for this send. For a send from the shared onboarding domain, every recipient has to be a verified member of the workspace.\n- `workspace_suspended`: The workspace is suspended, so this mail was not sent and will not be sent after reactivation. Contact Bird support to reactivate the workspace.\n",
+        "Specific cause of rejection. Present on `email.rejected` events only.\n\n- `recipient_suppressed`: The recipient is on the workspace suppression list.\n- `transmission_failed`: Transmission to the email provider failed or was never confirmed.\n- `generation_failure`: The message could not be built for delivery, because of a template or content issue.\n- `policy_rejection`: The message was refused by sending policy.\n- `domain_unverified`: The sending domain was not verified.\n- `quota_exceeded`: The organization's send quota was reached.\n- `recipient_not_allowed`: This recipient was not allowed for this send. For a send from the shared onboarding domain, every recipient has to be a verified member of the workspace.\n- `workspace_suspended`: The workspace is suspended, so sending this mail was stopped and it will not be sent after reactivation. Contact Bird support to reactivate the workspace.\n",
     },
     sending_ip: {
       type: ["string", "null"],
@@ -10194,6 +10194,107 @@ export const EmailBroadcastCreateRequestSchema = {
   },
 } as const;
 
+export const EmailBroadcastLimitResolutionActionSchema = {
+  type: "string",
+  minLength: 1,
+  "x-extensible-enum": ["upgrade_plan", "contact_sales"],
+  description:
+    "How you can raise the limit. More actions can be added later, so treat a value you don't recognize as no suggestion.\n\n- `upgrade_plan`: move to the plan in `plan_id`, which has a higher limit.\n- `contact_sales`: no published plan has a higher limit, or your organization has a custom limit that a plan change won't raise. Contact support to raise it.\n",
+} as const;
+
+export const EmailBroadcastLimitResolutionSchema = {
+  type: "object",
+  readOnly: true,
+  additionalProperties: false,
+  required: ["action"],
+  description:
+    "A suggestion for raising this limit, based on your current plan and our published plans. A custom limit that holds your organization's limit regardless of plan gets `contact_sales`, because a plan change won't raise it. The limit is checked again when you send.\n\nIncluded once you reach the limit, if you can read billing. It can be missing while billing data is unavailable. Try again later to get it.\n",
+  properties: {
+    action: {
+      readOnly: true,
+      example: "upgrade_plan",
+      $ref: "#/components/schemas/EmailBroadcastLimitResolutionAction",
+    },
+    plan_id: {
+      readOnly: true,
+      description: "The plan to move to. Included only for `upgrade_plan`.",
+      allOf: [
+        {
+          $ref: "#/components/schemas/ProductID",
+        },
+      ],
+    },
+  },
+} as const;
+
+export const EmailBroadcastCountAllowanceSchema = {
+  type: "object",
+  additionalProperties: false,
+  readOnly: true,
+  description:
+    "How many broadcasts you can send in the current period, and how many you have left. Each broadcast counts as one, however many emails it sends. The period is your billing period, or the current UTC day when you don't have a current billing period.\n\nSending or scheduling a broadcast for the first time, including creating it with `send`, uses one broadcast from the period you're in when you make the request, whatever its scheduled send time. Sending a broadcast that's already scheduled doesn't use another. `send_at` on the send-quota request doesn't change these numbers.\n",
+  required: ["limit", "remaining", "resets_at"],
+  properties: {
+    limit: {
+      type: "integer",
+      format: "int64",
+      minimum: 0,
+      description:
+        "Maximum number of broadcasts you can send in this period.\n",
+      example: 20,
+    },
+    remaining: {
+      type: "integer",
+      format: "int64",
+      minimum: 0,
+      description:
+        "Number of broadcasts you have left in this period. At 0, you can't send or schedule a new broadcast until `resets_at`. A `limit` of 0 doesn't reset, so it has to be raised first.\n",
+      example: 4,
+    },
+    resets_at: {
+      type: "string",
+      format: "date-time",
+      minLength: 1,
+      description:
+        "When this period ends and your broadcast count starts again from 0. This is the end of your billing period, or the end of the UTC day when you don't have a current billing period.\n",
+      example: "2026-09-01T00:00:00Z",
+    },
+    resolution: {
+      $ref: "#/components/schemas/EmailBroadcastLimitResolution",
+    },
+  },
+} as const;
+
+export const EmailBroadcastConcurrencyAllowanceSchema = {
+  type: "object",
+  additionalProperties: false,
+  readOnly: true,
+  description:
+    "How many broadcasts can be in progress at once, and how many are in progress now. A broadcast's send quota leaves that broadcast out of the count. A broadcast is in progress from when it's accepted to send until it finishes, is canceled or pauses. That includes time spent waiting for funds or for an email sending limit. A scheduled broadcast isn't in progress until its send time.\n\nWhen `active` reaches `limit`, sending a broadcast now returns `E10011`. A scheduled broadcast checks again at its send time and waits while the limit is reached. A `limit` of 0 means no broadcast can start until the limit is raised.\n",
+  required: ["limit", "active"],
+  properties: {
+    limit: {
+      type: "integer",
+      format: "int64",
+      minimum: 0,
+      description:
+        "Maximum number of broadcasts that can be in progress at once.\n",
+      example: 3,
+    },
+    active: {
+      type: "integer",
+      format: "int64",
+      minimum: 0,
+      description:
+        "Number of broadcasts in progress now: accepted to send, sending, or waiting for funds. On a broadcast's send quota, that broadcast isn't counted.\n",
+      example: 1,
+    },
+    resolution: {
+      $ref: "#/components/schemas/EmailBroadcastLimitResolution",
+    },
+  },
+} as const;
+
 export const EmailBroadcastTemplateUpdateSchema = {
   type: "object",
   additionalProperties: false,
@@ -10429,47 +10530,12 @@ export const EmailSendAllowanceLimitReasonSchema = {
     "What sets the monthly email limit and how to raise it.\n\n- `plan`: the organization's monthly email limit. This is the plan's included volume unless we have set a different limit for the organization. If the limit matches the included volume, a plan with more included volume raises it. Otherwise, contact Bird support.\n- `overage_off`: email overage is turned off, so sending stops at the included volume. Turn email overage back on to raise the monthly email limit.\n- `overdue_payment`: an overdue payment pauses email overage, so sending stops at the included volume. Pay the overdue invoice to raise the monthly email limit.\n- `unfunded`: funding for email overage could not be confirmed, so sending stops at the included volume. Top up the wallet if it lacks funds. If it has sufficient funds, retry the allowance check. Email overage resumes once sufficient funding is confirmed.\n- `overage_ceiling`: email overage is billed up to a configured multiple of the included volume. A plan with more included volume raises the email overage ceiling.\n- `custom_limit`: we have set a monthly email limit for the organization that differs from the plan's included volume. Contact Bird support to change it. These limits currently report as `plan`. This enum value is declared in advance so reporting them as `custom_limit` will not be a breaking change.\n",
 } as const;
 
-export const EmailBroadcastCountAllowanceSchema = {
-  type: "object",
-  additionalProperties: false,
-  readOnly: true,
-  description:
-    "The organization's broadcast count allowance for the current window. This counts broadcasts rather than emails. The window is the billing period, or the UTC day when no current billing period is available.\n\nSending or scheduling a draft uses one broadcast from the window current when you submit the request. The scheduled send time does not determine the window. Sending an already scheduled broadcast again uses no additional broadcast allowance. `send_at` on the send-quota request does not change this allowance.\n",
-  required: ["limit", "remaining", "resets_at"],
-  properties: {
-    limit: {
-      type: "integer",
-      format: "int64",
-      minimum: 0,
-      description:
-        "Maximum number of broadcasts the organization can send in this window.\n",
-      example: 20,
-    },
-    remaining: {
-      type: "integer",
-      format: "int64",
-      minimum: 0,
-      description:
-        "Number of broadcasts remaining in this window. At 0, you cannot send or schedule a draft.\n",
-      example: 4,
-    },
-    resets_at: {
-      type: "string",
-      format: "date-time",
-      minLength: 1,
-      description:
-        "When the window ends and broadcast usage resets to 0. This is the end of the billing period, or the end of the UTC day when no current billing period is available.\n",
-      example: "2026-09-01T00:00:00Z",
-    },
-  },
-} as const;
-
 export const EmailBroadcastSendQuotaSchema = {
   type: "object",
   additionalProperties: false,
   required: ["recipients", "allowed", "limited_by", "can_start"],
   description:
-    "The recipients covered by the organization's email send allowance. If you pass `send_at`, the estimate is for that time. Otherwise, it is for a send now.\n\nThe organization shares this allowance across its email sends. `allowed` can change as other sends use the allowance. `recipients` can change with audience membership and suppressions. These counts are live estimates. Other sends can use the allowance before a broadcast sends, even if its audience fits now.\n\nUse `can_start` to check whether the email limits let this broadcast start. If the balance runs out during sending, the broadcast waits up to 20 minutes and can continue automatically if enough funds become available during that wait. Otherwise it pauses until you resume it. It checks for funds once a minute. This does not enable automatic top-up or initiate a payment.\n\n`limit_reason` is present only when `limited_by` is `monthly` and you have `org:billing` read access. The reason can reveal the organization's payment state. `broadcasts` is present only for a draft when the organization has a broadcast count limit.\n",
+    "The recipients covered by the organization's email send allowance. If you pass `send_at`, the estimate is for that time. Otherwise, it is for a send now.\n\nThe organization shares this allowance across its email sends. `allowed` can change as other sends use the allowance. `recipients` can change with audience membership and suppressions. These counts are live estimates. Other sends can use the allowance before a broadcast sends, even if its audience fits now.\n\nUse `can_start` to check whether the email limits let this broadcast start. If the balance runs out during sending, the broadcast waits up to 20 minutes and can continue automatically if enough funds become available during that wait. Otherwise it pauses until you resume it. It checks for funds once a minute. This does not enable automatic top-up or initiate a payment.\n\n`limit_reason` is present only when `limited_by` is `monthly` and you have `org:billing` read access. The reason can reveal the organization's payment state. `broadcasts` is present only for a draft when the organization has a broadcast count limit. `concurrent` is present when a limit on broadcasts in progress at once applies.\n",
   example: {
     recipients: 12000,
     allowed: 5000,
@@ -10483,6 +10549,10 @@ export const EmailBroadcastSendQuotaSchema = {
       limit: 20,
       remaining: 4,
       resets_at: "2026-09-01T00:00:00Z",
+    },
+    concurrent: {
+      limit: 3,
+      active: 1,
     },
   },
   properties: {
@@ -10544,6 +10614,10 @@ export const EmailBroadcastSendQuotaSchema = {
     broadcasts: {
       readOnly: true,
       $ref: "#/components/schemas/EmailBroadcastCountAllowance",
+    },
+    concurrent: {
+      readOnly: true,
+      $ref: "#/components/schemas/EmailBroadcastConcurrencyAllowance",
     },
     can_start: {
       type: "boolean",
@@ -13089,7 +13163,7 @@ export const SMSSendOptionsSchema = {
       type: "boolean",
       default: false,
       description:
-        "Send even if the recipient is suppressed for the sender, including after replying STOP: Bird skips every suppression reason and records the flag on the message, while communication preferences the recipient revoked still apply. Only `authentication` and `transactional` messages take it; `true` on a `marketing` or `service` message returns `422`, as does any use before Bird enables it for your workspace. Omit it to use the setting of the profile in `messaging_profile_id`.",
+        "Send even if the recipient is suppressed for the sender, including after replying STOP: Bird skips every suppression reason and records the flag on the message, while communication preferences the recipient revoked still apply. Only `authentication` and `transactional` messages take it; an effective `true` on a `marketing` or `service` message returns `422`. Available only to Enterprise workspaces under a signed agreement accepting full compliance and legal responsibility for messages sent to opted-out recipients; any send whose effective `ignore_suppression` is `true` (set on the request or inherited from `messaging_profile_id`) returns `422` without that workspace grant. Self-managed STOP confirmations do not need this option: leave it unset or `false` (or set `false` explicitly to override a profile's `true`), because a fresh `keyword_stop` suppression does not itself block a `transactional` reply from the number the subscriber texted for 60 seconds after `last_asserted_at` (other suppressions, revoked preferences, and normal send checks still apply). Omit it to use the setting of the profile in `messaging_profile_id`.",
     },
     callback_url: {
       type: ["string", "null"],
@@ -14964,7 +15038,7 @@ export const SMSKeywordRuleCreateSchema = {
     confirmed_self_managed: {
       type: "boolean",
       description:
-        "Set this with `reply: null` to confirm you send this reply from your own system, which switches Bird's auto-reply off for the rule. Required to send no reply, and rejected when a reply is given, so the two can never disagree.\n",
+        "Set this with `reply: null` to confirm you send this reply from your own system, which switches Bird's auto-reply off for the rule while keeping suppression tracking active. For `stop` rules, the fresh `keyword_stop` suppression does not itself block a `transactional` reply from the number the subscriber texted for 60 seconds after `last_asserted_at`, so your application can send its own opt-out confirmation without `options.ignore_suppression` (other suppressions such as `manual` or `carrier_opted_out`, revoked preferences, and normal send checks still apply). Required to send no reply, and rejected when a reply is given, so the two can never disagree.\n",
       example: true,
     },
   },
@@ -14997,7 +15071,7 @@ export const SMSKeywordRuleUpdateSchema = {
     confirmed_self_managed: {
       type: "boolean",
       description:
-        "Set this with `reply: null` to confirm you send this reply from your own system. Required to switch the auto-reply off, and rejected when a reply is given.\n",
+        "Set this with `reply: null` to confirm you send this reply from your own system, switching Bird's auto-reply off while keeping suppression tracking active. For `stop` rules, the fresh `keyword_stop` suppression does not itself block a `transactional` reply from the number the subscriber texted for 60 seconds after `last_asserted_at`, so your application can send its own opt-out confirmation without `options.ignore_suppression` (other suppressions such as `manual` or `carrier_opted_out`, revoked preferences, and normal send checks still apply). Required to switch the auto-reply off, and rejected when a reply is given.\n",
       example: true,
     },
   },
@@ -15137,7 +15211,7 @@ export const SMSMessagingProfileOptionsSchema = {
     ignore_suppression: {
       type: "boolean",
       description:
-        "Whether messages are sent even if the recipient is suppressed for the sender, including after replying STOP. Messages that do not set `ignore_suppression` use this value. Only `authentication` and `transactional` messages can skip suppressions. It cannot be `true` while `default_category` is `marketing` or `service`. Bird must enable it for your workspace; until then, messages that use it are refused.\n",
+        "Whether messages are sent even if the recipient is suppressed for the sender, including after replying STOP. Messages that do not set `ignore_suppression` use this value. Only `authentication` and `transactional` messages can skip suppressions. It cannot be `true` while `default_category` is `marketing` or `service`. Available only to Enterprise workspaces under a signed agreement accepting full compliance and legal responsibility for messages sent to opted-out recipients; until Bird enables it for your workspace, any message whose effective `ignore_suppression` is `true` (including inherited from this profile unless overridden with `false`) is refused with `422`. Self-managed STOP confirmations do not need this option: keep it `false` (or override an inherited `true` with `false`), because a fresh `keyword_stop` suppression does not itself block a `transactional` reply from the number the subscriber texted for 60 seconds after `last_asserted_at` (other suppressions, revoked preferences, and normal send checks still apply).\n",
       example: false,
     },
     callback_url: {
@@ -15359,7 +15433,7 @@ export const SMSMessagingProfileOptionsCreateSchema = {
     ignore_suppression: {
       type: "boolean",
       description:
-        "Whether messages are sent even if the recipient is suppressed for the sender, including after replying STOP. Messages that do not set `ignore_suppression` use this value. Only `authentication` and `transactional` messages can skip suppressions. It cannot be `true` when `default_category` is `marketing` or `service`. Bird must enable it for your workspace; until then, messages that use it are refused.\n",
+        "Whether messages are sent even if the recipient is suppressed for the sender, including after replying STOP. Messages that do not set `ignore_suppression` use this value. Only `authentication` and `transactional` messages can skip suppressions. It cannot be `true` when `default_category` is `marketing` or `service`. Available only to Enterprise workspaces under a signed agreement accepting full compliance and legal responsibility for messages sent to opted-out recipients; until Bird enables it for your workspace, any message whose effective `ignore_suppression` is `true` (including inherited from this profile unless overridden with `false`) is refused with `422`. Self-managed STOP confirmations do not need this option: keep it `false` (or override an inherited `true` with `false`), because a fresh `keyword_stop` suppression does not itself block a `transactional` reply from the number the subscriber texted for 60 seconds after `last_asserted_at` (other suppressions, revoked preferences, and normal send checks still apply).\n",
       example: false,
     },
     callback_url: {
@@ -15515,7 +15589,7 @@ export const SMSMessagingProfileOptionsUpdateSchema = {
     ignore_suppression: {
       type: "boolean",
       description:
-        "Whether messages are sent even if the recipient is suppressed for the sender, including after replying STOP. Messages that do not set `ignore_suppression` use this value. Only `authentication` and `transactional` messages can skip suppressions. It cannot be `true` when `default_category` is `marketing` or `service`. Bird must enable it for your workspace; until then, messages that use it are refused.\n",
+        "Whether messages are sent even if the recipient is suppressed for the sender, including after replying STOP. Messages that do not set `ignore_suppression` use this value. Only `authentication` and `transactional` messages can skip suppressions. It cannot be `true` when `default_category` is `marketing` or `service`. Available only to Enterprise workspaces under a signed agreement accepting full compliance and legal responsibility for messages sent to opted-out recipients; until Bird enables it for your workspace, any message whose effective `ignore_suppression` is `true` (including inherited from this profile unless overridden with `false`) is refused with `422`. Self-managed STOP confirmations do not need this option: keep it `false` (or override an inherited `true` with `false`), because a fresh `keyword_stop` suppression does not itself block a `transactional` reply from the number the subscriber texted for 60 seconds after `last_asserted_at` (other suppressions, revoked preferences, and normal send checks still apply).\n",
       example: false,
     },
     callback_url: {
@@ -20046,6 +20120,172 @@ export const WhatsAppMessageIDSchema = {
   minLength: 1,
   pattern: "^wam_[0-9a-hjkmnp-tv-z]{26}$",
   example: "wam_01krdgeqcxet5s7t44vh8rt9mg",
+} as const;
+
+export const WhatsAppCallingPermissionIDSchema = {
+  type: "string",
+  minLength: 1,
+  pattern: "^wacp_[0-9a-hjkmnp-tv-z]{26}$",
+  example: "wacp_01krdgeqcxet5s7t44vh8rt9mg",
+} as const;
+
+export const WhatsAppCallingPermissionRecipientSchema = {
+  type: "object",
+  additionalProperties: false,
+  readOnly: true,
+  description:
+    "The contact who granted the permission. At least one of `phone_number` and `bsuid` is set.",
+  required: ["phone_number", "bsuid", "display_name", "username"],
+  properties: {
+    phone_number: {
+      type: ["string", "null"],
+      minLength: 1,
+      description:
+        "Contact phone number in E.164 format, or null when unknown.",
+      example: "+15550001111",
+    },
+    bsuid: {
+      type: ["string", "null"],
+      minLength: 1,
+      description:
+        "Meta's business-scoped user ID for the contact, or null when unknown.",
+      example: "US.13491208655302741918",
+    },
+    display_name: {
+      type: ["string", "null"],
+      minLength: 1,
+      description:
+        "Display name from the contact's WhatsApp profile, as last recorded from a call permission reply, or null when none has been recorded.",
+      example: "Jamie Rivera",
+    },
+    username: {
+      type: ["string", "null"],
+      minLength: 1,
+      description:
+        "Contact's WhatsApp username without a leading `@`, as last recorded from a call permission reply, or null when none has been recorded. Calls cannot be placed by username.",
+      example: "jamierivera",
+    },
+  },
+  example: {
+    phone_number: "+15550001111",
+    bsuid: "US.13491208655302741918",
+    display_name: "Jamie Rivera",
+    username: "jamierivera",
+  },
+} as const;
+
+export const WhatsAppCallingPermissionSchema = {
+  description:
+    "A contact's live permission for one of your WhatsApp numbers to call them. The contact grants it by accepting a call permission request, or by calling you. It is temporary until `expires_at`, or permanent until the contact withdraws it. A new grant while the permission is live updates it in place and keeps its ID. When the contact rejects or withdraws it, or WhatsApp withdraws it after unanswered calls, the permission is deleted. An expired temporary permission is no longer returned. A later grant creates a new permission with a new ID.\n",
+  readOnly: true,
+  unevaluatedProperties: false,
+  allOf: [
+    {
+      $ref: "#/components/schemas/Timestamps",
+    },
+    {
+      type: "object",
+      required: [
+        "id",
+        "from",
+        "to",
+        "is_permanent",
+        "expires_at",
+        "request_message_id",
+        "reply_message_id",
+      ],
+      properties: {
+        id: {
+          $ref: "#/components/schemas/WhatsAppCallingPermissionID",
+          description: "Calling permission ID.",
+        },
+        from: {
+          type: "string",
+          minLength: 1,
+          description:
+            "Your WhatsApp business phone number the permission lets you call from, in E.164 format. It stays the same when you remove the number.\n",
+          example: "+15550001234",
+        },
+        to: {
+          allOf: [
+            {
+              $ref: "#/components/schemas/WhatsAppCallingPermissionRecipient",
+            },
+          ],
+          description: "The contact you may call.",
+        },
+        is_permanent: {
+          type: "boolean",
+          description:
+            "Whether the permission lasts until the contact withdraws it. A temporary permission ends at `expires_at`.",
+          example: false,
+        },
+        expires_at: {
+          type: ["string", "null"],
+          format: "date-time",
+          minLength: 1,
+          description:
+            "When a temporary permission ends. Null when the permission is permanent.",
+          example: "2026-11-18T17:01:27Z",
+        },
+        request_message_id: {
+          oneOf: [
+            {
+              $ref: "#/components/schemas/WhatsAppMessageID",
+            },
+            {
+              type: "null",
+            },
+          ],
+          description:
+            "Your most recent call permission request that the contact accepted. Null when WhatsApp granted the permission because the contact called you.\n",
+        },
+        reply_message_id: {
+          $ref: "#/components/schemas/WhatsAppMessageID",
+          description:
+            "The inbound call permission reply that granted the permission or last changed its terms. It comes from the contact, or from WhatsApp when the contact called you.",
+        },
+      },
+    },
+  ],
+  example: {
+    id: "wacp_01kc3m9z7ffqsv5d0c4cwg8xhn",
+    from: "+15550001234",
+    to: {
+      phone_number: "+15550001111",
+      bsuid: "US.13491208655302741918",
+      display_name: "Jamie Rivera",
+      username: "jamierivera",
+    },
+    is_permanent: false,
+    expires_at: "2026-11-18T17:01:27Z",
+    request_message_id: "wam_01kc3m4b2pe0rt6x9q1y7j3k5d",
+    reply_message_id: "wam_01kc3m9z6tk8m2w4n7v0c5h3a1",
+    created_at: "2026-11-11T17:01:27Z",
+    updated_at: "2026-11-11T17:01:27Z",
+  },
+} as const;
+
+export const WhatsAppCallingPermissionListSchema = {
+  allOf: [
+    {
+      type: "object",
+      required: ["data"],
+      properties: {
+        data: {
+          type: "array",
+          description: "A page of live calling permissions, newest first.",
+          items: {
+            $ref: "#/components/schemas/WhatsAppCallingPermission",
+          },
+        },
+      },
+    },
+    {
+      $ref: "#/components/schemas/_ListEnvelope",
+    },
+  ],
+  unevaluatedProperties: false,
 } as const;
 
 export const WhatsAppTemplateParameterTypeSchema = {
@@ -40121,8 +40361,7 @@ export const EmailStatsQueryMetricsSchema = {
       type: "integer",
       format: "int64",
       minimum: 0,
-      description:
-        "Distinct message recipients rejected before provider delivery.",
+      description: "Distinct message recipients with a rejection event.",
     },
     oob_bounces: {
       type: "integer",
@@ -49324,6 +49563,13 @@ export const WebhookSortFieldSchema = {
     "Field to sort webhook endpoints by: `created_at` (the default; newest first with the default `order`) or `url`.\n",
 } as const;
 
+export const WebhookOAuthProfileIDSchema = {
+  type: "string",
+  minLength: 1,
+  pattern: "^wop_[0-9a-hjkmnp-tv-z]{26}$",
+  example: "wop_01krdgeqcxet5s7t44vh8rt9mg",
+} as const;
+
 export const WebhookEndpointIDSchema = {
   type: "string",
   minLength: 1,
@@ -49633,6 +49879,19 @@ export const WebhookEndpointSchema = {
             $ref: "#/components/schemas/NextAction",
           },
         },
+        oauth_profile_id: {
+          description:
+            "Linked workspace OAuth profile ID (`wop_` prefix), or null when unlinked.",
+          example: null,
+          oneOf: [
+            {
+              $ref: "#/components/schemas/WebhookOAuthProfileID",
+            },
+            {
+              type: "null",
+            },
+          ],
+        },
       },
     },
     {
@@ -49802,6 +50061,15 @@ export const WebhookEndpointCreateSchema = {
       description:
         'How each delivery is built. Omit to post the signed event to `url` unchanged, the same as `{"type": "webhook"}`.\n',
     },
+    oauth_profile_id: {
+      description:
+        "Optional workspace OAuth profile ID (`wop_` prefix) for plain webhook destinations.",
+      allOf: [
+        {
+          $ref: "#/components/schemas/WebhookOAuthProfileID",
+        },
+      ],
+    },
   },
   example: {
     url: "https://example.com/webhooks/bird",
@@ -49958,6 +50226,18 @@ export const WebhookEndpointUpdateSchema = {
       enum: ["active", "paused"],
       description:
         "`paused` stops all deliveries; `active` re-enables a paused endpoint. Omit to leave the status unchanged. Events that fire while paused are not delivered and a replay cannot recover them, because they were never attempted; after re-enabling, [Replay failed deliveries](/docs/api/reference/create-webhook-replay) reaches only the deliveries that failed before the pause. A `degraded` endpoint cannot be reset through this field: it returns to `active` automatically once deliveries succeed again.\n",
+    },
+    oauth_profile_id: {
+      description:
+        "Replace the linked workspace OAuth profile ID (`wop_` prefix). Omit to keep unchanged, or send null to unlink.",
+      oneOf: [
+        {
+          $ref: "#/components/schemas/WebhookOAuthProfileID",
+        },
+        {
+          type: "null",
+        },
+      ],
     },
   },
 } as const;
@@ -51625,7 +51905,7 @@ export const EmailRejectionReasonSchema = {
     "workspace_suspended",
   ],
   description:
-    "Why an email was rejected before delivery.\n\n- `recipient_suppressed`: The recipient is on the workspace suppression list, so\n  delivery was never attempted.\n- `transmission_failed`: The message could not be transmitted for delivery.\n- `generation_failure`: The message could not be built for delivery (template or\n  content issue).\n- `policy_rejection`: The message was refused by sending policy.\n- `domain_unverified`: The sending domain was not verified.\n- `quota_exceeded`: The organization's send quota was reached.\n- `recipient_not_allowed`: A recipient was not permitted for this send (for shared\n  onboarding-domain sends, recipients must be verified workspace members).\n- `workspace_suspended`: The workspace is suspended, so this mail was not sent and will not be sent after reactivation. Contact Bird support to reactivate the workspace.\n",
+    "Why sending an email was stopped.\n\n- `recipient_suppressed`: The recipient is on the workspace suppression list, so\n  delivery was never attempted.\n- `transmission_failed`: Transmission to the email provider failed or was never confirmed.\n- `generation_failure`: The message could not be built for delivery (template or\n  content issue).\n- `policy_rejection`: The message was refused by sending policy.\n- `domain_unverified`: The sending domain was not verified.\n- `quota_exceeded`: The organization's send quota was reached.\n- `recipient_not_allowed`: A recipient was not permitted for this send (for shared\n  onboarding-domain sends, recipients must be verified workspace members).\n- `workspace_suspended`: The workspace is suspended, so sending this mail was stopped and it will not be sent after reactivation. Contact Bird support to reactivate the workspace.\n",
   example: "recipient_suppressed",
 } as const;
 
@@ -51652,7 +51932,7 @@ export const EventEmailRejectedSchema = {
   type: "object",
   additionalProperties: false,
   description:
-    "The API rejected the email before delivery because of suppression, transmission failure, content, or policy. Fires once per recipient.",
+    "The API stopped sending the email because of suppression, a transmission failure, or sending policy. Fires once per recipient.",
   required: ["type", "timestamp", "data"],
   properties: {
     type: {
@@ -55227,6 +55507,374 @@ export const WebhookClientCertificateUploadSchema = {
         "PEM-encoded certificates, the signed certificate first, then any intermediate certificates.",
       example:
         "-----BEGIN CERTIFICATE-----\nMIIB...\n-----END CERTIFICATE-----\n",
+    },
+  },
+} as const;
+
+export const WebhookCallbackOAuthHostSortFieldSchema = {
+  type: "string",
+  description: "Field to sort direct-callback OAuth host rules by.",
+  enum: ["created_at", "host"],
+  default: "created_at",
+  example: "created_at",
+} as const;
+
+export const WebhookCallbackOAuthHostSchema = {
+  allOf: [
+    {
+      type: "object",
+      required: ["host", "oauth_profile_id"],
+      properties: {
+        host: {
+          type: "string",
+          minLength: 1,
+          maxLength: 253,
+          description:
+            "Canonical lowercase ASCII hostname matching HTTPS port 443 direct callbacks.",
+          example: "hooks.example.com",
+        },
+        oauth_profile_id: {
+          $ref: "#/components/schemas/WebhookOAuthProfileID",
+          description:
+            "OAuth profile (`wop_` prefix) used to mint Bearer tokens for callbacks to `host`.",
+        },
+      },
+    },
+    {
+      $ref: "#/components/schemas/Timestamps",
+    },
+  ],
+} as const;
+
+export const WebhookCallbackOAuthHostListSchema = {
+  allOf: [
+    {
+      type: "object",
+      required: ["data"],
+      properties: {
+        data: {
+          type: "array",
+          items: {
+            $ref: "#/components/schemas/WebhookCallbackOAuthHost",
+          },
+        },
+      },
+    },
+    {
+      $ref: "#/components/schemas/_ListEnvelopeWithTotal",
+    },
+  ],
+} as const;
+
+export const WebhookCallbackOAuthHostUpsertSchema = {
+  type: "object",
+  "x-sensitive": true,
+  additionalProperties: false,
+  required: ["host", "oauth_profile_id"],
+  properties: {
+    host: {
+      type: "string",
+      minLength: 1,
+      maxLength: 253,
+      description:
+        "Public DNS hostname to allowlist for OAuth Bearer tokens on direct callbacks (HTTPS port 443 only; normalized to lowercase ASCII). Authorizes sending the bound profile's Bearer token to every HTTPS/443 path on this hostname; only allowlist a dedicated hostname you control, never a shared webhook catch-all host. Must not include scheme, port, path, credentials, wildcards, or IP literals.",
+      example: "hooks.example.com",
+    },
+    oauth_profile_id: {
+      $ref: "#/components/schemas/WebhookOAuthProfileID",
+      description:
+        "OAuth profile (`wop_` prefix) in this workspace to bind to `host`.",
+    },
+  },
+} as const;
+
+export const WebhookOAuthProfileSortFieldSchema = {
+  type: "string",
+  description: "Field to sort webhook OAuth profiles by.",
+  enum: ["created_at", "name"],
+  default: "created_at",
+  example: "created_at",
+} as const;
+
+export const WebhookOAuthAuthMethodSchema = {
+  type: "string",
+  description:
+    "How the client credentials are sent to the OAuth token endpoint.",
+  enum: ["client_secret_basic", "client_secret_post"],
+  example: "client_secret_basic",
+} as const;
+
+export const WebhookOAuthProfileSchema = {
+  allOf: [
+    {
+      type: "object",
+      required: [
+        "id",
+        "name",
+        "token_url",
+        "client_id",
+        "scopes",
+        "auth_method",
+      ],
+      properties: {
+        id: {
+          readOnly: true,
+          $ref: "#/components/schemas/WebhookOAuthProfileID",
+          description:
+            "Unique identifier for the OAuth profile (`wop_` prefix).",
+        },
+        name: {
+          type: "string",
+          minLength: 1,
+          maxLength: 128,
+          description: "Human-readable label for the OAuth profile.",
+          example: "Production Auth0",
+        },
+        token_url: {
+          type: "string",
+          format: "uri",
+          minLength: 1,
+          maxLength: 2048,
+          description:
+            "HTTPS OAuth 2.0 token endpoint URL (no userinfo, query parameters, or fragments).",
+          example: "https://auth.example.com/oauth/token",
+        },
+        client_id: {
+          type: "string",
+          minLength: 1,
+          maxLength: 512,
+          description:
+            "OAuth 2.0 client identifier sent during `client_credentials` token requests.",
+          example: "bird_webhooks_client",
+        },
+        scopes: {
+          type: "array",
+          maxItems: 50,
+          items: {
+            type: "string",
+            minLength: 1,
+            maxLength: 256,
+          },
+          description:
+            "OAuth scopes requested on token fetches (space-joined into `scope`).",
+          example: ["webhooks:write"],
+        },
+        auth_method: {
+          allOf: [
+            {
+              $ref: "#/components/schemas/WebhookOAuthAuthMethod",
+            },
+          ],
+          description:
+            "How `client_id` and `client_secret` are sent to `token_url`.",
+        },
+        next: {
+          type: "array",
+          readOnly: true,
+          description:
+            "Suggested next actions after creating or updating this OAuth profile.",
+          items: {
+            $ref: "#/components/schemas/NextAction",
+          },
+        },
+      },
+    },
+    {
+      $ref: "#/components/schemas/Timestamps",
+    },
+  ],
+} as const;
+
+export const WebhookOAuthProfileListSchema = {
+  allOf: [
+    {
+      type: "object",
+      required: ["data"],
+      properties: {
+        data: {
+          type: "array",
+          items: {
+            $ref: "#/components/schemas/WebhookOAuthProfile",
+          },
+        },
+      },
+    },
+    {
+      $ref: "#/components/schemas/_ListEnvelopeWithTotal",
+    },
+  ],
+} as const;
+
+export const WebhookOAuthProfileCreateSchema = {
+  type: "object",
+  additionalProperties: false,
+  "x-sensitive": true,
+  required: ["name", "token_url", "client_id", "client_secret"],
+  properties: {
+    name: {
+      type: "string",
+      minLength: 1,
+      maxLength: 128,
+      description:
+        "Human-readable label for the OAuth profile, up to 128 characters.",
+      example: "Production Auth0",
+    },
+    token_url: {
+      type: "string",
+      format: "uri",
+      minLength: 1,
+      maxLength: 2048,
+      description:
+        "Public HTTPS OAuth 2.0 token endpoint URL, at most 2048 characters. Must not contain userinfo, query parameters, fragments, or private/loopback/link-local addresses.",
+      example: "https://auth.example.com/oauth/token",
+    },
+    client_id: {
+      type: "string",
+      minLength: 1,
+      maxLength: 512,
+      description: "OAuth 2.0 client identifier, up to 512 characters.",
+      example: "bird_webhooks_client",
+    },
+    client_secret: {
+      type: "string",
+      minLength: 1,
+      maxLength: 2048,
+      "x-sensitive": true,
+      description:
+        "OAuth 2.0 client secret stored encrypted at rest and never returned on reads.",
+      example: "secret_example_value",
+    },
+    scopes: {
+      type: "array",
+      maxItems: 50,
+      items: {
+        type: "string",
+        minLength: 1,
+        maxLength: 256,
+      },
+      description:
+        "Optional OAuth scopes (RFC 6749 printable ASCII tokens without spaces, up to 50 items).",
+      example: ["webhooks:write"],
+    },
+    auth_method: {
+      allOf: [
+        {
+          $ref: "#/components/schemas/WebhookOAuthAuthMethod",
+        },
+      ],
+      description:
+        "How `client_id` and `client_secret` are sent to `token_url` (default `client_secret_basic`).",
+    },
+  },
+} as const;
+
+export const WebhookOAuthProfileUpdateSchema = {
+  type: "object",
+  additionalProperties: false,
+  "x-sensitive": true,
+  properties: {
+    name: {
+      type: "string",
+      minLength: 1,
+      maxLength: 128,
+      description:
+        "Replacement label for the OAuth profile. Omit to keep the current name.",
+      example: "Production Auth0",
+    },
+    token_url: {
+      type: "string",
+      format: "uri",
+      minLength: 1,
+      maxLength: 2048,
+      description:
+        "Replacement public HTTPS OAuth 2.0 token endpoint URL. Changing `token_url` requires supplying `client_secret` in the same request.",
+      example: "https://auth.example.com/oauth/token",
+    },
+    client_id: {
+      type: "string",
+      minLength: 1,
+      maxLength: 512,
+      description:
+        "Replacement OAuth 2.0 client identifier. Omit to keep the current value.",
+      example: "bird_webhooks_client",
+    },
+    scopes: {
+      type: "array",
+      maxItems: 50,
+      items: {
+        type: "string",
+        minLength: 1,
+        maxLength: 256,
+      },
+      description:
+        "Replacement OAuth scopes list. Omit to keep the current scopes.",
+      example: ["webhooks:write"],
+    },
+    auth_method: {
+      allOf: [
+        {
+          $ref: "#/components/schemas/WebhookOAuthAuthMethod",
+        },
+      ],
+      description:
+        "Replacement client authentication method. Omit to keep the current method.",
+    },
+  },
+} as const;
+
+export const WebhookOAuthProfileTestStatusSchema = {
+  type: "string",
+  description: "Outcome of a live webhook OAuth profile test token exchange.",
+  enum: ["succeeded", "failed"],
+  example: "succeeded",
+} as const;
+
+export const WebhookOAuthProfileTestResponseSchema = {
+  type: "object",
+  additionalProperties: false,
+  required: ["status", "response_status_code", "response_duration_ms"],
+  properties: {
+    status: {
+      allOf: [
+        {
+          $ref: "#/components/schemas/WebhookOAuthProfileTestStatus",
+        },
+      ],
+      description:
+        "Whether the OAuth token endpoint returned a valid Bearer access token.",
+    },
+    expires_in: {
+      type: "integer",
+      minimum: 1,
+      description:
+        "Clamped token lifetime in seconds when `status` is `succeeded`.",
+      example: 3600,
+    },
+    error: {
+      type: "string",
+      description: "Safe Bird-owned error message when `status` is `failed`.",
+      example: "OAuth token endpoint returned HTTP 401 (invalid_client).",
+    },
+    response_status_code: {
+      description:
+        "HTTP status code returned by the token endpoint, or null when no HTTP response was received.",
+      example: 200,
+      oneOf: [
+        {
+          type: "integer",
+          minimum: 100,
+          maximum: 599,
+        },
+        {
+          type: "null",
+        },
+      ],
+    },
+    response_duration_ms: {
+      type: "integer",
+      minimum: 0,
+      description: "Round-trip duration of the token request in milliseconds.",
+      example: 142,
     },
   },
 } as const;
@@ -66552,7 +67200,7 @@ export const EmailEventWritableSchema = {
         null,
       ],
       description:
-        "Specific cause of rejection. Present on `email.rejected` events only.\n\n- `recipient_suppressed`: The recipient is on the workspace suppression list.\n- `transmission_failed`: The message could not be transmitted for delivery.\n- `generation_failure`: The message could not be built for delivery, because of a template or content issue.\n- `policy_rejection`: The message was refused by sending policy.\n- `domain_unverified`: The sending domain was not verified.\n- `quota_exceeded`: The organization's send quota was reached.\n- `recipient_not_allowed`: This recipient was not allowed for this send. For a send from the shared onboarding domain, every recipient has to be a verified member of the workspace.\n- `workspace_suspended`: The workspace is suspended, so this mail was not sent and will not be sent after reactivation. Contact Bird support to reactivate the workspace.\n",
+        "Specific cause of rejection. Present on `email.rejected` events only.\n\n- `recipient_suppressed`: The recipient is on the workspace suppression list.\n- `transmission_failed`: Transmission to the email provider failed or was never confirmed.\n- `generation_failure`: The message could not be built for delivery, because of a template or content issue.\n- `policy_rejection`: The message was refused by sending policy.\n- `domain_unverified`: The sending domain was not verified.\n- `quota_exceeded`: The organization's send quota was reached.\n- `recipient_not_allowed`: This recipient was not allowed for this send. For a send from the shared onboarding domain, every recipient has to be a verified member of the workspace.\n- `workspace_suspended`: The workspace is suspended, so sending this mail was stopped and it will not be sent after reactivation. Contact Bird support to reactivate the workspace.\n",
     },
     sending_ip: {
       type: ["string", "null"],
@@ -66923,6 +67571,68 @@ export const EmailBroadcastListWritableSchema = {
   ],
 } as const;
 
+export const EmailBroadcastCountAllowanceWritableSchema = {
+  type: "object",
+  additionalProperties: false,
+  readOnly: true,
+  description:
+    "How many broadcasts you can send in the current period, and how many you have left. Each broadcast counts as one, however many emails it sends. The period is your billing period, or the current UTC day when you don't have a current billing period.\n\nSending or scheduling a broadcast for the first time, including creating it with `send`, uses one broadcast from the period you're in when you make the request, whatever its scheduled send time. Sending a broadcast that's already scheduled doesn't use another. `send_at` on the send-quota request doesn't change these numbers.\n",
+  required: ["limit", "remaining", "resets_at"],
+  properties: {
+    limit: {
+      type: "integer",
+      format: "int64",
+      minimum: 0,
+      description:
+        "Maximum number of broadcasts you can send in this period.\n",
+      example: 20,
+    },
+    remaining: {
+      type: "integer",
+      format: "int64",
+      minimum: 0,
+      description:
+        "Number of broadcasts you have left in this period. At 0, you can't send or schedule a new broadcast until `resets_at`. A `limit` of 0 doesn't reset, so it has to be raised first.\n",
+      example: 4,
+    },
+    resets_at: {
+      type: "string",
+      format: "date-time",
+      minLength: 1,
+      description:
+        "When this period ends and your broadcast count starts again from 0. This is the end of your billing period, or the end of the UTC day when you don't have a current billing period.\n",
+      example: "2026-09-01T00:00:00Z",
+    },
+  },
+} as const;
+
+export const EmailBroadcastConcurrencyAllowanceWritableSchema = {
+  type: "object",
+  additionalProperties: false,
+  readOnly: true,
+  description:
+    "How many broadcasts can be in progress at once, and how many are in progress now. A broadcast's send quota leaves that broadcast out of the count. A broadcast is in progress from when it's accepted to send until it finishes, is canceled or pauses. That includes time spent waiting for funds or for an email sending limit. A scheduled broadcast isn't in progress until its send time.\n\nWhen `active` reaches `limit`, sending a broadcast now returns `E10011`. A scheduled broadcast checks again at its send time and waits while the limit is reached. A `limit` of 0 means no broadcast can start until the limit is raised.\n",
+  required: ["limit", "active"],
+  properties: {
+    limit: {
+      type: "integer",
+      format: "int64",
+      minimum: 0,
+      description:
+        "Maximum number of broadcasts that can be in progress at once.\n",
+      example: 3,
+    },
+    active: {
+      type: "integer",
+      format: "int64",
+      minimum: 0,
+      description:
+        "Number of broadcasts in progress now: accepted to send, sending, or waiting for funds. On a broadcast's send quota, that broadcast isn't counted.\n",
+      example: 1,
+    },
+  },
+} as const;
+
 export const EmailBroadcastCountsWritableSchema = {
   type: "object",
   additionalProperties: false,
@@ -66934,7 +67644,7 @@ export const EmailBroadcastSendQuotaWritableSchema = {
   type: "object",
   additionalProperties: false,
   description:
-    "The recipients covered by the organization's email send allowance. If you pass `send_at`, the estimate is for that time. Otherwise, it is for a send now.\n\nThe organization shares this allowance across its email sends. `allowed` can change as other sends use the allowance. `recipients` can change with audience membership and suppressions. These counts are live estimates. Other sends can use the allowance before a broadcast sends, even if its audience fits now.\n\nUse `can_start` to check whether the email limits let this broadcast start. If the balance runs out during sending, the broadcast waits up to 20 minutes and can continue automatically if enough funds become available during that wait. Otherwise it pauses until you resume it. It checks for funds once a minute. This does not enable automatic top-up or initiate a payment.\n\n`limit_reason` is present only when `limited_by` is `monthly` and you have `org:billing` read access. The reason can reveal the organization's payment state. `broadcasts` is present only for a draft when the organization has a broadcast count limit.\n",
+    "The recipients covered by the organization's email send allowance. If you pass `send_at`, the estimate is for that time. Otherwise, it is for a send now.\n\nThe organization shares this allowance across its email sends. `allowed` can change as other sends use the allowance. `recipients` can change with audience membership and suppressions. These counts are live estimates. Other sends can use the allowance before a broadcast sends, even if its audience fits now.\n\nUse `can_start` to check whether the email limits let this broadcast start. If the balance runs out during sending, the broadcast waits up to 20 minutes and can continue automatically if enough funds become available during that wait. Otherwise it pauses until you resume it. It checks for funds once a minute. This does not enable automatic top-up or initiate a payment.\n\n`limit_reason` is present only when `limited_by` is `monthly` and you have `org:billing` read access. The reason can reveal the organization's payment state. `broadcasts` is present only for a draft when the organization has a broadcast count limit. `concurrent` is present when a limit on broadcasts in progress at once applies.\n",
   example: {
     recipients: 12000,
     allowed: 5000,
@@ -66948,6 +67658,10 @@ export const EmailBroadcastSendQuotaWritableSchema = {
       limit: 20,
       remaining: 4,
       resets_at: "2026-09-01T00:00:00Z",
+    },
+    concurrent: {
+      limit: 3,
+      active: 1,
     },
   },
 } as const;
@@ -68443,6 +69157,117 @@ export const VerificationCheckResultWritableSchema = {
       $ref: "#/components/schemas/VerificationWritable",
     },
   },
+} as const;
+
+export const WhatsAppCallingPermissionWritableSchema = {
+  description:
+    "A contact's live permission for one of your WhatsApp numbers to call them. The contact grants it by accepting a call permission request, or by calling you. It is temporary until `expires_at`, or permanent until the contact withdraws it. A new grant while the permission is live updates it in place and keeps its ID. When the contact rejects or withdraws it, or WhatsApp withdraws it after unanswered calls, the permission is deleted. An expired temporary permission is no longer returned. A later grant creates a new permission with a new ID.\n",
+  readOnly: true,
+  unevaluatedProperties: false,
+  allOf: [
+    {
+      type: "object",
+      required: [
+        "id",
+        "from",
+        "to",
+        "is_permanent",
+        "expires_at",
+        "request_message_id",
+        "reply_message_id",
+      ],
+      properties: {
+        id: {
+          $ref: "#/components/schemas/WhatsAppCallingPermissionID",
+          description: "Calling permission ID.",
+        },
+        from: {
+          type: "string",
+          minLength: 1,
+          description:
+            "Your WhatsApp business phone number the permission lets you call from, in E.164 format. It stays the same when you remove the number.\n",
+          example: "+15550001234",
+        },
+        to: {
+          allOf: [
+            {
+              $ref: "#/components/schemas/WhatsAppCallingPermissionRecipient",
+            },
+          ],
+          description: "The contact you may call.",
+        },
+        is_permanent: {
+          type: "boolean",
+          description:
+            "Whether the permission lasts until the contact withdraws it. A temporary permission ends at `expires_at`.",
+          example: false,
+        },
+        expires_at: {
+          type: ["string", "null"],
+          format: "date-time",
+          minLength: 1,
+          description:
+            "When a temporary permission ends. Null when the permission is permanent.",
+          example: "2026-11-18T17:01:27Z",
+        },
+        request_message_id: {
+          oneOf: [
+            {
+              $ref: "#/components/schemas/WhatsAppMessageID",
+            },
+            {
+              type: "null",
+            },
+          ],
+          description:
+            "Your most recent call permission request that the contact accepted. Null when WhatsApp granted the permission because the contact called you.\n",
+        },
+        reply_message_id: {
+          $ref: "#/components/schemas/WhatsAppMessageID",
+          description:
+            "The inbound call permission reply that granted the permission or last changed its terms. It comes from the contact, or from WhatsApp when the contact called you.",
+        },
+      },
+    },
+  ],
+  example: {
+    id: "wacp_01kc3m9z7ffqsv5d0c4cwg8xhn",
+    from: "+15550001234",
+    to: {
+      phone_number: "+15550001111",
+      bsuid: "US.13491208655302741918",
+      display_name: "Jamie Rivera",
+      username: "jamierivera",
+    },
+    is_permanent: false,
+    expires_at: "2026-11-18T17:01:27Z",
+    request_message_id: "wam_01kc3m4b2pe0rt6x9q1y7j3k5d",
+    reply_message_id: "wam_01kc3m9z6tk8m2w4n7v0c5h3a1",
+    created_at: "2026-11-11T17:01:27Z",
+    updated_at: "2026-11-11T17:01:27Z",
+  },
+} as const;
+
+export const WhatsAppCallingPermissionListWritableSchema = {
+  allOf: [
+    {
+      type: "object",
+      required: ["data"],
+      properties: {
+        data: {
+          type: "array",
+          description: "A page of live calling permissions, newest first.",
+          items: {
+            $ref: "#/components/schemas/WhatsAppCallingPermissionWritable",
+          },
+        },
+      },
+    },
+    {
+      $ref: "#/components/schemas/_ListEnvelope",
+    },
+  ],
+  unevaluatedProperties: false,
 } as const;
 
 export const WhatsAppMessageTemplateWritableSchema = {
@@ -74709,6 +75534,19 @@ export const WebhookEndpointWritableSchema = {
             type: "webhook",
           },
         },
+        oauth_profile_id: {
+          description:
+            "Linked workspace OAuth profile ID (`wop_` prefix), or null when unlinked.",
+          example: null,
+          oneOf: [
+            {
+              $ref: "#/components/schemas/WebhookOAuthProfileID",
+            },
+            {
+              type: "null",
+            },
+          ],
+        },
       },
     },
   ],
@@ -74851,6 +75689,15 @@ export const WebhookEndpointCreateWritableSchema = {
       description:
         'How each delivery is built. Omit to post the signed event to `url` unchanged, the same as `{"type": "webhook"}`.\n',
     },
+    oauth_profile_id: {
+      description:
+        "Optional workspace OAuth profile ID (`wop_` prefix) for plain webhook destinations.",
+      allOf: [
+        {
+          $ref: "#/components/schemas/WebhookOAuthProfileID",
+        },
+      ],
+    },
   },
   example: {
     url: "https://example.com/webhooks/bird",
@@ -74990,6 +75837,18 @@ export const WebhookEndpointUpdateWritableSchema = {
       enum: ["active", "paused"],
       description:
         "`paused` stops all deliveries; `active` re-enables a paused endpoint. Omit to leave the status unchanged. Events that fire while paused are not delivered and a replay cannot recover them, because they were never attempted; after re-enabling, [Replay failed deliveries](/docs/api/reference/create-webhook-replay) reaches only the deliveries that failed before the pause. A `degraded` endpoint cannot be reset through this field: it returns to `active` automatically once deliveries succeed again.\n",
+    },
+    oauth_profile_id: {
+      description:
+        "Replace the linked workspace OAuth profile ID (`wop_` prefix). Omit to keep unchanged, or send null to unlink.",
+      oneOf: [
+        {
+          $ref: "#/components/schemas/WebhookOAuthProfileID",
+        },
+        {
+          type: "null",
+        },
+      ],
     },
   },
 } as const;
@@ -76047,7 +76906,7 @@ export const EventEmailRejectedWritableSchema = {
   type: "object",
   additionalProperties: false,
   description:
-    "The API rejected the email before delivery because of suppression, transmission failure, content, or policy. Fires once per recipient.",
+    "The API stopped sending the email because of suppression, a transmission failure, or sending policy. Fires once per recipient.",
   required: ["type", "timestamp", "data"],
   properties: {
     type: {
@@ -77274,6 +78133,190 @@ export const WebhookClientCertificateWritableSchema = {
       format: "date-time",
       description:
         "When the certificate or its state last changed. `null` until the first change.",
+    },
+  },
+} as const;
+
+export const WebhookCallbackOAuthHostWritableSchema = {
+  allOf: [
+    {
+      type: "object",
+      required: ["host", "oauth_profile_id"],
+      properties: {
+        host: {
+          type: "string",
+          minLength: 1,
+          maxLength: 253,
+          description:
+            "Canonical lowercase ASCII hostname matching HTTPS port 443 direct callbacks.",
+          example: "hooks.example.com",
+        },
+        oauth_profile_id: {
+          $ref: "#/components/schemas/WebhookOAuthProfileID",
+          description:
+            "OAuth profile (`wop_` prefix) used to mint Bearer tokens for callbacks to `host`.",
+        },
+      },
+    },
+  ],
+} as const;
+
+export const WebhookCallbackOAuthHostListWritableSchema = {
+  allOf: [
+    {
+      type: "object",
+      required: ["data"],
+      properties: {
+        data: {
+          type: "array",
+          items: {
+            $ref: "#/components/schemas/WebhookCallbackOAuthHostWritable",
+          },
+        },
+      },
+    },
+    {
+      $ref: "#/components/schemas/_ListEnvelopeWithTotal",
+    },
+  ],
+} as const;
+
+export const WebhookOAuthProfileWritableSchema = {
+  allOf: [
+    {
+      type: "object",
+      required: ["name", "token_url", "client_id", "scopes", "auth_method"],
+      properties: {
+        name: {
+          type: "string",
+          minLength: 1,
+          maxLength: 128,
+          description: "Human-readable label for the OAuth profile.",
+          example: "Production Auth0",
+        },
+        token_url: {
+          type: "string",
+          format: "uri",
+          minLength: 1,
+          maxLength: 2048,
+          description:
+            "HTTPS OAuth 2.0 token endpoint URL (no userinfo, query parameters, or fragments).",
+          example: "https://auth.example.com/oauth/token",
+        },
+        client_id: {
+          type: "string",
+          minLength: 1,
+          maxLength: 512,
+          description:
+            "OAuth 2.0 client identifier sent during `client_credentials` token requests.",
+          example: "bird_webhooks_client",
+        },
+        scopes: {
+          type: "array",
+          maxItems: 50,
+          items: {
+            type: "string",
+            minLength: 1,
+            maxLength: 256,
+          },
+          description:
+            "OAuth scopes requested on token fetches (space-joined into `scope`).",
+          example: ["webhooks:write"],
+        },
+        auth_method: {
+          allOf: [
+            {
+              $ref: "#/components/schemas/WebhookOAuthAuthMethod",
+            },
+          ],
+          description:
+            "How `client_id` and `client_secret` are sent to `token_url`.",
+        },
+      },
+    },
+  ],
+} as const;
+
+export const WebhookOAuthProfileListWritableSchema = {
+  allOf: [
+    {
+      type: "object",
+      required: ["data"],
+      properties: {
+        data: {
+          type: "array",
+          items: {
+            $ref: "#/components/schemas/WebhookOAuthProfileWritable",
+          },
+        },
+      },
+    },
+    {
+      $ref: "#/components/schemas/_ListEnvelopeWithTotal",
+    },
+  ],
+} as const;
+
+export const WebhookOAuthProfileUpdateWritableSchema = {
+  type: "object",
+  additionalProperties: false,
+  "x-sensitive": true,
+  properties: {
+    name: {
+      type: "string",
+      minLength: 1,
+      maxLength: 128,
+      description:
+        "Replacement label for the OAuth profile. Omit to keep the current name.",
+      example: "Production Auth0",
+    },
+    token_url: {
+      type: "string",
+      format: "uri",
+      minLength: 1,
+      maxLength: 2048,
+      description:
+        "Replacement public HTTPS OAuth 2.0 token endpoint URL. Changing `token_url` requires supplying `client_secret` in the same request.",
+      example: "https://auth.example.com/oauth/token",
+    },
+    client_id: {
+      type: "string",
+      minLength: 1,
+      maxLength: 512,
+      description:
+        "Replacement OAuth 2.0 client identifier. Omit to keep the current value.",
+      example: "bird_webhooks_client",
+    },
+    client_secret: {
+      type: "string",
+      minLength: 1,
+      maxLength: 2048,
+      writeOnly: true,
+      "x-sensitive": true,
+      description:
+        "Replacement OAuth 2.0 client secret. Required whenever `token_url` changes.",
+      example: "secret_example_value",
+    },
+    scopes: {
+      type: "array",
+      maxItems: 50,
+      items: {
+        type: "string",
+        minLength: 1,
+        maxLength: 256,
+      },
+      description:
+        "Replacement OAuth scopes list. Omit to keep the current scopes.",
+      example: ["webhooks:write"],
+    },
+    auth_method: {
+      allOf: [
+        {
+          $ref: "#/components/schemas/WebhookOAuthAuthMethod",
+        },
+      ],
+      description:
+        "Replacement client authentication method. Omit to keep the current method.",
     },
   },
 } as const;

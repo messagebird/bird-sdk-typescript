@@ -219,6 +219,9 @@ import type {
   CreateVoiceVerifiedNumberResponses,
   CreateWebhookData,
   CreateWebhookErrors,
+  CreateWebhookOAuthProfileData,
+  CreateWebhookOAuthProfileErrors,
+  CreateWebhookOAuthProfileResponses,
   CreateWebhookReplayData,
   CreateWebhookReplayErrors,
   CreateWebhookReplayResponses,
@@ -361,8 +364,14 @@ import type {
   DeleteVoiceVerifiedNumberData,
   DeleteVoiceVerifiedNumberErrors,
   DeleteVoiceVerifiedNumberResponses,
+  DeleteWebhookCallbackOAuthHostData,
+  DeleteWebhookCallbackOAuthHostErrors,
+  DeleteWebhookCallbackOAuthHostResponses,
   DeleteWebhookData,
   DeleteWebhookErrors,
+  DeleteWebhookOAuthProfileData,
+  DeleteWebhookOAuthProfileErrors,
+  DeleteWebhookOAuthProfileResponses,
   DeleteWebhookResponses,
   DeleteWhatsAppGroupData,
   DeleteWhatsAppGroupErrors,
@@ -868,6 +877,9 @@ import type {
   GetVoiceVerifiedNumberResponses,
   GetWebhookData,
   GetWebhookErrors,
+  GetWebhookOAuthProfileData,
+  GetWebhookOAuthProfileErrors,
+  GetWebhookOAuthProfileResponses,
   GetWebhookResponses,
   GetWhatsAppAgentNotificationData,
   GetWhatsAppAgentNotificationErrors,
@@ -875,6 +887,9 @@ import type {
   GetWhatsAppBusinessAccountData,
   GetWhatsAppBusinessAccountErrors,
   GetWhatsAppBusinessAccountResponses,
+  GetWhatsAppCallingPermissionData,
+  GetWhatsAppCallingPermissionErrors,
+  GetWhatsAppCallingPermissionResponses,
   GetWhatsAppConversationData,
   GetWhatsAppConversationErrors,
   GetWhatsAppConversationMessageData,
@@ -1267,6 +1282,12 @@ import type {
   ListWebhookAttemptsData,
   ListWebhookAttemptsErrors,
   ListWebhookAttemptsResponses,
+  ListWebhookCallbackOAuthHostsData,
+  ListWebhookCallbackOAuthHostsErrors,
+  ListWebhookCallbackOAuthHostsResponses,
+  ListWebhookOAuthProfilesData,
+  ListWebhookOAuthProfilesErrors,
+  ListWebhookOAuthProfilesResponses,
   ListWebhooksData,
   ListWebhooksErrors,
   ListWebhooksResponses,
@@ -1276,6 +1297,9 @@ import type {
   ListWhatsAppBusinessAccountsData,
   ListWhatsAppBusinessAccountsErrors,
   ListWhatsAppBusinessAccountsResponses,
+  ListWhatsAppCallingPermissionsData,
+  ListWhatsAppCallingPermissionsErrors,
+  ListWhatsAppCallingPermissionsResponses,
   ListWhatsAppConversationEventsData,
   ListWhatsAppConversationEventsErrors,
   ListWhatsAppConversationEventsResponses,
@@ -1428,6 +1452,9 @@ import type {
   SuspendEsimResponses,
   TestWebhookData,
   TestWebhookErrors,
+  TestWebhookOAuthProfileData,
+  TestWebhookOAuthProfileErrors,
+  TestWebhookOAuthProfileResponses,
   TestWebhookResponses,
   UnarchiveContactPropertyData,
   UnarchiveContactPropertyErrors,
@@ -1533,6 +1560,9 @@ import type {
   UpdateVoiceVerifiedNumberResponses,
   UpdateWebhookData,
   UpdateWebhookErrors,
+  UpdateWebhookOAuthProfileData,
+  UpdateWebhookOAuthProfileErrors,
+  UpdateWebhookOAuthProfileResponses,
   UpdateWebhookResponses,
   UpdateWhatsAppConversationData,
   UpdateWhatsAppConversationErrors,
@@ -1564,6 +1594,9 @@ import type {
   UpsertEmailTemplateLanguageData,
   UpsertEmailTemplateLanguageErrors,
   UpsertEmailTemplateLanguageResponses,
+  UpsertWebhookCallbackOAuthHostData,
+  UpsertWebhookCallbackOAuthHostErrors,
+  UpsertWebhookCallbackOAuthHostResponses,
   UpsertWhatsAppMessageReactionData,
   UpsertWhatsAppMessageReactionErrors,
   UpsertWhatsAppMessageReactionResponses,
@@ -2693,7 +2726,11 @@ export const getEmailBroadcastCounts = <ThrowOnError extends boolean = false>(
  *
  * Pass `send_at` to check a later send, such as the `scheduled_at` you plan to use. If a daily or monthly window resets by that time, the check uses its full allowance. Otherwise, it uses the allowance remaining now. The check estimates your send quota using current limits without subtracting broadcasts that are scheduled but have not sent yet, so broadcasts scheduled for the same period may together exceed the limit even if each check shows enough quota. Without `send_at`, it checks a send now.
  *
- * `broadcasts` reports the separate broadcast count allowance for the billing period, or the UTC day when no current billing period is available. Sending or scheduling a draft uses one broadcast from this allowance. `send_at` does not change `broadcasts`.
+ * `broadcasts` reports the separate broadcast count allowance for the billing period, or the UTC day when no current billing period is available. Sending or scheduling a broadcast for the first time uses one broadcast from this allowance, including creating it with `send`. `send_at` does not change `broadcasts`.
+ *
+ * `concurrent` reports how many broadcasts can be in progress at once and how many other broadcasts are in progress: accepted to send, sending, or waiting for funds. This broadcast isn't counted in `concurrent.active`. When `concurrent.active` reaches `concurrent.limit`, sending a broadcast now returns `E10011`, including creating it with `send` and no schedule. A scheduled broadcast checks again at its send time and waits while the limit is reached. Scheduling a broadcast for the first time still needs a broadcast left in `broadcasts`. A limit of 0 has to be raised before a broadcast can start.
+ *
+ * When `broadcasts` or `concurrent` reaches its limit and you can read billing, its `resolution` suggests how to raise it. The suggestion can be missing while billing data is unavailable.
  *
  * A `503` means the email limits could not be read. Retry the check; this error does not establish whether sending is allowed.
  *
@@ -6973,6 +7010,74 @@ export const createVerificationNextChannel = <
       "Content-Type": "application/json",
       ...options.headers,
     },
+  });
+
+/**
+ * List WhatsApp calling permissions
+ *
+ * Returns the live calling permissions in the workspace as a cursor-paginated list, newest first. Each one lets one of your WhatsApp numbers call one contact, temporarily until `expires_at` or permanently.
+ *
+ * Contacts grant permissions. You cannot create or delete them through the API. A permission appears when a contact accepts your call permission request or calls you. It leaves the list when the contact rejects or withdraws it, when WhatsApp withdraws it after unanswered calls, or when a temporary permission expires.
+ *
+ * `from` and `to` follow the direction of the call you place: from your number to the contact. Pass both to check whether one contact agreed to calls from one number. An empty page means no live permission matches that identifier; the contact may have granted one under their other identifier.
+ *
+ */
+export const listWhatsAppCallingPermissions = <
+  ThrowOnError extends boolean = false,
+>(
+  options?: Options<ListWhatsAppCallingPermissionsData, ThrowOnError>,
+): RequestResult<
+  ListWhatsAppCallingPermissionsResponses,
+  ListWhatsAppCallingPermissionsErrors,
+  ThrowOnError
+> =>
+  (options?.client ?? client).get<
+    ListWhatsAppCallingPermissionsResponses,
+    ListWhatsAppCallingPermissionsErrors,
+    ThrowOnError
+  >({
+    security: [
+      { scheme: "bearer", type: "http" },
+      {
+        in: "cookie",
+        name: "bird_session",
+        type: "apiKey",
+      },
+    ],
+    url: "/v1/whatsapp/calling-permissions",
+    ...options,
+  });
+
+/**
+ * Get a WhatsApp calling permission
+ *
+ * Returns the calling permission for the given ID while it is live. A permission that was rejected, withdrawn or has expired returns `404`.
+ *
+ */
+export const getWhatsAppCallingPermission = <
+  ThrowOnError extends boolean = false,
+>(
+  options: Options<GetWhatsAppCallingPermissionData, ThrowOnError>,
+): RequestResult<
+  GetWhatsAppCallingPermissionResponses,
+  GetWhatsAppCallingPermissionErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    GetWhatsAppCallingPermissionResponses,
+    GetWhatsAppCallingPermissionErrors,
+    ThrowOnError
+  >({
+    security: [
+      { scheme: "bearer", type: "http" },
+      {
+        in: "cookie",
+        name: "bird_session",
+        type: "apiKey",
+      },
+    ],
+    url: "/v1/whatsapp/calling-permissions/{calling_permission_id}",
+    ...options,
   });
 
 /**
@@ -16661,6 +16766,285 @@ export const listWebhookAttempts = <ThrowOnError extends boolean = false>(
       },
     ],
     url: "/v1/webhooks/{webhook_id}/attempts",
+    ...options,
+  });
+
+/**
+ * List direct-callback OAuth allowlist hosts
+ *
+ * Returns a cursor-paginated list of direct-callback host allowlist rules in this workspace. Applies only to async direct callbacks (such as SMS delivery callbacks), never to webhook subscriptions.
+ */
+export const listWebhookCallbackOAuthHosts = <
+  ThrowOnError extends boolean = false,
+>(
+  options?: Options<ListWebhookCallbackOAuthHostsData, ThrowOnError>,
+): RequestResult<
+  ListWebhookCallbackOAuthHostsResponses,
+  ListWebhookCallbackOAuthHostsErrors,
+  ThrowOnError
+> =>
+  (options?.client ?? client).get<
+    ListWebhookCallbackOAuthHostsResponses,
+    ListWebhookCallbackOAuthHostsErrors,
+    ThrowOnError
+  >({
+    security: [
+      { scheme: "bearer", type: "http" },
+      {
+        in: "cookie",
+        name: "bird_session",
+        type: "apiKey",
+      },
+    ],
+    url: "/v1/webhook-callbacks/oauth-hosts",
+    ...options,
+  });
+
+/**
+ * Allowlist a direct-callback host for OAuth
+ *
+ * Creates or replaces a workspace direct-callback host allowlist rule binding `host` (HTTPS port 443 only) to `oauth_profile_id`. Authorizes sending the bound profile's Bearer token to every HTTPS/443 path on that hostname; only allowlist a dedicated hostname you control, never a shared webhook catch-all host. Delivery workers converge on new or updated rules within the 60-second host-allowlist cache window. Does not apply to webhook subscriptions.
+ */
+export const upsertWebhookCallbackOAuthHost = <
+  ThrowOnError extends boolean = false,
+>(
+  options: Options<UpsertWebhookCallbackOAuthHostData, ThrowOnError>,
+): RequestResult<
+  UpsertWebhookCallbackOAuthHostResponses,
+  UpsertWebhookCallbackOAuthHostErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).patch<
+    UpsertWebhookCallbackOAuthHostResponses,
+    UpsertWebhookCallbackOAuthHostErrors,
+    ThrowOnError
+  >({
+    security: [
+      { scheme: "bearer", type: "http" },
+      {
+        in: "cookie",
+        name: "bird_session",
+        type: "apiKey",
+      },
+    ],
+    url: "/v1/webhook-callbacks/oauth-hosts",
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...options.headers,
+    },
+  });
+
+/**
+ * Remove a direct-callback OAuth allowlist host
+ *
+ * Removes `host` from the workspace's direct-callback OAuth allowlist (idempotent). Cached allowlist lookups on delivery pods expire within 60 seconds.
+ */
+export const deleteWebhookCallbackOAuthHost = <
+  ThrowOnError extends boolean = false,
+>(
+  options: Options<DeleteWebhookCallbackOAuthHostData, ThrowOnError>,
+): RequestResult<
+  DeleteWebhookCallbackOAuthHostResponses,
+  DeleteWebhookCallbackOAuthHostErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).delete<
+    DeleteWebhookCallbackOAuthHostResponses,
+    DeleteWebhookCallbackOAuthHostErrors,
+    ThrowOnError
+  >({
+    security: [
+      { scheme: "bearer", type: "http" },
+      {
+        in: "cookie",
+        name: "bird_session",
+        type: "apiKey",
+      },
+    ],
+    url: "/v1/webhook-callbacks/oauth-hosts/{host}",
+    ...options,
+  });
+
+/**
+ * List webhook OAuth profiles
+ *
+ * Returns the workspace's webhook OAuth 2.0 profiles as a cursor-paginated list, newest first by default. Responses never include `client_secret`.
+ */
+export const listWebhookOAuthProfiles = <ThrowOnError extends boolean = false>(
+  options?: Options<ListWebhookOAuthProfilesData, ThrowOnError>,
+): RequestResult<
+  ListWebhookOAuthProfilesResponses,
+  ListWebhookOAuthProfilesErrors,
+  ThrowOnError
+> =>
+  (options?.client ?? client).get<
+    ListWebhookOAuthProfilesResponses,
+    ListWebhookOAuthProfilesErrors,
+    ThrowOnError
+  >({
+    security: [
+      { scheme: "bearer", type: "http" },
+      {
+        in: "cookie",
+        name: "bird_session",
+        type: "apiKey",
+      },
+    ],
+    url: "/v1/webhook-oauth-profiles",
+    ...options,
+  });
+
+/**
+ * Create a webhook OAuth profile
+ *
+ * Creates a reusable workspace-scoped OAuth 2.0 `client_credentials` profile (`wop_` prefix) that can be linked to plain webhook endpoints or direct-callback host allowlist rules. The `client_secret` is encrypted at rest and never returned on reads. Saving does not dial `token_url`.
+ */
+export const createWebhookOAuthProfile = <ThrowOnError extends boolean = false>(
+  options: Options<CreateWebhookOAuthProfileData, ThrowOnError>,
+): RequestResult<
+  CreateWebhookOAuthProfileResponses,
+  CreateWebhookOAuthProfileErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    CreateWebhookOAuthProfileResponses,
+    CreateWebhookOAuthProfileErrors,
+    ThrowOnError
+  >({
+    security: [
+      { scheme: "bearer", type: "http" },
+      {
+        in: "cookie",
+        name: "bird_session",
+        type: "apiKey",
+      },
+    ],
+    url: "/v1/webhook-oauth-profiles",
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...options.headers,
+    },
+  });
+
+/**
+ * Delete a webhook OAuth profile
+ *
+ * Permanently deletes a webhook OAuth 2.0 profile. Returns `409 Conflict` if any non-deleted webhook endpoint (including paused endpoints) or direct-callback host allowlist rule still references the profile.
+ */
+export const deleteWebhookOAuthProfile = <ThrowOnError extends boolean = false>(
+  options: Options<DeleteWebhookOAuthProfileData, ThrowOnError>,
+): RequestResult<
+  DeleteWebhookOAuthProfileResponses,
+  DeleteWebhookOAuthProfileErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).delete<
+    DeleteWebhookOAuthProfileResponses,
+    DeleteWebhookOAuthProfileErrors,
+    ThrowOnError
+  >({
+    security: [
+      { scheme: "bearer", type: "http" },
+      {
+        in: "cookie",
+        name: "bird_session",
+        type: "apiKey",
+      },
+    ],
+    url: "/v1/webhook-oauth-profiles/{oauth_profile_id}",
+    ...options,
+  });
+
+/**
+ * Get a webhook OAuth profile
+ *
+ * Returns one webhook OAuth 2.0 profile by ID. The `client_secret` is never returned.
+ */
+export const getWebhookOAuthProfile = <ThrowOnError extends boolean = false>(
+  options: Options<GetWebhookOAuthProfileData, ThrowOnError>,
+): RequestResult<
+  GetWebhookOAuthProfileResponses,
+  GetWebhookOAuthProfileErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    GetWebhookOAuthProfileResponses,
+    GetWebhookOAuthProfileErrors,
+    ThrowOnError
+  >({
+    security: [
+      { scheme: "bearer", type: "http" },
+      {
+        in: "cookie",
+        name: "bird_session",
+        type: "apiKey",
+      },
+    ],
+    url: "/v1/webhook-oauth-profiles/{oauth_profile_id}",
+    ...options,
+  });
+
+/**
+ * Update a webhook OAuth profile
+ *
+ * Partially updates a webhook OAuth 2.0 profile. Only supplied fields change. Changing `token_url` requires providing `client_secret` in the same request. Material credential changes rotate the profile generation. Binding convergence (60-second direct-callback allowlist cache; best-effort endpoint subscription cache invalidation with a 5-minute TTL fallback) is separate from in-flight deliveries and warm tokens from the previous generation, which can remain in use until they expire. As conservative cutover advice, keep previous credentials and tokens valid across that overlap window.
+ */
+export const updateWebhookOAuthProfile = <ThrowOnError extends boolean = false>(
+  options: Options<UpdateWebhookOAuthProfileData, ThrowOnError>,
+): RequestResult<
+  UpdateWebhookOAuthProfileResponses,
+  UpdateWebhookOAuthProfileErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).patch<
+    UpdateWebhookOAuthProfileResponses,
+    UpdateWebhookOAuthProfileErrors,
+    ThrowOnError
+  >({
+    security: [
+      { scheme: "bearer", type: "http" },
+      {
+        in: "cookie",
+        name: "bird_session",
+        type: "apiKey",
+      },
+    ],
+    url: "/v1/webhook-oauth-profiles/{oauth_profile_id}",
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...options.headers,
+    },
+  });
+
+/**
+ * Test a webhook OAuth profile
+ *
+ * Reads the OAuth profile from primary storage, bypasses cached tokens and negative backoff, and performs a fresh live `client_credentials` token exchange against `token_url`. Returns `200` with the outcome (`succeeded` or `failed`), clamped `expires_in`, status code, and latency without ever exposing the access token. A passing test validates the saved profile immediately against the IdP, independent of worker cache convergence after a recent rotation.
+ */
+export const testWebhookOAuthProfile = <ThrowOnError extends boolean = false>(
+  options: Options<TestWebhookOAuthProfileData, ThrowOnError>,
+): RequestResult<
+  TestWebhookOAuthProfileResponses,
+  TestWebhookOAuthProfileErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    TestWebhookOAuthProfileResponses,
+    TestWebhookOAuthProfileErrors,
+    ThrowOnError
+  >({
+    security: [
+      { scheme: "bearer", type: "http" },
+      {
+        in: "cookie",
+        name: "bird_session",
+        type: "apiKey",
+      },
+    ],
+    url: "/v1/webhook-oauth-profiles/{oauth_profile_id}/test",
     ...options,
   });
 

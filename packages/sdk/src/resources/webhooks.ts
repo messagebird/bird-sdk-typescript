@@ -8,6 +8,7 @@ import type { WebhookEvent } from "../generated/types.gen.js";
 import { BirdWebhookVerificationError } from "../errors.js";
 import type { Resource } from "./base.js";
 import { WebhooksResourceBase } from "./webhooks.gen.js";
+import { WebhooksOauthResource } from "./webhooksOauth.gen.js";
 
 /** A verified webhook event, discriminated on `type`. */
 export type BirdWebhookEvent = WebhookEvent;
@@ -22,6 +23,7 @@ export interface WebhookOptions {
 }
 
 export class WebhooksResource extends WebhooksResourceBase {
+  readonly oauth: WebhooksOauthResource;
   readonly #secret?: string;
 
   constructor(
@@ -30,6 +32,7 @@ export class WebhooksResource extends WebhooksResourceBase {
     config?: WebhookOptions,
   ) {
     super(core, client);
+    this.oauth = new WebhooksOauthResource(core, client);
     this.#secret = config?.secret;
   }
 

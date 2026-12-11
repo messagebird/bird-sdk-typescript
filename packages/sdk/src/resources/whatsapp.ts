@@ -17,6 +17,7 @@ import { WhatsappNumbersResource } from "./whatsappNumbers.js";
 import { WhatsappBusinessAccountsResource } from "./whatsappBusinessAccounts.gen.js";
 import { WhatsappKeywordRulesResource } from "./whatsappKeywordRules.gen.js";
 import { WhatsappSuppressionsResource } from "./whatsappSuppressions.gen.js";
+import { WhatsappCallingPermissionsResource } from "./whatsappCallingPermissions.gen.js";
 import { WhatsappAgentsResource } from "./whatsappAgents.js";
 import { WhatsappConversationsResource } from "./whatsappConversations.gen.js";
 import { WhatsappFilesResource } from "./whatsappFiles.js";
@@ -46,6 +47,9 @@ export class WhatsappResource extends WhatsappResourceBase {
 
   readonly suppressions: WhatsappSuppressionsResource;
 
+  /** Contacts' live permissions for your numbers to call them — `bird.whatsapp.callingPermissions.list(...)`. */
+  readonly callingPermissions: WhatsappCallingPermissionsResource;
+
   readonly agents: WhatsappAgentsResource;
 
   readonly conversations: WhatsappConversationsResource;
@@ -67,6 +71,7 @@ export class WhatsappResource extends WhatsappResourceBase {
     this.businessAccounts = new WhatsappBusinessAccountsResource(core, client);
     this.keywordRules = new WhatsappKeywordRulesResource(core, client);
     this.suppressions = new WhatsappSuppressionsResource(core, client);
+    this.callingPermissions = new WhatsappCallingPermissionsResource(core, client);
     this.agents = new WhatsappAgentsResource(core, client);
     this.conversations = new WhatsappConversationsResource(core, client);
     this.files = new WhatsappFilesResource(core, client);

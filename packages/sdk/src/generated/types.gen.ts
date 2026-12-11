@@ -1089,7 +1089,7 @@ export type EmailBounceStatsWithRates = {
  *
  * These counts are successive lifecycle stages, so a recipient can appear in more than one:
  *
- * - `rejected`: Happens before any send attempt, from suppression, policy, or a generation failure.
+ * - `rejected`: Sending stopped because of suppression, policy, or a generation failure.
  * - `deferred`: A temporary in-flight delay that is still being retried.
  * - `bounced`: A delivery failure, with its own hard, soft, admin, block, and undetermined sub-types.
  * - `complained`: Post-delivery spam feedback.
@@ -1126,7 +1126,7 @@ export type EmailDeliveryStats = {
    */
   readonly deferred: number;
   /**
-   * Distinct recipients rejected before any delivery attempt. Includes recipients on the workspace suppression list, transmissions that could not be completed, message-generation failures, and recipients refused by sending policy. The per-recipient `rejection_reason` field on `GET /v1/email/messages/{message_id}/recipients` surfaces the specific cause.
+   * Distinct recipients whose email was stopped. Includes recipients on the workspace suppression list, transmissions that could not be completed, message-generation failures, and recipients refused by sending policy. The per-recipient `rejection_reason` field on `GET /v1/email/messages/{message_id}/recipients` surfaces the specific cause.
    *
    */
   readonly rejected: number;
@@ -4289,7 +4289,7 @@ export type RealtimeAppKeyList = {
  *
  * - `delivered`: Every recipient's mail server accepted the message.
  * - `bounced`: Every recipient permanently failed (bounced or was rejected).
- * - `rejected`: Every recipient was rejected before a delivery attempt (for example, all recipients were suppressed).
+ * - `rejected`: Sending to every recipient was stopped (for example, all recipients were suppressed).
  * - `partial_failure`: Some recipients permanently failed while others were delivered or are still in flight.
  * - `canceled`: A scheduled message was canceled before it was sent.
  *
@@ -4478,7 +4478,7 @@ export type EmailMessage = {
    */
   readonly deferred_count: number;
   /**
-   * Number of recipients rejected before delivery. Read the per-recipient `rejection_reason` field on `GET /v1/email/messages/{message_id}/recipients` for the specific cause.
+   * Number of recipients whose email was stopped. Read the per-recipient `rejection_reason` field on `GET /v1/email/messages/{message_id}/recipients` for the specific cause.
    *
    */
   readonly rejected_count: number;
@@ -4871,7 +4871,7 @@ export type EmailRecipient = {
    * - `delivered`: The recipient's mail server accepted the message.
    * - `bounced`: Delivery permanently failed (see `bounce_type` for hard vs soft).
    * - `complained`: The recipient reported the message as spam.
-   * - `rejected`: Delivery was never attempted. Check `rejection_reason`, or the message status for a schedule canceled before delivery.
+   * - `rejected`: Sending to this recipient was stopped. Check `rejection_reason`, or the message status for a schedule canceled before delivery.
    *
    */
   readonly status:
@@ -4887,7 +4887,7 @@ export type EmailRecipient = {
    *
    * - `recipient_suppressed`: The recipient is on the workspace suppression list, so
    *   delivery was never attempted.
-   * - `transmission_failed`: The message could not be transmitted for delivery.
+   * - `transmission_failed`: Transmission to the email provider failed or was never confirmed.
    * - `generation_failure`: The message could not be built for delivery (template or
    *   content issue).
    * - `policy_rejection`: The message was refused by sending policy.
@@ -4895,7 +4895,7 @@ export type EmailRecipient = {
    * - `quota_exceeded`: The organization's send quota was reached.
    * - `recipient_not_allowed`: A recipient was not permitted for this send (for shared
    *   onboarding-domain sends, recipients must be verified workspace members).
-   * - `workspace_suspended`: The workspace is suspended, so this mail was not sent and will not be sent after reactivation. Contact Bird support to reactivate the workspace.
+   * - `workspace_suspended`: The workspace is suspended, so sending this mail was stopped and it will not be sent after reactivation. Contact Bird support to reactivate the workspace.
    *
    */
   readonly rejection_reason?:
@@ -4983,7 +4983,7 @@ export type EmailRecipientList = {
  * - `email.delivered`: The recipient's mail server accepted the message.
  * - `email.bounced`: Delivery permanently failed at the recipient's mail server.
  * - `email.out_of_band_bounce`: A bounce notification arrived after the message had already been accepted for delivery.
- * - `email.rejected`: We rejected the message before attempting delivery, for example because the recipient is suppressed.
+ * - `email.rejected`: We stopped sending the message, for example because the recipient is suppressed.
  * - `email.canceled`: A scheduled send was canceled before it fired. Fires once for each message regardless of its recipient count.
  * - `email.opened`: The recipient opened the message. Can fire more than once per recipient.
  * - `email.clicked`: The recipient clicked a tracked link in the message. Can fire more than once per recipient.
@@ -5064,13 +5064,13 @@ export type EmailEvent = {
    * Specific cause of rejection. Present on `email.rejected` events only.
    *
    * - `recipient_suppressed`: The recipient is on the workspace suppression list.
-   * - `transmission_failed`: The message could not be transmitted for delivery.
+   * - `transmission_failed`: Transmission to the email provider failed or was never confirmed.
    * - `generation_failure`: The message could not be built for delivery, because of a template or content issue.
    * - `policy_rejection`: The message was refused by sending policy.
    * - `domain_unverified`: The sending domain was not verified.
    * - `quota_exceeded`: The organization's send quota was reached.
    * - `recipient_not_allowed`: This recipient was not allowed for this send. For a send from the shared onboarding domain, every recipient has to be a verified member of the workspace.
-   * - `workspace_suspended`: The workspace is suspended, so this mail was not sent and will not be sent after reactivation. Contact Bird support to reactivate the workspace.
+   * - `workspace_suspended`: The workspace is suspended, so sending this mail was stopped and it will not be sent after reactivation. Contact Bird support to reactivate the workspace.
    *
    */
   rejection_reason?:
@@ -5850,6 +5850,75 @@ export type EmailBroadcastCreateRequest = {
 };
 
 /**
+ * How you can raise the limit. More actions can be added later, so treat a value you don't recognize as no suggestion.
+ *
+ * - `upgrade_plan`: move to the plan in `plan_id`, which has a higher limit.
+ * - `contact_sales`: no published plan has a higher limit, or your organization has a custom limit that a plan change won't raise. Contact support to raise it.
+ *
+ */
+export type EmailBroadcastLimitResolutionAction =
+  "upgrade_plan" | "contact_sales" | (string & {});
+
+/**
+ * A suggestion for raising this limit, based on your current plan and our published plans. A custom limit that holds your organization's limit regardless of plan gets `contact_sales`, because a plan change won't raise it. The limit is checked again when you send.
+ *
+ * Included once you reach the limit, if you can read billing. It can be missing while billing data is unavailable. Try again later to get it.
+ *
+ */
+export type EmailBroadcastLimitResolution = {
+  readonly action: EmailBroadcastLimitResolutionAction;
+  /**
+   * The plan to move to. Included only for `upgrade_plan`.
+   */
+  readonly plan_id?: ProductId;
+};
+
+/**
+ * How many broadcasts you can send in the current period, and how many you have left. Each broadcast counts as one, however many emails it sends. The period is your billing period, or the current UTC day when you don't have a current billing period.
+ *
+ * Sending or scheduling a broadcast for the first time, including creating it with `send`, uses one broadcast from the period you're in when you make the request, whatever its scheduled send time. Sending a broadcast that's already scheduled doesn't use another. `send_at` on the send-quota request doesn't change these numbers.
+ *
+ */
+export type EmailBroadcastCountAllowance = {
+  /**
+   * Maximum number of broadcasts you can send in this period.
+   *
+   */
+  limit: number;
+  /**
+   * Number of broadcasts you have left in this period. At 0, you can't send or schedule a new broadcast until `resets_at`. A `limit` of 0 doesn't reset, so it has to be raised first.
+   *
+   */
+  remaining: number;
+  /**
+   * When this period ends and your broadcast count starts again from 0. This is the end of your billing period, or the end of the UTC day when you don't have a current billing period.
+   *
+   */
+  resets_at: string;
+  resolution?: EmailBroadcastLimitResolution;
+};
+
+/**
+ * How many broadcasts can be in progress at once, and how many are in progress now. A broadcast's send quota leaves that broadcast out of the count. A broadcast is in progress from when it's accepted to send until it finishes, is canceled or pauses. That includes time spent waiting for funds or for an email sending limit. A scheduled broadcast isn't in progress until its send time.
+ *
+ * When `active` reaches `limit`, sending a broadcast now returns `E10011`. A scheduled broadcast checks again at its send time and waits while the limit is reached. A `limit` of 0 means no broadcast can start until the limit is raised.
+ *
+ */
+export type EmailBroadcastConcurrencyAllowance = {
+  /**
+   * Maximum number of broadcasts that can be in progress at once.
+   *
+   */
+  limit: number;
+  /**
+   * Number of broadcasts in progress now: accepted to send, sending, or waiting for funds. On a broadcast's send quota, that broadcast isn't counted.
+   *
+   */
+  active: number;
+  resolution?: EmailBroadcastLimitResolution;
+};
+
+/**
  * A change to the template, language, or parameter maps a broadcast sends. Omitted properties retain their values unless the template ID changes. A changed ID clears the old language, parameters and parameter overrides before applying supplied replacements; repeating the same ID retains them.
  *
  */
@@ -6007,37 +6076,13 @@ export type EmailSendAllowanceLimitReason =
   | "custom_limit";
 
 /**
- * The organization's broadcast count allowance for the current window. This counts broadcasts rather than emails. The window is the billing period, or the UTC day when no current billing period is available.
- *
- * Sending or scheduling a draft uses one broadcast from the window current when you submit the request. The scheduled send time does not determine the window. Sending an already scheduled broadcast again uses no additional broadcast allowance. `send_at` on the send-quota request does not change this allowance.
- *
- */
-export type EmailBroadcastCountAllowance = {
-  /**
-   * Maximum number of broadcasts the organization can send in this window.
-   *
-   */
-  limit: number;
-  /**
-   * Number of broadcasts remaining in this window. At 0, you cannot send or schedule a draft.
-   *
-   */
-  remaining: number;
-  /**
-   * When the window ends and broadcast usage resets to 0. This is the end of the billing period, or the end of the UTC day when no current billing period is available.
-   *
-   */
-  resets_at: string;
-};
-
-/**
  * The recipients covered by the organization's email send allowance. If you pass `send_at`, the estimate is for that time. Otherwise, it is for a send now.
  *
  * The organization shares this allowance across its email sends. `allowed` can change as other sends use the allowance. `recipients` can change with audience membership and suppressions. These counts are live estimates. Other sends can use the allowance before a broadcast sends, even if its audience fits now.
  *
  * Use `can_start` to check whether the email limits let this broadcast start. If the balance runs out during sending, the broadcast waits up to 20 minutes and can continue automatically if enough funds become available during that wait. Otherwise it pauses until you resume it. It checks for funds once a minute. This does not enable automatic top-up or initiate a payment.
  *
- * `limit_reason` is present only when `limited_by` is `monthly` and you have `org:billing` read access. The reason can reveal the organization's payment state. `broadcasts` is present only for a draft when the organization has a broadcast count limit.
+ * `limit_reason` is present only when `limited_by` is `monthly` and you have `org:billing` read access. The reason can reveal the organization's payment state. `broadcasts` is present only for a draft when the organization has a broadcast count limit. `concurrent` is present when a limit on broadcasts in progress at once applies.
  *
  */
 export type EmailBroadcastSendQuota = {
@@ -6077,6 +6122,7 @@ export type EmailBroadcastSendQuota = {
   readonly resets_at?: string;
   readonly limit_reason?: EmailSendAllowanceLimitReason;
   readonly broadcasts?: EmailBroadcastCountAllowance;
+  readonly concurrent?: EmailBroadcastConcurrencyAllowance;
   /**
    * Whether the organization's email limits let this broadcast start at `send_at`, or now if you omit it. This ignores a temporary funding restriction, including exhausted included volume when paid overage is available. It still checks daily limits and the monthly limit that applies after funding is restored.
    *
@@ -7386,7 +7432,7 @@ export type SmsSendOptions = {
    */
   smart_encoding?: boolean;
   /**
-   * Send even if the recipient is suppressed for the sender, including after replying STOP: Bird skips every suppression reason and records the flag on the message, while communication preferences the recipient revoked still apply. Only `authentication` and `transactional` messages take it; `true` on a `marketing` or `service` message returns `422`, as does any use before Bird enables it for your workspace. Omit it to use the setting of the profile in `messaging_profile_id`.
+   * Send even if the recipient is suppressed for the sender, including after replying STOP: Bird skips every suppression reason and records the flag on the message, while communication preferences the recipient revoked still apply. Only `authentication` and `transactional` messages take it; an effective `true` on a `marketing` or `service` message returns `422`. Available only to Enterprise workspaces under a signed agreement accepting full compliance and legal responsibility for messages sent to opted-out recipients; any send whose effective `ignore_suppression` is `true` (set on the request or inherited from `messaging_profile_id`) returns `422` without that workspace grant. Self-managed STOP confirmations do not need this option: leave it unset or `false` (or set `false` explicitly to override a profile's `true`), because a fresh `keyword_stop` suppression does not itself block a `transactional` reply from the number the subscriber texted for 60 seconds after `last_asserted_at` (other suppressions, revoked preferences, and normal send checks still apply). Omit it to use the setting of the profile in `messaging_profile_id`.
    */
   ignore_suppression?: boolean;
   /**
@@ -8359,7 +8405,7 @@ export type SmsKeywordRuleCreate = {
    */
   reply?: string | null;
   /**
-   * Set this with `reply: null` to confirm you send this reply from your own system, which switches Bird's auto-reply off for the rule. Required to send no reply, and rejected when a reply is given, so the two can never disagree.
+   * Set this with `reply: null` to confirm you send this reply from your own system, which switches Bird's auto-reply off for the rule while keeping suppression tracking active. For `stop` rules, the fresh `keyword_stop` suppression does not itself block a `transactional` reply from the number the subscriber texted for 60 seconds after `last_asserted_at`, so your application can send its own opt-out confirmation without `options.ignore_suppression` (other suppressions such as `manual` or `carrier_opted_out`, revoked preferences, and normal send checks still apply). Required to send no reply, and rejected when a reply is given, so the two can never disagree.
    *
    */
   confirmed_self_managed?: boolean;
@@ -8381,7 +8427,7 @@ export type SmsKeywordRuleUpdate = {
    */
   reply?: string | null;
   /**
-   * Set this with `reply: null` to confirm you send this reply from your own system. Required to switch the auto-reply off, and rejected when a reply is given.
+   * Set this with `reply: null` to confirm you send this reply from your own system, switching Bird's auto-reply off while keeping suppression tracking active. For `stop` rules, the fresh `keyword_stop` suppression does not itself block a `transactional` reply from the number the subscriber texted for 60 seconds after `last_asserted_at`, so your application can send its own opt-out confirmation without `options.ignore_suppression` (other suppressions such as `manual` or `carrier_opted_out`, revoked preferences, and normal send checks still apply). Required to switch the auto-reply off, and rejected when a reply is given.
    *
    */
   confirmed_self_managed?: boolean;
@@ -8474,7 +8520,7 @@ export type SmsMessagingProfileOptions = {
    */
   smart_encoding: boolean;
   /**
-   * Whether messages are sent even if the recipient is suppressed for the sender, including after replying STOP. Messages that do not set `ignore_suppression` use this value. Only `authentication` and `transactional` messages can skip suppressions. It cannot be `true` while `default_category` is `marketing` or `service`. Bird must enable it for your workspace; until then, messages that use it are refused.
+   * Whether messages are sent even if the recipient is suppressed for the sender, including after replying STOP. Messages that do not set `ignore_suppression` use this value. Only `authentication` and `transactional` messages can skip suppressions. It cannot be `true` while `default_category` is `marketing` or `service`. Available only to Enterprise workspaces under a signed agreement accepting full compliance and legal responsibility for messages sent to opted-out recipients; until Bird enables it for your workspace, any message whose effective `ignore_suppression` is `true` (including inherited from this profile unless overridden with `false`) is refused with `422`. Self-managed STOP confirmations do not need this option: keep it `false` (or override an inherited `true` with `false`), because a fresh `keyword_stop` suppression does not itself block a `transactional` reply from the number the subscriber texted for 60 seconds after `last_asserted_at` (other suppressions, revoked preferences, and normal send checks still apply).
    *
    */
   ignore_suppression: boolean;
@@ -8596,7 +8642,7 @@ export type SmsMessagingProfileOptionsCreate = {
    */
   smart_encoding?: boolean;
   /**
-   * Whether messages are sent even if the recipient is suppressed for the sender, including after replying STOP. Messages that do not set `ignore_suppression` use this value. Only `authentication` and `transactional` messages can skip suppressions. It cannot be `true` when `default_category` is `marketing` or `service`. Bird must enable it for your workspace; until then, messages that use it are refused.
+   * Whether messages are sent even if the recipient is suppressed for the sender, including after replying STOP. Messages that do not set `ignore_suppression` use this value. Only `authentication` and `transactional` messages can skip suppressions. It cannot be `true` when `default_category` is `marketing` or `service`. Available only to Enterprise workspaces under a signed agreement accepting full compliance and legal responsibility for messages sent to opted-out recipients; until Bird enables it for your workspace, any message whose effective `ignore_suppression` is `true` (including inherited from this profile unless overridden with `false`) is refused with `422`. Self-managed STOP confirmations do not need this option: keep it `false` (or override an inherited `true` with `false`), because a fresh `keyword_stop` suppression does not itself block a `transactional` reply from the number the subscriber texted for 60 seconds after `last_asserted_at` (other suppressions, revoked preferences, and normal send checks still apply).
    *
    */
   ignore_suppression?: boolean;
@@ -8675,7 +8721,7 @@ export type SmsMessagingProfileOptionsUpdate = {
    */
   smart_encoding?: boolean;
   /**
-   * Whether messages are sent even if the recipient is suppressed for the sender, including after replying STOP. Messages that do not set `ignore_suppression` use this value. Only `authentication` and `transactional` messages can skip suppressions. It cannot be `true` when `default_category` is `marketing` or `service`. Bird must enable it for your workspace; until then, messages that use it are refused.
+   * Whether messages are sent even if the recipient is suppressed for the sender, including after replying STOP. Messages that do not set `ignore_suppression` use this value. Only `authentication` and `transactional` messages can skip suppressions. It cannot be `true` when `default_category` is `marketing` or `service`. Available only to Enterprise workspaces under a signed agreement accepting full compliance and legal responsibility for messages sent to opted-out recipients; until Bird enables it for your workspace, any message whose effective `ignore_suppression` is `true` (including inherited from this profile unless overridden with `false`) is refused with `422`. Self-managed STOP confirmations do not need this option: keep it `false` (or override an inherited `true` with `false`), because a fresh `keyword_stop` suppression does not itself block a `transactional` reply from the number the subscriber texted for 60 seconds after `last_asserted_at` (other suppressions, revoked preferences, and normal send checks still apply).
    *
    */
   ignore_suppression?: boolean;
@@ -11180,6 +11226,74 @@ export type VerificationNextChannelRequest = {
 export type DomainId = string;
 
 export type WhatsAppMessageId = string;
+
+export type WhatsAppCallingPermissionId = string;
+
+/**
+ * The contact who granted the permission. At least one of `phone_number` and `bsuid` is set.
+ */
+export type WhatsAppCallingPermissionRecipient = {
+  /**
+   * Contact phone number in E.164 format, or null when unknown.
+   */
+  phone_number: string | null;
+  /**
+   * Meta's business-scoped user ID for the contact, or null when unknown.
+   */
+  bsuid: string | null;
+  /**
+   * Display name from the contact's WhatsApp profile, as last recorded from a call permission reply, or null when none has been recorded.
+   */
+  display_name: string | null;
+  /**
+   * Contact's WhatsApp username without a leading `@`, as last recorded from a call permission reply, or null when none has been recorded. Calls cannot be placed by username.
+   */
+  username: string | null;
+};
+
+/**
+ * A contact's live permission for one of your WhatsApp numbers to call them. The contact grants it by accepting a call permission request, or by calling you. It is temporary until `expires_at`, or permanent until the contact withdraws it. A new grant while the permission is live updates it in place and keeps its ID. When the contact rejects or withdraws it, or WhatsApp withdraws it after unanswered calls, the permission is deleted. An expired temporary permission is no longer returned. A later grant creates a new permission with a new ID.
+ *
+ */
+export type WhatsAppCallingPermission = Timestamps & {
+  /**
+   * Calling permission ID.
+   */
+  id: WhatsAppCallingPermissionId;
+  /**
+   * Your WhatsApp business phone number the permission lets you call from, in E.164 format. It stays the same when you remove the number.
+   *
+   */
+  from: string;
+  /**
+   * The contact you may call.
+   */
+  to: WhatsAppCallingPermissionRecipient;
+  /**
+   * Whether the permission lasts until the contact withdraws it. A temporary permission ends at `expires_at`.
+   */
+  is_permanent: boolean;
+  /**
+   * When a temporary permission ends. Null when the permission is permanent.
+   */
+  expires_at: string | null;
+  /**
+   * Your most recent call permission request that the contact accepted. Null when WhatsApp granted the permission because the contact called you.
+   *
+   */
+  request_message_id: WhatsAppMessageId | null;
+  /**
+   * The inbound call permission reply that granted the permission or last changed its terms. It comes from the contact, or from WhatsApp when the contact called you.
+   */
+  reply_message_id: WhatsAppMessageId;
+};
+
+export type WhatsAppCallingPermissionList = {
+  /**
+   * A page of live calling permissions, newest first.
+   */
+  data: Array<WhatsAppCallingPermission>;
+} & ListEnvelope;
 
 /**
  * The kind of value a template parameter carries, which follows the block it fills. The `text` type is a plain string substituted into a placeholder. This includes a coupon button's code, which the recipient copies from the button. The `image`, `video`, `gif`, and `document` types carry a media header's file in `url`. Each matches its header's `format`. The `location` type fills a location header and carries a point on the map. Open enum: more kinds may be added over time.
@@ -21865,7 +21979,7 @@ export type EmailStatsQueryMetrics = {
    */
   deferred?: number;
   /**
-   * Distinct message recipients rejected before provider delivery.
+   * Distinct message recipients with a rejection event.
    */
   rejected?: number;
   /**
@@ -27045,6 +27159,8 @@ export type EmailSmtpConfigUpdate = {
  */
 export type WebhookSortField = "created_at" | "url";
 
+export type WebhookOAuthProfileId = string;
+
 export type WebhookEndpointId = string;
 
 /**
@@ -27244,6 +27360,10 @@ export type WebhookEndpoint = {
    * What to do next with this endpoint. The responses that create or update a connector endpoint suggest testing it, which checks its fields with the connected platform. Other responses that return one endpoint return an empty list, and lists omit it.
    */
   readonly next?: Array<NextAction>;
+  /**
+   * Linked workspace OAuth profile ID (`wop_` prefix), or null when unlinked.
+   */
+  oauth_profile_id?: WebhookOAuthProfileId | null;
 } & Timestamps;
 
 export type WebhookEndpointList = {
@@ -27319,6 +27439,10 @@ export type WebhookEndpointCreate = {
    *
    */
   destination?: WebhookDestinationCreate;
+  /**
+   * Optional workspace OAuth profile ID (`wop_` prefix) for plain webhook destinations.
+   */
+  oauth_profile_id?: WebhookOAuthProfileId;
 };
 
 export type WebhookEndpointCreated = WebhookEndpoint & {
@@ -27398,6 +27522,10 @@ export type WebhookEndpointUpdate = {
    *
    */
   status?: "active" | "paused";
+  /**
+   * Replace the linked workspace OAuth profile ID (`wop_` prefix). Omit to keep unchanged, or send null to unlink.
+   */
+  oauth_profile_id?: WebhookOAuthProfileId | null;
 };
 
 export type WebhookRotateSecretResponse = {
@@ -28253,11 +28381,11 @@ export type EventEmailReceived = {
 };
 
 /**
- * Why an email was rejected before delivery.
+ * Why sending an email was stopped.
  *
  * - `recipient_suppressed`: The recipient is on the workspace suppression list, so
  *   delivery was never attempted.
- * - `transmission_failed`: The message could not be transmitted for delivery.
+ * - `transmission_failed`: Transmission to the email provider failed or was never confirmed.
  * - `generation_failure`: The message could not be built for delivery (template or
  *   content issue).
  * - `policy_rejection`: The message was refused by sending policy.
@@ -28265,7 +28393,7 @@ export type EventEmailReceived = {
  * - `quota_exceeded`: The organization's send quota was reached.
  * - `recipient_not_allowed`: A recipient was not permitted for this send (for shared
  *   onboarding-domain sends, recipients must be verified workspace members).
- * - `workspace_suspended`: The workspace is suspended, so this mail was not sent and will not be sent after reactivation. Contact Bird support to reactivate the workspace.
+ * - `workspace_suspended`: The workspace is suspended, so sending this mail was stopped and it will not be sent after reactivation. Contact Bird support to reactivate the workspace.
  *
  */
 export type EmailRejectionReason =
@@ -28287,7 +28415,7 @@ export type EventEmailRejectedData = EventEmailBase & {
 };
 
 /**
- * The API rejected the email before delivery because of suppression, transmission failure, content, or policy. Fires once per recipient.
+ * The API stopped sending the email because of suppression, a transmission failure, or sending policy. Fires once per recipient.
  */
 export type EventEmailRejected = {
   /**
@@ -30335,6 +30463,161 @@ export type WebhookClientCertificateUpload = {
    * PEM-encoded certificates, the signed certificate first, then any intermediate certificates.
    */
   certificate_chain: string;
+};
+
+/**
+ * Field to sort direct-callback OAuth host rules by.
+ */
+export type WebhookCallbackOAuthHostSortField = "created_at" | "host";
+
+export type WebhookCallbackOAuthHost = {
+  /**
+   * Canonical lowercase ASCII hostname matching HTTPS port 443 direct callbacks.
+   */
+  host: string;
+  /**
+   * OAuth profile (`wop_` prefix) used to mint Bearer tokens for callbacks to `host`.
+   */
+  oauth_profile_id: WebhookOAuthProfileId;
+} & Timestamps;
+
+export type WebhookCallbackOAuthHostList = {
+  data: Array<WebhookCallbackOAuthHost>;
+} & ListEnvelopeWithTotal;
+
+export type WebhookCallbackOAuthHostUpsert = {
+  /**
+   * Public DNS hostname to allowlist for OAuth Bearer tokens on direct callbacks (HTTPS port 443 only; normalized to lowercase ASCII). Authorizes sending the bound profile's Bearer token to every HTTPS/443 path on this hostname; only allowlist a dedicated hostname you control, never a shared webhook catch-all host. Must not include scheme, port, path, credentials, wildcards, or IP literals.
+   */
+  host: string;
+  /**
+   * OAuth profile (`wop_` prefix) in this workspace to bind to `host`.
+   */
+  oauth_profile_id: WebhookOAuthProfileId;
+};
+
+/**
+ * Field to sort webhook OAuth profiles by.
+ */
+export type WebhookOAuthProfileSortField = "created_at" | "name";
+
+/**
+ * How the client credentials are sent to the OAuth token endpoint.
+ */
+export type WebhookOAuthAuthMethod =
+  "client_secret_basic" | "client_secret_post";
+
+export type WebhookOAuthProfile = {
+  /**
+   * Unique identifier for the OAuth profile (`wop_` prefix).
+   */
+  readonly id: WebhookOAuthProfileId;
+  /**
+   * Human-readable label for the OAuth profile.
+   */
+  name: string;
+  /**
+   * HTTPS OAuth 2.0 token endpoint URL (no userinfo, query parameters, or fragments).
+   */
+  token_url: string;
+  /**
+   * OAuth 2.0 client identifier sent during `client_credentials` token requests.
+   */
+  client_id: string;
+  /**
+   * OAuth scopes requested on token fetches (space-joined into `scope`).
+   */
+  scopes: Array<string>;
+  /**
+   * How `client_id` and `client_secret` are sent to `token_url`.
+   */
+  auth_method: WebhookOAuthAuthMethod;
+  /**
+   * Suggested next actions after creating or updating this OAuth profile.
+   */
+  readonly next?: Array<NextAction>;
+} & Timestamps;
+
+export type WebhookOAuthProfileList = {
+  data: Array<WebhookOAuthProfile>;
+} & ListEnvelopeWithTotal;
+
+export type WebhookOAuthProfileCreate = {
+  /**
+   * Human-readable label for the OAuth profile, up to 128 characters.
+   */
+  name: string;
+  /**
+   * Public HTTPS OAuth 2.0 token endpoint URL, at most 2048 characters. Must not contain userinfo, query parameters, fragments, or private/loopback/link-local addresses.
+   */
+  token_url: string;
+  /**
+   * OAuth 2.0 client identifier, up to 512 characters.
+   */
+  client_id: string;
+  /**
+   * OAuth 2.0 client secret stored encrypted at rest and never returned on reads.
+   */
+  client_secret: string;
+  /**
+   * Optional OAuth scopes (RFC 6749 printable ASCII tokens without spaces, up to 50 items).
+   */
+  scopes?: Array<string>;
+  /**
+   * How `client_id` and `client_secret` are sent to `token_url` (default `client_secret_basic`).
+   */
+  auth_method?: WebhookOAuthAuthMethod;
+};
+
+export type WebhookOAuthProfileUpdate = {
+  /**
+   * Replacement label for the OAuth profile. Omit to keep the current name.
+   */
+  name?: string;
+  /**
+   * Replacement public HTTPS OAuth 2.0 token endpoint URL. Changing `token_url` requires supplying `client_secret` in the same request.
+   */
+  token_url?: string;
+  /**
+   * Replacement OAuth 2.0 client identifier. Omit to keep the current value.
+   */
+  client_id?: string;
+  /**
+   * Replacement OAuth scopes list. Omit to keep the current scopes.
+   */
+  scopes?: Array<string>;
+  /**
+   * Replacement client authentication method. Omit to keep the current method.
+   */
+  auth_method?: WebhookOAuthAuthMethod;
+};
+
+/**
+ * Outcome of a live webhook OAuth profile test token exchange.
+ */
+export type WebhookOAuthProfileTestStatus = "succeeded" | "failed";
+
+export type WebhookOAuthProfileTestResponse = {
+  /**
+   * Whether the OAuth token endpoint returned a valid Bearer access token.
+   */
+  status: WebhookOAuthProfileTestStatus;
+  /**
+   * Clamped token lifetime in seconds when `status` is `succeeded`.
+   */
+  expires_in?: number;
+  /**
+   * Safe Bird-owned error message when `status` is `failed`.
+   */
+  error?: string;
+  /**
+   * HTTP status code returned by the token endpoint, or null when no HTTP response was received.
+   */
+  response_status_code: number | null;
+  /**
+   * Round-trip duration of the token request in milliseconds.
+   */
+  response_duration_ms: number;
 };
 
 /**
@@ -36480,13 +36763,13 @@ export type EmailEventWritable = {
    * Specific cause of rejection. Present on `email.rejected` events only.
    *
    * - `recipient_suppressed`: The recipient is on the workspace suppression list.
-   * - `transmission_failed`: The message could not be transmitted for delivery.
+   * - `transmission_failed`: Transmission to the email provider failed or was never confirmed.
    * - `generation_failure`: The message could not be built for delivery, because of a template or content issue.
    * - `policy_rejection`: The message was refused by sending policy.
    * - `domain_unverified`: The sending domain was not verified.
    * - `quota_exceeded`: The organization's send quota was reached.
    * - `recipient_not_allowed`: This recipient was not allowed for this send. For a send from the shared onboarding domain, every recipient has to be a verified member of the workspace.
-   * - `workspace_suspended`: The workspace is suspended, so this mail was not sent and will not be sent after reactivation. Contact Bird support to reactivate the workspace.
+   * - `workspace_suspended`: The workspace is suspended, so sending this mail was stopped and it will not be sent after reactivation. Contact Bird support to reactivate the workspace.
    *
    */
   rejection_reason?:
@@ -36707,6 +36990,49 @@ export type EmailBroadcastListWritable = {
 } & ListEnvelope;
 
 /**
+ * How many broadcasts you can send in the current period, and how many you have left. Each broadcast counts as one, however many emails it sends. The period is your billing period, or the current UTC day when you don't have a current billing period.
+ *
+ * Sending or scheduling a broadcast for the first time, including creating it with `send`, uses one broadcast from the period you're in when you make the request, whatever its scheduled send time. Sending a broadcast that's already scheduled doesn't use another. `send_at` on the send-quota request doesn't change these numbers.
+ *
+ */
+export type EmailBroadcastCountAllowanceWritable = {
+  /**
+   * Maximum number of broadcasts you can send in this period.
+   *
+   */
+  limit: number;
+  /**
+   * Number of broadcasts you have left in this period. At 0, you can't send or schedule a new broadcast until `resets_at`. A `limit` of 0 doesn't reset, so it has to be raised first.
+   *
+   */
+  remaining: number;
+  /**
+   * When this period ends and your broadcast count starts again from 0. This is the end of your billing period, or the end of the UTC day when you don't have a current billing period.
+   *
+   */
+  resets_at: string;
+};
+
+/**
+ * How many broadcasts can be in progress at once, and how many are in progress now. A broadcast's send quota leaves that broadcast out of the count. A broadcast is in progress from when it's accepted to send until it finishes, is canceled or pauses. That includes time spent waiting for funds or for an email sending limit. A scheduled broadcast isn't in progress until its send time.
+ *
+ * When `active` reaches `limit`, sending a broadcast now returns `E10011`. A scheduled broadcast checks again at its send time and waits while the limit is reached. A `limit` of 0 means no broadcast can start until the limit is raised.
+ *
+ */
+export type EmailBroadcastConcurrencyAllowanceWritable = {
+  /**
+   * Maximum number of broadcasts that can be in progress at once.
+   *
+   */
+  limit: number;
+  /**
+   * Number of broadcasts in progress now: accepted to send, sending, or waiting for funds. On a broadcast's send quota, that broadcast isn't counted.
+   *
+   */
+  active: number;
+};
+
+/**
  * How many people a broadcast would reach right now, narrowing from everyone in the audience down to the ones it could actually be sent to.
  *
  * These are live numbers, worked out at the moment you ask. Audience membership and suppressions change, so they can drift between now and when the broadcast sends.
@@ -36725,7 +37051,7 @@ export type EmailBroadcastCountsWritable = {
  *
  * Use `can_start` to check whether the email limits let this broadcast start. If the balance runs out during sending, the broadcast waits up to 20 minutes and can continue automatically if enough funds become available during that wait. Otherwise it pauses until you resume it. It checks for funds once a minute. This does not enable automatic top-up or initiate a payment.
  *
- * `limit_reason` is present only when `limited_by` is `monthly` and you have `org:billing` read access. The reason can reveal the organization's payment state. `broadcasts` is present only for a draft when the organization has a broadcast count limit.
+ * `limit_reason` is present only when `limited_by` is `monthly` and you have `org:billing` read access. The reason can reveal the organization's payment state. `broadcasts` is present only for a draft when the organization has a broadcast count limit. `concurrent` is present when a limit on broadcasts in progress at once applies.
  *
  */
 export type EmailBroadcastSendQuotaWritable = {
@@ -37422,6 +37748,50 @@ export type VerificationWritable = unknown;
 export type VerificationCheckResultWritable = {
   verification: VerificationWritable;
 };
+
+/**
+ * A contact's live permission for one of your WhatsApp numbers to call them. The contact grants it by accepting a call permission request, or by calling you. It is temporary until `expires_at`, or permanent until the contact withdraws it. A new grant while the permission is live updates it in place and keeps its ID. When the contact rejects or withdraws it, or WhatsApp withdraws it after unanswered calls, the permission is deleted. An expired temporary permission is no longer returned. A later grant creates a new permission with a new ID.
+ *
+ */
+export type WhatsAppCallingPermissionWritable = {
+  /**
+   * Calling permission ID.
+   */
+  id: WhatsAppCallingPermissionId;
+  /**
+   * Your WhatsApp business phone number the permission lets you call from, in E.164 format. It stays the same when you remove the number.
+   *
+   */
+  from: string;
+  /**
+   * The contact you may call.
+   */
+  to: WhatsAppCallingPermissionRecipient;
+  /**
+   * Whether the permission lasts until the contact withdraws it. A temporary permission ends at `expires_at`.
+   */
+  is_permanent: boolean;
+  /**
+   * When a temporary permission ends. Null when the permission is permanent.
+   */
+  expires_at: string | null;
+  /**
+   * Your most recent call permission request that the contact accepted. Null when WhatsApp granted the permission because the contact called you.
+   *
+   */
+  request_message_id: WhatsAppMessageId | null;
+  /**
+   * The inbound call permission reply that granted the permission or last changed its terms. It comes from the contact, or from WhatsApp when the contact called you.
+   */
+  reply_message_id: WhatsAppMessageId;
+};
+
+export type WhatsAppCallingPermissionListWritable = {
+  /**
+   * A page of live calling permissions, newest first.
+   */
+  data: Array<WhatsAppCallingPermissionWritable>;
+} & ListEnvelope;
 
 /**
  * The template a message was sent from. On reads `slug`, `language`, `category`, and `components` are always present; `components` is an empty array for an authentication template (the filled-in values, for example a verification code, are never returned).
@@ -40674,6 +41044,10 @@ export type WebhookEndpointWritable = {
    * How each delivery to the endpoint is built.
    */
   destination?: WebhookDestination;
+  /**
+   * Linked workspace OAuth profile ID (`wop_` prefix), or null when unlinked.
+   */
+  oauth_profile_id?: WebhookOAuthProfileId | null;
 };
 
 export type WebhookEndpointListWritable = {
@@ -40737,6 +41111,10 @@ export type WebhookEndpointCreateWritable = {
    *
    */
   destination?: WebhookDestinationCreateWritable;
+  /**
+   * Optional workspace OAuth profile ID (`wop_` prefix) for plain webhook destinations.
+   */
+  oauth_profile_id?: WebhookOAuthProfileId;
 };
 
 export type WebhookEndpointCreatedWritable = WebhookEndpointWritable & {
@@ -40802,6 +41180,10 @@ export type WebhookEndpointUpdateWritable = {
    *
    */
   status?: "active" | "paused";
+  /**
+   * Replace the linked workspace OAuth profile ID (`wop_` prefix). Omit to keep unchanged, or send null to unlink.
+   */
+  oauth_profile_id?: WebhookOAuthProfileId | null;
 };
 
 /**
@@ -41291,7 +41673,7 @@ export type EventEmailRejectedDataWritable = EventEmailBaseWritable & {
 };
 
 /**
- * The API rejected the email before delivery because of suppression, transmission failure, content, or policy. Fires once per recipient.
+ * The API stopped sending the email because of suppression, a transmission failure, or sending policy. Fires once per recipient.
  */
 export type EventEmailRejectedWritable = {
   /**
@@ -41974,6 +42356,75 @@ export type WebhookClientCertificateWritable = {
    * When the certificate or its state last changed. `null` until the first change.
    */
   updated_at: string | null;
+};
+
+export type WebhookCallbackOAuthHostWritable = {
+  /**
+   * Canonical lowercase ASCII hostname matching HTTPS port 443 direct callbacks.
+   */
+  host: string;
+  /**
+   * OAuth profile (`wop_` prefix) used to mint Bearer tokens for callbacks to `host`.
+   */
+  oauth_profile_id: WebhookOAuthProfileId;
+};
+
+export type WebhookCallbackOAuthHostListWritable = {
+  data: Array<WebhookCallbackOAuthHostWritable>;
+} & ListEnvelopeWithTotal;
+
+export type WebhookOAuthProfileWritable = {
+  /**
+   * Human-readable label for the OAuth profile.
+   */
+  name: string;
+  /**
+   * HTTPS OAuth 2.0 token endpoint URL (no userinfo, query parameters, or fragments).
+   */
+  token_url: string;
+  /**
+   * OAuth 2.0 client identifier sent during `client_credentials` token requests.
+   */
+  client_id: string;
+  /**
+   * OAuth scopes requested on token fetches (space-joined into `scope`).
+   */
+  scopes: Array<string>;
+  /**
+   * How `client_id` and `client_secret` are sent to `token_url`.
+   */
+  auth_method: WebhookOAuthAuthMethod;
+};
+
+export type WebhookOAuthProfileListWritable = {
+  data: Array<WebhookOAuthProfileWritable>;
+} & ListEnvelopeWithTotal;
+
+export type WebhookOAuthProfileUpdateWritable = {
+  /**
+   * Replacement label for the OAuth profile. Omit to keep the current name.
+   */
+  name?: string;
+  /**
+   * Replacement public HTTPS OAuth 2.0 token endpoint URL. Changing `token_url` requires supplying `client_secret` in the same request.
+   */
+  token_url?: string;
+  /**
+   * Replacement OAuth 2.0 client identifier. Omit to keep the current value.
+   */
+  client_id?: string;
+  /**
+   * Replacement OAuth 2.0 client secret. Required whenever `token_url` changes.
+   */
+  client_secret?: string;
+  /**
+   * Replacement OAuth scopes list. Omit to keep the current scopes.
+   */
+  scopes?: Array<string>;
+  /**
+   * Replacement client authentication method. Omit to keep the current method.
+   */
+  auth_method?: WebhookOAuthAuthMethod;
 };
 
 /**
@@ -57218,6 +57669,160 @@ export type CreateVerificationNextChannelResponses = {
 
 export type CreateVerificationNextChannelResponse =
   CreateVerificationNextChannelResponses[keyof CreateVerificationNextChannelResponses];
+
+export type ListWhatsAppCallingPermissionsData = {
+  body?: never;
+  headers?: {
+    /**
+     * Workspace context for the request. Required for dashboard authentication and master keys. Workspace keys and access tokens already identify their workspace; send that workspace or omit the header. A different one is rejected.
+     */
+    "X-Workspace-Id"?: string;
+    /**
+     * Organization context for the request. Required for dashboard authentication. An API key or access token carries its own organization, so send either that organization or no header at all; a different one is rejected.
+     */
+    "X-Organization-Id"?: string;
+  };
+  path?: never;
+  query?: {
+    /**
+     * Return only permissions for this WhatsApp business phone number, in E.164 format. Omit to cover every number in the workspace.
+     */
+    from?: string;
+    /**
+     * Return only permissions granted by this contact, given as a phone number in E.164 format or a business-scoped user ID (BSUID).
+     */
+    to?: string;
+    /**
+     * Return only the permission whose most recent accepted call permission request is this message. An earlier request that a later one replaced no longer matches.
+     */
+    request_message_id?: WhatsAppMessageId;
+    /**
+     * Maximum number of items to return per page.
+     */
+    limit?: number;
+    /**
+     * Cursor from the `next_cursor` field of a previous list response. Returns items immediately after the cursor position in the current sort order.
+     */
+    starting_after?: string;
+    /**
+     * Cursor from the `prev_cursor` or `refresh_cursor` field of a previous list response. Returns items immediately before the cursor position in the current sort order. `prev_cursor` returns the preceding page. `refresh_cursor` anchors at the first row of that response, which on a newest-first sort is how to fetch the items that have appeared since.
+     */
+    ending_before?: string;
+  };
+  url: "/v1/whatsapp/calling-permissions";
+};
+
+export type ListWhatsAppCallingPermissionsErrors = {
+  /**
+   * Bad request
+   */
+  400: Error;
+  /**
+   * Authentication required
+   */
+  401: Error;
+  /**
+   * Insufficient permissions
+   */
+  403: Error;
+  /**
+   * Resource not found
+   */
+  404: Error;
+  /**
+   * The request has invalid field values, violates a business rule, or carries a query parameter the endpoint does not declare. Field validation errors use `type: validation_error` and include the affected fields in `details`. Business-rule errors identify the failed rule in `type`.
+   *
+   */
+  422: Error;
+  /**
+   * Rate limit exceeded
+   */
+  429: Error;
+  /**
+   * Internal server error
+   */
+  500: Error;
+};
+
+export type ListWhatsAppCallingPermissionsError =
+  ListWhatsAppCallingPermissionsErrors[keyof ListWhatsAppCallingPermissionsErrors];
+
+export type ListWhatsAppCallingPermissionsResponses = {
+  /**
+   * A page of live calling permissions, newest first.
+   */
+  200: WhatsAppCallingPermissionList;
+};
+
+export type ListWhatsAppCallingPermissionsResponse =
+  ListWhatsAppCallingPermissionsResponses[keyof ListWhatsAppCallingPermissionsResponses];
+
+export type GetWhatsAppCallingPermissionData = {
+  body?: never;
+  headers?: {
+    /**
+     * Workspace context for the request. Required for dashboard authentication and master keys. Workspace keys and access tokens already identify their workspace; send that workspace or omit the header. A different one is rejected.
+     */
+    "X-Workspace-Id"?: string;
+    /**
+     * Organization context for the request. Required for dashboard authentication. An API key or access token carries its own organization, so send either that organization or no header at all; a different one is rejected.
+     */
+    "X-Organization-Id"?: string;
+  };
+  path: {
+    /**
+     * ID of the calling permission to retrieve.
+     */
+    calling_permission_id: WhatsAppCallingPermissionId;
+  };
+  query?: never;
+  url: "/v1/whatsapp/calling-permissions/{calling_permission_id}";
+};
+
+export type GetWhatsAppCallingPermissionErrors = {
+  /**
+   * Bad request
+   */
+  400: Error;
+  /**
+   * Authentication required
+   */
+  401: Error;
+  /**
+   * Insufficient permissions
+   */
+  403: Error;
+  /**
+   * Resource not found
+   */
+  404: Error;
+  /**
+   * The request has invalid field values, violates a business rule, or carries a query parameter the endpoint does not declare. Field validation errors use `type: validation_error` and include the affected fields in `details`. Business-rule errors identify the failed rule in `type`.
+   *
+   */
+  422: Error;
+  /**
+   * Rate limit exceeded
+   */
+  429: Error;
+  /**
+   * Internal server error
+   */
+  500: Error;
+};
+
+export type GetWhatsAppCallingPermissionError =
+  GetWhatsAppCallingPermissionErrors[keyof GetWhatsAppCallingPermissionErrors];
+
+export type GetWhatsAppCallingPermissionResponses = {
+  /**
+   * The live calling permission.
+   */
+  200: WhatsAppCallingPermission;
+};
+
+export type GetWhatsAppCallingPermissionResponse =
+  GetWhatsAppCallingPermissionResponses[keyof GetWhatsAppCallingPermissionResponses];
 
 export type ListWhatsAppMessagesData = {
   body?: never;
@@ -80923,6 +81528,10 @@ export type ListWebhooksData = {
      *
      */
     url?: string;
+    /**
+     * Only endpoints linked to this workspace OAuth profile ID (including paused endpoints). Cannot be combined with `mcp_owner`.
+     */
+    oauth_profile_id?: WebhookOAuthProfileId;
   };
   url: "/v1/webhooks";
 };
@@ -81691,6 +82300,843 @@ export type ListWebhookAttemptsResponses = {
 
 export type ListWebhookAttemptsResponse =
   ListWebhookAttemptsResponses[keyof ListWebhookAttemptsResponses];
+
+export type ListWebhookCallbackOAuthHostsData = {
+  body?: never;
+  headers?: {
+    /**
+     * Workspace context for the request. Required for dashboard authentication and master keys. Workspace keys and access tokens already identify their workspace; send that workspace or omit the header. A different one is rejected.
+     */
+    "X-Workspace-Id"?: string;
+    /**
+     * Organization context for the request. Required for dashboard authentication. An API key or access token carries its own organization, so send either that organization or no header at all; a different one is rejected.
+     */
+    "X-Organization-Id"?: string;
+  };
+  path?: never;
+  query?: {
+    /**
+     * Field to sort direct-callback OAuth host rules by (`created_at` or `host`).
+     */
+    sort?: WebhookCallbackOAuthHostSortField;
+    /**
+     * Sort direction. Defaults to `desc`, which sorts from newest to oldest or largest to smallest, depending on the selected sort field.
+     *
+     */
+    order?: SortOrder;
+    /**
+     * Maximum number of items to return per page.
+     */
+    limit?: number;
+    /**
+     * Cursor from the `next_cursor` field of a previous list response. Returns items immediately after the cursor position in the current sort order.
+     */
+    starting_after?: string;
+    /**
+     * Cursor from the `prev_cursor` or `refresh_cursor` field of a previous list response. Returns items immediately before the cursor position in the current sort order. `prev_cursor` returns the preceding page. `refresh_cursor` anchors at the first row of that response, which on a newest-first sort is how to fetch the items that have appeared since.
+     */
+    ending_before?: string;
+    /**
+     * When true, the response includes a `total` field with the total number of items matching the request's filters across all pages.
+     */
+    include_total?: boolean;
+    /**
+     * Filter allowlist rules to those referencing this OAuth profile ID.
+     */
+    oauth_profile_id?: WebhookOAuthProfileId;
+  };
+  url: "/v1/webhook-callbacks/oauth-hosts";
+};
+
+export type ListWebhookCallbackOAuthHostsErrors = {
+  /**
+   * Bad request
+   */
+  400: Error;
+  /**
+   * Authentication required
+   */
+  401: Error;
+  /**
+   * Insufficient permissions
+   */
+  403: Error;
+  /**
+   * Resource not found
+   */
+  404: Error;
+  /**
+   * The request has invalid field values, violates a business rule, or carries a query parameter the endpoint does not declare. Field validation errors use `type: validation_error` and include the affected fields in `details`. Business-rule errors identify the failed rule in `type`.
+   *
+   */
+  422: Error;
+  /**
+   * Rate limit exceeded
+   */
+  429: Error;
+  /**
+   * Internal server error
+   */
+  500: Error;
+};
+
+export type ListWebhookCallbackOAuthHostsError =
+  ListWebhookCallbackOAuthHostsErrors[keyof ListWebhookCallbackOAuthHostsErrors];
+
+export type ListWebhookCallbackOAuthHostsResponses = {
+  /**
+   * Paginated list of direct-callback OAuth host rules.
+   */
+  200: WebhookCallbackOAuthHostList;
+};
+
+export type ListWebhookCallbackOAuthHostsResponse =
+  ListWebhookCallbackOAuthHostsResponses[keyof ListWebhookCallbackOAuthHostsResponses];
+
+export type UpsertWebhookCallbackOAuthHostData = {
+  body: WebhookCallbackOAuthHostUpsert;
+  headers?: {
+    /**
+     * Client-supplied key. On operations supporting request deduplication, a retained
+     * response is replayed for duplicate requests with the same key within the
+     * idempotency window (3 hours by default). This protection requires a workspace,
+     * organization, or staff-account scope. User-only and unscoped unauthenticated operations,
+     * streams, and operations with a separate replay contract do not use this
+     * response replay.
+     *
+     * On a supported operation, if idempotency protection is unavailable before execution, the API returns
+     * `503 IdempotencyUnavailable` (E01033) without executing this attempt. Retry with
+     * backoff using the same key and request. An operation that takes effect before
+     * its response is retained can still execute again on retry.
+     *
+     * Two distinct 409 errors signal misuse:
+     *
+     * - `request_in_progress` (E01004): The same key is currently being
+     *   processed by a concurrent request. Wait briefly and retry. The lock expires within 30 seconds.
+     * - `idempotency_key_reuse` (E01005): The same key has already completed
+     *   against a different request body or method. Generate a new key.
+     *
+     * Recommended key format is `<event-type>/<entity-id>` (for example `welcome-user/usr_abc123`).
+     *
+     */
+    "Idempotency-Key"?: string;
+    /**
+     * Workspace context for the request. Required for dashboard authentication and master keys. Workspace keys and access tokens already identify their workspace; send that workspace or omit the header. A different one is rejected.
+     */
+    "X-Workspace-Id"?: string;
+    /**
+     * Organization context for the request. Required for dashboard authentication. An API key or access token carries its own organization, so send either that organization or no header at all; a different one is rejected.
+     */
+    "X-Organization-Id"?: string;
+  };
+  path?: never;
+  query?: never;
+  url: "/v1/webhook-callbacks/oauth-hosts";
+};
+
+export type UpsertWebhookCallbackOAuthHostErrors = {
+  /**
+   * Bad request
+   */
+  400: Error;
+  /**
+   * Authentication required
+   */
+  401: Error;
+  /**
+   * Insufficient permissions
+   */
+  403: Error;
+  /**
+   * Resource not found
+   */
+  404: Error;
+  /**
+   * Resource conflict
+   */
+  409: Error;
+  /**
+   * The request has invalid field values, violates a business rule, or carries a query parameter the endpoint does not declare. Field validation errors use `type: validation_error` and include the affected fields in `details`. Business-rule errors identify the failed rule in `type`.
+   *
+   */
+  422: Error;
+  /**
+   * Rate limit exceeded
+   */
+  429: Error;
+  /**
+   * Internal server error
+   */
+  500: Error;
+  /**
+   * The service is temporarily unavailable. If `Retry-After` is present, wait for that delay before retrying; otherwise, retry with exponential backoff. Reuse the same idempotency key and request when retrying a mutation.
+   *
+   */
+  503: Error;
+};
+
+export type UpsertWebhookCallbackOAuthHostError =
+  UpsertWebhookCallbackOAuthHostErrors[keyof UpsertWebhookCallbackOAuthHostErrors];
+
+export type UpsertWebhookCallbackOAuthHostResponses = {
+  /**
+   * Created or updated direct-callback OAuth host rule.
+   */
+  200: WebhookCallbackOAuthHost;
+};
+
+export type UpsertWebhookCallbackOAuthHostResponse =
+  UpsertWebhookCallbackOAuthHostResponses[keyof UpsertWebhookCallbackOAuthHostResponses];
+
+export type DeleteWebhookCallbackOAuthHostData = {
+  body?: never;
+  headers?: {
+    /**
+     * Client-supplied key. On operations supporting request deduplication, a retained
+     * response is replayed for duplicate requests with the same key within the
+     * idempotency window (3 hours by default). This protection requires a workspace,
+     * organization, or staff-account scope. User-only and unscoped unauthenticated operations,
+     * streams, and operations with a separate replay contract do not use this
+     * response replay.
+     *
+     * On a supported operation, if idempotency protection is unavailable before execution, the API returns
+     * `503 IdempotencyUnavailable` (E01033) without executing this attempt. Retry with
+     * backoff using the same key and request. An operation that takes effect before
+     * its response is retained can still execute again on retry.
+     *
+     * Two distinct 409 errors signal misuse:
+     *
+     * - `request_in_progress` (E01004): The same key is currently being
+     *   processed by a concurrent request. Wait briefly and retry. The lock expires within 30 seconds.
+     * - `idempotency_key_reuse` (E01005): The same key has already completed
+     *   against a different request body or method. Generate a new key.
+     *
+     * Recommended key format is `<event-type>/<entity-id>` (for example `welcome-user/usr_abc123`).
+     *
+     */
+    "Idempotency-Key"?: string;
+    /**
+     * Workspace context for the request. Required for dashboard authentication and master keys. Workspace keys and access tokens already identify their workspace; send that workspace or omit the header. A different one is rejected.
+     */
+    "X-Workspace-Id"?: string;
+    /**
+     * Organization context for the request. Required for dashboard authentication. An API key or access token carries its own organization, so send either that organization or no header at all; a different one is rejected.
+     */
+    "X-Organization-Id"?: string;
+  };
+  path: {
+    /**
+     * Canonical lowercase ASCII hostname to remove from the direct-callback OAuth allowlist.
+     */
+    host: string;
+  };
+  query?: never;
+  url: "/v1/webhook-callbacks/oauth-hosts/{host}";
+};
+
+export type DeleteWebhookCallbackOAuthHostErrors = {
+  /**
+   * Bad request
+   */
+  400: Error;
+  /**
+   * Authentication required
+   */
+  401: Error;
+  /**
+   * Insufficient permissions
+   */
+  403: Error;
+  /**
+   * Resource not found
+   */
+  404: Error;
+  /**
+   * Resource conflict
+   */
+  409: Error;
+  /**
+   * The request has invalid field values, violates a business rule, or carries a query parameter the endpoint does not declare. Field validation errors use `type: validation_error` and include the affected fields in `details`. Business-rule errors identify the failed rule in `type`.
+   *
+   */
+  422: Error;
+  /**
+   * Rate limit exceeded
+   */
+  429: Error;
+  /**
+   * Internal server error
+   */
+  500: Error;
+  /**
+   * The service is temporarily unavailable. If `Retry-After` is present, wait for that delay before retrying; otherwise, retry with exponential backoff. Reuse the same idempotency key and request when retrying a mutation.
+   *
+   */
+  503: Error;
+};
+
+export type DeleteWebhookCallbackOAuthHostError =
+  DeleteWebhookCallbackOAuthHostErrors[keyof DeleteWebhookCallbackOAuthHostErrors];
+
+export type DeleteWebhookCallbackOAuthHostResponses = {
+  /**
+   * Direct-callback OAuth host removed.
+   */
+  204: void;
+};
+
+export type DeleteWebhookCallbackOAuthHostResponse =
+  DeleteWebhookCallbackOAuthHostResponses[keyof DeleteWebhookCallbackOAuthHostResponses];
+
+export type ListWebhookOAuthProfilesData = {
+  body?: never;
+  headers?: {
+    /**
+     * Workspace context for the request. Required for dashboard authentication and master keys. Workspace keys and access tokens already identify their workspace; send that workspace or omit the header. A different one is rejected.
+     */
+    "X-Workspace-Id"?: string;
+    /**
+     * Organization context for the request. Required for dashboard authentication. An API key or access token carries its own organization, so send either that organization or no header at all; a different one is rejected.
+     */
+    "X-Organization-Id"?: string;
+  };
+  path?: never;
+  query?: {
+    /**
+     * Field to sort webhook OAuth profiles by (`created_at` or `name`).
+     */
+    sort?: WebhookOAuthProfileSortField;
+    /**
+     * Sort direction. Defaults to `desc`, which sorts from newest to oldest or largest to smallest, depending on the selected sort field.
+     *
+     */
+    order?: SortOrder;
+    /**
+     * Maximum number of items to return per page.
+     */
+    limit?: number;
+    /**
+     * Cursor from the `next_cursor` field of a previous list response. Returns items immediately after the cursor position in the current sort order.
+     */
+    starting_after?: string;
+    /**
+     * Cursor from the `prev_cursor` or `refresh_cursor` field of a previous list response. Returns items immediately before the cursor position in the current sort order. `prev_cursor` returns the preceding page. `refresh_cursor` anchors at the first row of that response, which on a newest-first sort is how to fetch the items that have appeared since.
+     */
+    ending_before?: string;
+    /**
+     * When true, the response includes a `total` field with the total number of items matching the request's filters across all pages.
+     */
+    include_total?: boolean;
+  };
+  url: "/v1/webhook-oauth-profiles";
+};
+
+export type ListWebhookOAuthProfilesErrors = {
+  /**
+   * Bad request
+   */
+  400: Error;
+  /**
+   * Authentication required
+   */
+  401: Error;
+  /**
+   * Insufficient permissions
+   */
+  403: Error;
+  /**
+   * Resource not found
+   */
+  404: Error;
+  /**
+   * The request has invalid field values, violates a business rule, or carries a query parameter the endpoint does not declare. Field validation errors use `type: validation_error` and include the affected fields in `details`. Business-rule errors identify the failed rule in `type`.
+   *
+   */
+  422: Error;
+  /**
+   * Rate limit exceeded
+   */
+  429: Error;
+  /**
+   * Internal server error
+   */
+  500: Error;
+};
+
+export type ListWebhookOAuthProfilesError =
+  ListWebhookOAuthProfilesErrors[keyof ListWebhookOAuthProfilesErrors];
+
+export type ListWebhookOAuthProfilesResponses = {
+  /**
+   * Paginated list of webhook OAuth profiles.
+   */
+  200: WebhookOAuthProfileList;
+};
+
+export type ListWebhookOAuthProfilesResponse =
+  ListWebhookOAuthProfilesResponses[keyof ListWebhookOAuthProfilesResponses];
+
+export type CreateWebhookOAuthProfileData = {
+  body: WebhookOAuthProfileCreate;
+  headers?: {
+    /**
+     * Client-supplied key. On operations supporting request deduplication, a retained
+     * response is replayed for duplicate requests with the same key within the
+     * idempotency window (3 hours by default). This protection requires a workspace,
+     * organization, or staff-account scope. User-only and unscoped unauthenticated operations,
+     * streams, and operations with a separate replay contract do not use this
+     * response replay.
+     *
+     * On a supported operation, if idempotency protection is unavailable before execution, the API returns
+     * `503 IdempotencyUnavailable` (E01033) without executing this attempt. Retry with
+     * backoff using the same key and request. An operation that takes effect before
+     * its response is retained can still execute again on retry.
+     *
+     * Two distinct 409 errors signal misuse:
+     *
+     * - `request_in_progress` (E01004): The same key is currently being
+     *   processed by a concurrent request. Wait briefly and retry. The lock expires within 30 seconds.
+     * - `idempotency_key_reuse` (E01005): The same key has already completed
+     *   against a different request body or method. Generate a new key.
+     *
+     * Recommended key format is `<event-type>/<entity-id>` (for example `welcome-user/usr_abc123`).
+     *
+     */
+    "Idempotency-Key"?: string;
+    /**
+     * Workspace context for the request. Required for dashboard authentication and master keys. Workspace keys and access tokens already identify their workspace; send that workspace or omit the header. A different one is rejected.
+     */
+    "X-Workspace-Id"?: string;
+    /**
+     * Organization context for the request. Required for dashboard authentication. An API key or access token carries its own organization, so send either that organization or no header at all; a different one is rejected.
+     */
+    "X-Organization-Id"?: string;
+  };
+  path?: never;
+  query?: never;
+  url: "/v1/webhook-oauth-profiles";
+};
+
+export type CreateWebhookOAuthProfileErrors = {
+  /**
+   * Bad request
+   */
+  400: Error;
+  /**
+   * Authentication required
+   */
+  401: Error;
+  /**
+   * Insufficient permissions
+   */
+  403: Error;
+  /**
+   * Resource not found
+   */
+  404: Error;
+  /**
+   * Resource conflict
+   */
+  409: Error;
+  /**
+   * The request has invalid field values, violates a business rule, or carries a query parameter the endpoint does not declare. Field validation errors use `type: validation_error` and include the affected fields in `details`. Business-rule errors identify the failed rule in `type`.
+   *
+   */
+  422: Error;
+  /**
+   * Rate limit exceeded
+   */
+  429: Error;
+  /**
+   * Internal server error
+   */
+  500: Error;
+  /**
+   * The service is temporarily unavailable. If `Retry-After` is present, wait for that delay before retrying; otherwise, retry with exponential backoff. Reuse the same idempotency key and request when retrying a mutation.
+   *
+   */
+  503: Error;
+};
+
+export type CreateWebhookOAuthProfileError =
+  CreateWebhookOAuthProfileErrors[keyof CreateWebhookOAuthProfileErrors];
+
+export type CreateWebhookOAuthProfileResponses = {
+  /**
+   * Created OAuth profile (never includes `client_secret`).
+   */
+  201: WebhookOAuthProfile;
+};
+
+export type CreateWebhookOAuthProfileResponse =
+  CreateWebhookOAuthProfileResponses[keyof CreateWebhookOAuthProfileResponses];
+
+export type DeleteWebhookOAuthProfileData = {
+  body?: never;
+  headers?: {
+    /**
+     * Client-supplied key. On operations supporting request deduplication, a retained
+     * response is replayed for duplicate requests with the same key within the
+     * idempotency window (3 hours by default). This protection requires a workspace,
+     * organization, or staff-account scope. User-only and unscoped unauthenticated operations,
+     * streams, and operations with a separate replay contract do not use this
+     * response replay.
+     *
+     * On a supported operation, if idempotency protection is unavailable before execution, the API returns
+     * `503 IdempotencyUnavailable` (E01033) without executing this attempt. Retry with
+     * backoff using the same key and request. An operation that takes effect before
+     * its response is retained can still execute again on retry.
+     *
+     * Two distinct 409 errors signal misuse:
+     *
+     * - `request_in_progress` (E01004): The same key is currently being
+     *   processed by a concurrent request. Wait briefly and retry. The lock expires within 30 seconds.
+     * - `idempotency_key_reuse` (E01005): The same key has already completed
+     *   against a different request body or method. Generate a new key.
+     *
+     * Recommended key format is `<event-type>/<entity-id>` (for example `welcome-user/usr_abc123`).
+     *
+     */
+    "Idempotency-Key"?: string;
+    /**
+     * Workspace context for the request. Required for dashboard authentication and master keys. Workspace keys and access tokens already identify their workspace; send that workspace or omit the header. A different one is rejected.
+     */
+    "X-Workspace-Id"?: string;
+    /**
+     * Organization context for the request. Required for dashboard authentication. An API key or access token carries its own organization, so send either that organization or no header at all; a different one is rejected.
+     */
+    "X-Organization-Id"?: string;
+  };
+  path: {
+    /**
+     * ID of the webhook OAuth profile (`wop_` prefix).
+     */
+    oauth_profile_id: WebhookOAuthProfileId;
+  };
+  query?: never;
+  url: "/v1/webhook-oauth-profiles/{oauth_profile_id}";
+};
+
+export type DeleteWebhookOAuthProfileErrors = {
+  /**
+   * Bad request
+   */
+  400: Error;
+  /**
+   * Authentication required
+   */
+  401: Error;
+  /**
+   * Insufficient permissions
+   */
+  403: Error;
+  /**
+   * Resource not found
+   */
+  404: Error;
+  /**
+   * Resource conflict
+   */
+  409: Error;
+  /**
+   * The request has invalid field values, violates a business rule, or carries a query parameter the endpoint does not declare. Field validation errors use `type: validation_error` and include the affected fields in `details`. Business-rule errors identify the failed rule in `type`.
+   *
+   */
+  422: Error;
+  /**
+   * Rate limit exceeded
+   */
+  429: Error;
+  /**
+   * Internal server error
+   */
+  500: Error;
+  /**
+   * The service is temporarily unavailable. If `Retry-After` is present, wait for that delay before retrying; otherwise, retry with exponential backoff. Reuse the same idempotency key and request when retrying a mutation.
+   *
+   */
+  503: Error;
+};
+
+export type DeleteWebhookOAuthProfileError =
+  DeleteWebhookOAuthProfileErrors[keyof DeleteWebhookOAuthProfileErrors];
+
+export type DeleteWebhookOAuthProfileResponses = {
+  /**
+   * Webhook OAuth profile deleted.
+   */
+  204: void;
+};
+
+export type DeleteWebhookOAuthProfileResponse =
+  DeleteWebhookOAuthProfileResponses[keyof DeleteWebhookOAuthProfileResponses];
+
+export type GetWebhookOAuthProfileData = {
+  body?: never;
+  headers?: {
+    /**
+     * Workspace context for the request. Required for dashboard authentication and master keys. Workspace keys and access tokens already identify their workspace; send that workspace or omit the header. A different one is rejected.
+     */
+    "X-Workspace-Id"?: string;
+    /**
+     * Organization context for the request. Required for dashboard authentication. An API key or access token carries its own organization, so send either that organization or no header at all; a different one is rejected.
+     */
+    "X-Organization-Id"?: string;
+  };
+  path: {
+    /**
+     * ID of the webhook OAuth profile (`wop_` prefix).
+     */
+    oauth_profile_id: WebhookOAuthProfileId;
+  };
+  query?: never;
+  url: "/v1/webhook-oauth-profiles/{oauth_profile_id}";
+};
+
+export type GetWebhookOAuthProfileErrors = {
+  /**
+   * Bad request
+   */
+  400: Error;
+  /**
+   * Authentication required
+   */
+  401: Error;
+  /**
+   * Insufficient permissions
+   */
+  403: Error;
+  /**
+   * Resource not found
+   */
+  404: Error;
+  /**
+   * The request has invalid field values, violates a business rule, or carries a query parameter the endpoint does not declare. Field validation errors use `type: validation_error` and include the affected fields in `details`. Business-rule errors identify the failed rule in `type`.
+   *
+   */
+  422: Error;
+  /**
+   * Rate limit exceeded
+   */
+  429: Error;
+  /**
+   * Internal server error
+   */
+  500: Error;
+};
+
+export type GetWebhookOAuthProfileError =
+  GetWebhookOAuthProfileErrors[keyof GetWebhookOAuthProfileErrors];
+
+export type GetWebhookOAuthProfileResponses = {
+  /**
+   * Webhook OAuth profile.
+   */
+  200: WebhookOAuthProfile;
+};
+
+export type GetWebhookOAuthProfileResponse =
+  GetWebhookOAuthProfileResponses[keyof GetWebhookOAuthProfileResponses];
+
+export type UpdateWebhookOAuthProfileData = {
+  body: WebhookOAuthProfileUpdateWritable;
+  headers?: {
+    /**
+     * Client-supplied key. On operations supporting request deduplication, a retained
+     * response is replayed for duplicate requests with the same key within the
+     * idempotency window (3 hours by default). This protection requires a workspace,
+     * organization, or staff-account scope. User-only and unscoped unauthenticated operations,
+     * streams, and operations with a separate replay contract do not use this
+     * response replay.
+     *
+     * On a supported operation, if idempotency protection is unavailable before execution, the API returns
+     * `503 IdempotencyUnavailable` (E01033) without executing this attempt. Retry with
+     * backoff using the same key and request. An operation that takes effect before
+     * its response is retained can still execute again on retry.
+     *
+     * Two distinct 409 errors signal misuse:
+     *
+     * - `request_in_progress` (E01004): The same key is currently being
+     *   processed by a concurrent request. Wait briefly and retry. The lock expires within 30 seconds.
+     * - `idempotency_key_reuse` (E01005): The same key has already completed
+     *   against a different request body or method. Generate a new key.
+     *
+     * Recommended key format is `<event-type>/<entity-id>` (for example `welcome-user/usr_abc123`).
+     *
+     */
+    "Idempotency-Key"?: string;
+    /**
+     * Workspace context for the request. Required for dashboard authentication and master keys. Workspace keys and access tokens already identify their workspace; send that workspace or omit the header. A different one is rejected.
+     */
+    "X-Workspace-Id"?: string;
+    /**
+     * Organization context for the request. Required for dashboard authentication. An API key or access token carries its own organization, so send either that organization or no header at all; a different one is rejected.
+     */
+    "X-Organization-Id"?: string;
+  };
+  path: {
+    /**
+     * ID of the webhook OAuth profile (`wop_` prefix).
+     */
+    oauth_profile_id: WebhookOAuthProfileId;
+  };
+  query?: never;
+  url: "/v1/webhook-oauth-profiles/{oauth_profile_id}";
+};
+
+export type UpdateWebhookOAuthProfileErrors = {
+  /**
+   * Bad request
+   */
+  400: Error;
+  /**
+   * Authentication required
+   */
+  401: Error;
+  /**
+   * Insufficient permissions
+   */
+  403: Error;
+  /**
+   * Resource not found
+   */
+  404: Error;
+  /**
+   * Resource conflict
+   */
+  409: Error;
+  /**
+   * The request has invalid field values, violates a business rule, or carries a query parameter the endpoint does not declare. Field validation errors use `type: validation_error` and include the affected fields in `details`. Business-rule errors identify the failed rule in `type`.
+   *
+   */
+  422: Error;
+  /**
+   * Rate limit exceeded
+   */
+  429: Error;
+  /**
+   * Internal server error
+   */
+  500: Error;
+  /**
+   * The service is temporarily unavailable. If `Retry-After` is present, wait for that delay before retrying; otherwise, retry with exponential backoff. Reuse the same idempotency key and request when retrying a mutation.
+   *
+   */
+  503: Error;
+};
+
+export type UpdateWebhookOAuthProfileError =
+  UpdateWebhookOAuthProfileErrors[keyof UpdateWebhookOAuthProfileErrors];
+
+export type UpdateWebhookOAuthProfileResponses = {
+  /**
+   * Updated webhook OAuth profile.
+   */
+  200: WebhookOAuthProfile;
+};
+
+export type UpdateWebhookOAuthProfileResponse =
+  UpdateWebhookOAuthProfileResponses[keyof UpdateWebhookOAuthProfileResponses];
+
+export type TestWebhookOAuthProfileData = {
+  body?: never;
+  headers?: {
+    /**
+     * Client-supplied key. On operations supporting request deduplication, a retained
+     * response is replayed for duplicate requests with the same key within the
+     * idempotency window (3 hours by default). This protection requires a workspace,
+     * organization, or staff-account scope. User-only and unscoped unauthenticated operations,
+     * streams, and operations with a separate replay contract do not use this
+     * response replay.
+     *
+     * On a supported operation, if idempotency protection is unavailable before execution, the API returns
+     * `503 IdempotencyUnavailable` (E01033) without executing this attempt. Retry with
+     * backoff using the same key and request. An operation that takes effect before
+     * its response is retained can still execute again on retry.
+     *
+     * Two distinct 409 errors signal misuse:
+     *
+     * - `request_in_progress` (E01004): The same key is currently being
+     *   processed by a concurrent request. Wait briefly and retry. The lock expires within 30 seconds.
+     * - `idempotency_key_reuse` (E01005): The same key has already completed
+     *   against a different request body or method. Generate a new key.
+     *
+     * Recommended key format is `<event-type>/<entity-id>` (for example `welcome-user/usr_abc123`).
+     *
+     */
+    "Idempotency-Key"?: string;
+    /**
+     * Workspace context for the request. Required for dashboard authentication and master keys. Workspace keys and access tokens already identify their workspace; send that workspace or omit the header. A different one is rejected.
+     */
+    "X-Workspace-Id"?: string;
+    /**
+     * Organization context for the request. Required for dashboard authentication. An API key or access token carries its own organization, so send either that organization or no header at all; a different one is rejected.
+     */
+    "X-Organization-Id"?: string;
+  };
+  path: {
+    /**
+     * ID of the webhook OAuth profile (`wop_` prefix).
+     */
+    oauth_profile_id: WebhookOAuthProfileId;
+  };
+  query?: never;
+  url: "/v1/webhook-oauth-profiles/{oauth_profile_id}/test";
+};
+
+export type TestWebhookOAuthProfileErrors = {
+  /**
+   * Bad request
+   */
+  400: Error;
+  /**
+   * Authentication required
+   */
+  401: Error;
+  /**
+   * Insufficient permissions
+   */
+  403: Error;
+  /**
+   * Resource not found
+   */
+  404: Error;
+  /**
+   * Resource conflict
+   */
+  409: Error;
+  /**
+   * The request has invalid field values, violates a business rule, or carries a query parameter the endpoint does not declare. Field validation errors use `type: validation_error` and include the affected fields in `details`. Business-rule errors identify the failed rule in `type`.
+   *
+   */
+  422: Error;
+  /**
+   * Rate limit exceeded
+   */
+  429: Error;
+  /**
+   * Internal server error
+   */
+  500: Error;
+  /**
+   * The service is temporarily unavailable. If `Retry-After` is present, wait for that delay before retrying; otherwise, retry with exponential backoff. Reuse the same idempotency key and request when retrying a mutation.
+   *
+   */
+  503: Error;
+};
+
+export type TestWebhookOAuthProfileError =
+  TestWebhookOAuthProfileErrors[keyof TestWebhookOAuthProfileErrors];
+
+export type TestWebhookOAuthProfileResponses = {
+  /**
+   * Outcome of the live OAuth token fetch.
+   */
+  200: WebhookOAuthProfileTestResponse;
+};
+
+export type TestWebhookOAuthProfileResponse =
+  TestWebhookOAuthProfileResponses[keyof TestWebhookOAuthProfileResponses];
 
 export type ListWorkspaceNumbersData = {
   body?: never;

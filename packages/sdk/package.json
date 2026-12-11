@@ -1,6 +1,6 @@
 {
   "name": "@messagebird/sdk",
-  "version": "0.168.0",
+  "version": "0.169.0",
   "description": "Official TypeScript SDK for the Bird API: email, SMS, WhatsApp, voice, Apple Messages, verify, lookup, and Realtime.",
   "license": "MIT",
   "author": "Bird",
@@ -64,7 +64,7 @@
   "//unrun": "tsdown's TypeScript-config loader, declared by tsdown as an optional peer. Keep it an explicit devDependency: clean installs omit optional peers, and the mirror build then fails to load tsdown.config.ts. Do not prune.",
   "devDependencies": {
     "@hey-api/openapi-ts": "0.0.0-next-20260930190945",
-    "tsdown": "0.23.7",
+    "tsdown": "0.23.8",
     "typescript": "npm:typescript@7.1.0-beta",
     "unrun": "0.3.1",
     "vitest": "5.1.2"

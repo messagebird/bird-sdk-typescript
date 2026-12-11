@@ -47,6 +47,7 @@ import { SmsTemplatesResource } from "./resources/smsTemplates.js";
 import { WhatsappResource } from "./resources/whatsapp.js";
 import { VoiceResource } from "./resources/voice.js";
 import { VerifyResource } from "./resources/verify.js";
+import { WebhookCallbacksResource } from "./resources/webhookCallbacks.js";
 import { WebhooksResource, type WebhookOptions } from "./resources/webhooks.js";
 import {
   RealtimeResource,
@@ -298,6 +299,9 @@ export class BirdClient<const O extends BirdClientOptions = BirdClientOptions> {
   /** Webhooks: `bird.webhooks.unwrap(payload, headers)` verifies an inbound delivery. */
   readonly webhooks: WebhooksResource;
 
+  /** Direct-callback OAuth host allowlist: `bird.webhookCallbacks.oauthHosts.*`. */
+  readonly webhookCallbacks: WebhookCallbacksResource;
+
   /** Realtime: `bird.realtime.publish(...)`, `.channels.list(...)`, `.members.disconnect(...)`, … */
   readonly realtime: RealtimeResource;
 
@@ -490,6 +494,10 @@ export class BirdClient<const O extends BirdClientOptions = BirdClientOptions> {
       this.core,
       this.#client,
       opts.webhooks,
+    );
+    this.webhookCallbacks = new WebhookCallbacksResource(
+      this.core,
+      this.#client,
     );
     this.realtime = new RealtimeResource(
       this.core,

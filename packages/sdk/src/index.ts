@@ -49,6 +49,18 @@ export type {
 } from "./core/result.js";
 export type { BirdResponse } from "./core/http.js";
 export type {
+  WebhookOAuthProfile,
+  WebhookOAuthProfileTestResponse,
+  WebhooksOauthListQuery,
+  WebhooksOauthCreateParams,
+  WebhooksOauthUpdateParams,
+} from "./resources/webhooksOauth.gen.js";
+export type {
+  WebhookCallbackOAuthHost,
+  WebhookCallbacksOauthHostsListQuery,
+  WebhookCallbacksOauthHostsUpsertParams,
+} from "./resources/webhookCallbacksOauthHosts.gen.js";
+export type {
   EmailMessage,
   EmailSendParams,
   EmailSendBatchParams,
@@ -325,6 +337,10 @@ export type {
   WhatsappSuppressionsAddParams,
 } from "./resources/whatsappSuppressions.gen.js";
 export type {
+  WhatsAppCallingPermission,
+  WhatsappCallingPermissionsListQuery,
+} from "./resources/whatsappCallingPermissions.gen.js";
+export type {
   WhatsAppAgentNotification,
   WhatsappAgentsNotificationsListQuery,
   WhatsappAgentsNotificationsCreateParams,
@@ -565,6 +581,7 @@ export {
   EmailBroadcastParameterProblemPhase,
   EmailBroadcastParameterProblemSeverity,
   EmailBroadcastParameterProblemSite,
+  EmailBroadcastLimitResolutionAction,
   EmailTemplateVariableSource,
   EmailTemplateUseSite,
   EmailTemplateParameterType,
@@ -688,6 +705,7 @@ export type {
   EmailBroadcastParameterProblemPhaseValue,
   EmailBroadcastParameterProblemSeverityValue,
   EmailBroadcastParameterProblemSiteValue,
+  EmailBroadcastLimitResolutionActionValue,
   EmailTemplateVariableSourceValue,
   EmailTemplateUseSiteValue,
   EmailTemplateParameterTypeValue,
