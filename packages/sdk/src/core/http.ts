@@ -84,7 +84,7 @@ export interface CoreDefaults {
 
 const BACKOFF_BASE_MS = 500;
 const BACKOFF_CAP_MS = 8_000;
-const RETRY_AFTER_CAP_MS = 60_000;
+const MAX_RETRY_AFTER_SECONDS = 60;
 
 export class BirdHTTPClient {
   constructor(private readonly defaults: CoreDefaults) {}
@@ -183,10 +183,19 @@ export class BirdHTTPClient {
       if (res.ok || res.status === options.successStatus) {
         return { data: outcome.data as T, response: toBirdResponse(res) };
       }
-      if (!isRetryableStatus(res.status) || attempt >= maxRetries) {
-        throw mapResponseToError(res.status, outcome.error, res.headers);
+      // An adapter may return the headers after its error-body read was aborted.
+      throwIfAborted(options.signal);
+      const retryAfter = parseRetryAfter(res.headers);
+      if (
+        !isRetryableStatus(res.status) ||
+        attempt >= maxRetries ||
+        (retryAfter !== undefined && retryAfter > MAX_RETRY_AFTER_SECONDS)
+      ) {
+        throw mapResponseToError(res.status, outcome.error, res.headers, retryAfter);
       }
-      await sleep(retryDelay(attempt, res.headers), options.signal);
+      const delay =
+        retryAfter === undefined ? backoffDelay(attempt) : retryAfter * 1000;
+      await sleep(delay, options.signal);
     }
   }
 }
@@ -206,14 +215,6 @@ function isRetryableStatus(status: number): boolean {
 function backoffDelay(attempt: number): number {
   const ceiling = Math.min(BACKOFF_CAP_MS, BACKOFF_BASE_MS * 2 ** attempt);
   return Math.random() * ceiling;
-}
-
-/** Honor Retry-After on a retryable response, else fall back to backoff. */
-function retryDelay(attempt: number, headers: Headers): number {
-  const seconds = parseRetryAfter(headers);
-  return seconds === undefined
-    ? backoffDelay(attempt)
-    : Math.min(seconds * 1000, RETRY_AFTER_CAP_MS);
 }
 
 function toBirdResponse(res: Response): BirdResponse {

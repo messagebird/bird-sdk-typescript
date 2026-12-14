@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import * as sdk from "../src/index.js";
 import { BirdError, BirdAPIError, BirdAuthError, BirdRateLimitError } from "../src/index.js";
 import {
@@ -187,15 +187,65 @@ describe("mapResponseToError", () => {
 });
 
 describe("parseRetryAfter", () => {
+  it("keeps an oversized numeric minimum above the retry budget", () => {
+    expect(parseRetryAfter(headers({ "Retry-After": "9".repeat(320) }))).toBe(Number.MAX_SAFE_INTEGER);
+  });
+
   it("returns undefined for an unparseable value", () => {
     expect(parseRetryAfter(headers({ "Retry-After": "soon" }))).toBeUndefined();
   });
 
-  it("parses an HTTP-date into seconds from now", () => {
-    const future = new Date(Date.now() + 120_000).toUTCString();
-    const value = parseRetryAfter(headers({ "Retry-After": future }));
-    expect(value).toBeGreaterThanOrEqual(118);
-    expect(value).toBeLessThanOrEqual(120);
+  it.each([
+    "Sun, 06 Nov 1994 08:49:37 GMT",
+    "Sunday, 06-Nov-94 08:49:37 GMT",
+    "Sun Nov  6 08:49:37 1994",
+  ])("reads the HTTP-date %s in UTC in a non-UTC process", (date) => {
+    vi.stubEnv("TZ", "Asia/Tokyo");
+    const now = vi.spyOn(Date, "now").mockReturnValue(Date.UTC(1994, 10, 6, 8, 47, 37));
+    try {
+      expect(new Date(Date.now()).getTimezoneOffset()).toBe(-540);
+      expect(parseRetryAfter(headers({ "Retry-After": date }))).toBe(120);
+    } finally {
+      now.mockRestore();
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it("reads legacy HTTP dates with only standard UTC date parsing available", () => {
+    const now = vi.spyOn(Date, "now").mockReturnValue(Date.UTC(2026, 10, 6, 8, 47, 37));
+    const nativeParse = Date.parse;
+    const parse = vi.spyOn(Date, "parse").mockImplementation((input) =>
+      /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{3})?Z$/.test(input) ? nativeParse(input) : NaN,
+    );
+    try {
+      expect(parseRetryAfter(headers({ "Retry-After": "Fri Nov  6 08:49:37 2026" }))).toBe(120);
+      expect(parseRetryAfter(headers({ "Retry-After": "Thursday, 06-Nov-70 08:47:37 GMT" }))).toBe(
+        (Date.UTC(2070, 10, 6, 8, 47, 37) - Date.now()) / 1000,
+      );
+      expect(parseRetryAfter(headers({ "Retry-After": "Friday, 06-Nov-76 08:47:38 GMT" }))).toBeUndefined();
+      expect(parseRetryAfter(headers({ "Retry-After": "Fri Nov 31 08:49:37 2026" }))).toBeUndefined();
+    } finally {
+      parse.mockRestore();
+      now.mockRestore();
+    }
+  });
+
+  it.each([
+    ["Fri, 06 Nov 2026 08:49:37 GMT", 120],
+    ["Friday, 06-Nov-26 08:49:37 GMT", 120],
+    ["Ven, 06 Nov 2026 08:49:37 GMT", undefined],
+    ["Vendredi, 06-Nov-26 08:49:37 GMT", undefined],
+    ["Ven Nov  6 08:49:37 2026", undefined],
+    ["Thu, 06 Nov 2026 08:49:37 GMT", undefined],
+    ["Fri, 06-Nov-26 08:49:37 GMT", undefined],
+    ["FRI Nov  6 08:49:37 2026", undefined],
+  ] as const)("checks the HTTP weekday in %s", (date, seconds) => {
+    const now = vi.spyOn(Date, "now").mockReturnValue(Date.UTC(2026, 10, 6, 8, 47, 37));
+    try {
+      expect(parseRetryAfter(headers({ "Retry-After": date }))).toBe(seconds);
+    } finally {
+      now.mockRestore();
+    }
   });
 
   it("a negative Retry-After leaves retryAfter unset on the rate-limit error", () => {

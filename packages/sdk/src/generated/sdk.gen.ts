@@ -595,6 +595,24 @@ import type {
   GetEmailCompetitiveDeclarationSuggestionsData,
   GetEmailCompetitiveDeclarationSuggestionsErrors,
   GetEmailCompetitiveDeclarationSuggestionsResponses,
+  GetEmailCompetitiveExploreBrandData,
+  GetEmailCompetitiveExploreBrandErrors,
+  GetEmailCompetitiveExploreBrandResponses,
+  GetEmailCompetitiveExploreCampaignData,
+  GetEmailCompetitiveExploreCampaignErrors,
+  GetEmailCompetitiveExploreCampaignResponses,
+  GetEmailCompetitiveExploreDomainMeasuresData,
+  GetEmailCompetitiveExploreDomainMeasuresErrors,
+  GetEmailCompetitiveExploreDomainMeasuresResponses,
+  GetEmailCompetitiveExploreEstimateData,
+  GetEmailCompetitiveExploreEstimateErrors,
+  GetEmailCompetitiveExploreEstimateResponses,
+  GetEmailCompetitiveExploreIpData,
+  GetEmailCompetitiveExploreIpErrors,
+  GetEmailCompetitiveExploreIpRangeTotalData,
+  GetEmailCompetitiveExploreIpRangeTotalErrors,
+  GetEmailCompetitiveExploreIpRangeTotalResponses,
+  GetEmailCompetitiveExploreIpResponses,
   GetEmailCompetitiveNotableCampaignsData,
   GetEmailCompetitiveNotableCampaignsErrors,
   GetEmailCompetitiveNotableCampaignsResponses,
@@ -1168,6 +1186,18 @@ import type {
   ListEmailBroadcastsData,
   ListEmailBroadcastsErrors,
   ListEmailBroadcastsResponses,
+  ListEmailCompetitiveExploreCompanyBrandsData,
+  ListEmailCompetitiveExploreCompanyBrandsErrors,
+  ListEmailCompetitiveExploreCompanyBrandsResponses,
+  ListEmailCompetitiveExploreDomainCampaignsData,
+  ListEmailCompetitiveExploreDomainCampaignsErrors,
+  ListEmailCompetitiveExploreDomainCampaignsResponses,
+  ListEmailCompetitiveExploreIndustryBrandsData,
+  ListEmailCompetitiveExploreIndustryBrandsErrors,
+  ListEmailCompetitiveExploreIndustryBrandsResponses,
+  ListEmailCompetitiveExploreIpRangeIpsData,
+  ListEmailCompetitiveExploreIpRangeIpsErrors,
+  ListEmailCompetitiveExploreIpRangeIpsResponses,
   ListEmailMessageRecipientsData,
   ListEmailMessageRecipientsErrors,
   ListEmailMessageRecipientsResponses,
@@ -1447,6 +1477,12 @@ import type {
   SearchEmailCompetitiveBrandsData,
   SearchEmailCompetitiveBrandsErrors,
   SearchEmailCompetitiveBrandsResponses,
+  SearchEmailCompetitiveExploreCampaignsData,
+  SearchEmailCompetitiveExploreCampaignsErrors,
+  SearchEmailCompetitiveExploreCampaignsResponses,
+  SearchEmailCompetitiveExploreEntitiesData,
+  SearchEmailCompetitiveExploreEntitiesErrors,
+  SearchEmailCompetitiveExploreEntitiesResponses,
   SendEmailBroadcastData,
   SendEmailBroadcastErrors,
   SendEmailBroadcastResponses,
@@ -6918,7 +6954,7 @@ export const createEmailLookupBatch = <ThrowOnError extends boolean = false>(
  *
  * Creates a verification and sends the recipient a one-time passcode. Provide an email address, a phone number, or both in `to`. The service sends over one channel at a time and moves to the next planned channel if delivery fails.
  *
- * Calling this again for the same recipient reuses the verification in progress. During the resend cooldown, it returns the current state without sending, so nothing is charged and no send budget is spent. After the cooldown, it sends a fresh passcode, and that send draws on the recipient's hourly send cap exactly as a new verification does, so repeated resends can exhaust the cap and return `429` for the rest of that rolling hour. [Abuse guardrails](/docs/guides/verify/sending-verifications#abuse-guardrails) gives the figures.
+ * Calling this again for the same recipient reuses the verification in progress. During the resend cooldown, it returns the current state without sending, so nothing is charged and no send budget is spent. After the cooldown, it sends a fresh passcode, and that send draws on the recipient's hourly send cap exactly as a new verification does, so repeated resends can exhaust the cap shared across workspaces in the region. The first counted request starts a one-hour window. On `429`, wait for the interval in `Retry-After` before retrying. [Abuse guardrails](/docs/guides/verify/sending-verifications#abuse-guardrails) gives the figures.
  *
  * The `200` response contains the current state, never the passcode. Submit the recipient's passcode with [Check a verification](/docs/api/reference/create-verification-check) before `expires_at`. An invalid recipient returns `422`; exceeding the send rate limit returns `429`.
  *
@@ -6965,7 +7001,9 @@ export const createVerification = <ThrowOnError extends boolean = false>(
  * evidence the recipient failed to verify. Treat your own record of an earlier
  * `success: true` as the outcome, and create a new verification only if the
  * recipient still needs to verify. A `422` indicates an invalid recipient. A
- * `429` means passcodes for a recipient are being checked too quickly.
+ * `429` can mean the same set of recipient addresses has reached the check limit
+ * shared across workspaces in this region. The first counted check starts a one-minute
+ * window. Wait for the interval in `Retry-After` before retrying.
  *
  */
 export const createVerificationCheck = <ThrowOnError extends boolean = false>(
@@ -15005,6 +15043,685 @@ export const getEmailCompetitiveDeclarationSuggestions = <
       },
     ],
     url: "/v1/email/competitive/declaration/suggestions",
+    ...options,
+  });
+
+/**
+ * Search the panel for brands to explore
+ *
+ * Searches the panel's catalog by name and returns the matching brands,
+ * companies, email service providers and industries, best match first, with
+ * at most 100 of each. Look a brand up to see the domains it sends from, or a
+ * company or industry to see its brands.
+ *
+ * The search is free. It needs the workspace's company declared first, so
+ * Competitive Insights can keep the workspace's own sending out of what it
+ * researches: an undeclared workspace is refused with `E24011`.
+ *
+ * An empty list means nothing matched this name. Search for a brand to
+ * watch with `/v1/email/competitive/brands/search`, which returns watchable
+ * brands with the domain watching would track.
+ *
+ */
+export const searchEmailCompetitiveExploreEntities = <
+  ThrowOnError extends boolean = false,
+>(
+  options: Options<SearchEmailCompetitiveExploreEntitiesData, ThrowOnError>,
+): RequestResult<
+  SearchEmailCompetitiveExploreEntitiesResponses,
+  SearchEmailCompetitiveExploreEntitiesErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    SearchEmailCompetitiveExploreEntitiesResponses,
+    SearchEmailCompetitiveExploreEntitiesErrors,
+    ThrowOnError
+  >({
+    security: [
+      { scheme: "bearer", type: "http" },
+      {
+        in: "cookie",
+        name: "bird_session",
+        type: "apiKey",
+      },
+    ],
+    url: "/v1/email/competitive/explore/entities",
+    ...options,
+  });
+
+/**
+ * Get the domains a brand sends from
+ *
+ * Returns the domains a brand sends from, at most 100, with each domain's
+ * estimated volume over the panel's trailing 30 days. They are ordered by the
+ * panel's rank (observed volume), not by `projected_volume`, so the figures
+ * need not descend.
+ *
+ * Domains that are the workspace's own are left out, and
+ * `own_results_excluded` says so. Own sending is outside Competitive
+ * Insights; Inbox Insights covers the workspace's verified sending domains.
+ * Creating a new watchlist entry for a brand that sends from any of the
+ * workspace's own domains is refused (`E24006`). Otherwise the first domain
+ * is the one a new entry would track. Existing entries keep their stored
+ * tracked domains; resuming an entry checks those domains for ownership.
+ *
+ * The lookup is free. It needs the workspace's company declared first
+ * (`E24011`). A brand the panel reports it has no record of is refused with
+ * `E24016`. The panel may also answer an unknown brand with no domains, the
+ * same answer as a brand it knows but has seen no sending from, so an empty
+ * list does not prove the brand exists.
+ *
+ */
+export const getEmailCompetitiveExploreBrand = <
+  ThrowOnError extends boolean = false,
+>(
+  options: Options<GetEmailCompetitiveExploreBrandData, ThrowOnError>,
+): RequestResult<
+  GetEmailCompetitiveExploreBrandResponses,
+  GetEmailCompetitiveExploreBrandErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    GetEmailCompetitiveExploreBrandResponses,
+    GetEmailCompetitiveExploreBrandErrors,
+    ThrowOnError
+  >({
+    security: [
+      { scheme: "bearer", type: "http" },
+      {
+        in: "cookie",
+        name: "bird_session",
+        type: "apiKey",
+      },
+    ],
+    url: "/v1/email/competitive/explore/brands/{brand_id}",
+    ...options,
+  });
+
+/**
+ * List a company's brands
+ *
+ * Returns a company's brands as cursor pages, in the panel's catalog order.
+ * Look a brand up to see the domains it sends from.
+ *
+ * Pages follow the panel's own page numbers: pass `next_cursor` as
+ * `starting_after` for the next page, or `prev_cursor` as `ending_before`
+ * for the previous one. A cursor keeps the page size of the first page, so
+ * `limit` applies to the first page only, and `refresh_cursor` is always
+ * null.
+ *
+ * The lookup is free. It needs the workspace's company declared first
+ * (`E24011`). A company the panel reports it has no record of is refused
+ * with `E24016`. The panel may also answer an unknown company with an empty
+ * first page, so an empty list does not prove the company exists.
+ *
+ */
+export const listEmailCompetitiveExploreCompanyBrands = <
+  ThrowOnError extends boolean = false,
+>(
+  options: Options<ListEmailCompetitiveExploreCompanyBrandsData, ThrowOnError>,
+): RequestResult<
+  ListEmailCompetitiveExploreCompanyBrandsResponses,
+  ListEmailCompetitiveExploreCompanyBrandsErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    ListEmailCompetitiveExploreCompanyBrandsResponses,
+    ListEmailCompetitiveExploreCompanyBrandsErrors,
+    ThrowOnError
+  >({
+    security: [
+      { scheme: "bearer", type: "http" },
+      {
+        in: "cookie",
+        name: "bird_session",
+        type: "apiKey",
+      },
+    ],
+    url: "/v1/email/competitive/explore/companies/{company_id}/brands",
+    ...options,
+  });
+
+/**
+ * List an industry's brands
+ *
+ * Returns an industry's brands as cursor pages, in the panel's catalog
+ * order. An industry can hold over a thousand brands, so search by name to
+ * find a particular one.
+ *
+ * Pages follow the panel's own page numbers: pass `next_cursor` as
+ * `starting_after` for the next page, or `prev_cursor` as `ending_before`
+ * for the previous one. A cursor keeps the page size of the first page, so
+ * `limit` applies to the first page only, and `refresh_cursor` is always
+ * null.
+ *
+ * The lookup is free. It needs the workspace's company declared first
+ * (`E24011`). An industry the panel reports it has no record of is refused
+ * with `E24016`. The panel may also answer an unknown industry with an
+ * empty first page, so an empty list does not prove the industry exists.
+ *
+ */
+export const listEmailCompetitiveExploreIndustryBrands = <
+  ThrowOnError extends boolean = false,
+>(
+  options: Options<ListEmailCompetitiveExploreIndustryBrandsData, ThrowOnError>,
+): RequestResult<
+  ListEmailCompetitiveExploreIndustryBrandsResponses,
+  ListEmailCompetitiveExploreIndustryBrandsErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    ListEmailCompetitiveExploreIndustryBrandsResponses,
+    ListEmailCompetitiveExploreIndustryBrandsErrors,
+    ThrowOnError
+  >({
+    security: [
+      { scheme: "bearer", type: "http" },
+      {
+        in: "cookie",
+        name: "bird_session",
+        type: "apiKey",
+      },
+    ],
+    url: "/v1/email/competitive/explore/industries/{industry_id}/brands",
+    ...options,
+  });
+
+/**
+ * Measure a domain the workspace does not watch
+ *
+ * Returns a domain's figures over a window, for a domain the workspace does not
+ * watch: its volume in total and as a series, placement by mailbox provider,
+ * campaign cadence, read rate, and the email service providers it sends through.
+ * Name the figures in `metrics`; each comes back with its own `status`, and those
+ * not asked for are absent.
+ *
+ * Volume, placement and read rate cover the window. Cadence is averaged over the
+ * whole weeks between `from` and now, at least one and at most 52, even when
+ * the window ends in the past; `weeks` says how many. The providers and list size come from the panel's own
+ * trailing 30 days. The volume series is daily for windows up to 31 days, weekly up
+ * to 182 and monthly beyond, and its first and last buckets are cut to the window.
+ *
+ * Each metric is charged as one unit from the organization's wallet, including in
+ * the dashboard and when the panel observed nothing in the window. An answer a
+ * panel failure cut short is free: the failed metric reports `unavailable`.
+ * Repeating a request whose answer was charged returns that answer again for free
+ * within 24 hours, with `replayed` set; pass `refresh=true` to read the panel again.
+ * An answer a failure cut short is not saved, so repeating it reads the panel again
+ * and is charged when it comes back whole. Price a request first with the Explore
+ * estimate.
+ *
+ * Below the Scale plans, an organization can explore one registrable domain on at
+ * most 3 UTC days per calendar month; a further day is refused with `E24012`. A
+ * window starting before the plan's history limit is refused with `E24013`.
+ *
+ * The request is refused, and nothing charged, when the workspace has not declared
+ * its company (`E24011`), the domain is the workspace's own (`E24014`), a watched
+ * brand tracks it (`E24015`, read the watched brand instead), the panel does not
+ * know it (`E24016`), the wallet cannot pay (`E03000`) or the caller's monthly spend
+ * cap would be passed (`E24007`); both of the last two are HTTP 402.
+ *
+ */
+export const getEmailCompetitiveExploreDomainMeasures = <
+  ThrowOnError extends boolean = false,
+>(
+  options: Options<GetEmailCompetitiveExploreDomainMeasuresData, ThrowOnError>,
+): RequestResult<
+  GetEmailCompetitiveExploreDomainMeasuresResponses,
+  GetEmailCompetitiveExploreDomainMeasuresErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    GetEmailCompetitiveExploreDomainMeasuresResponses,
+    GetEmailCompetitiveExploreDomainMeasuresErrors,
+    ThrowOnError
+  >({
+    querySerializer: { parameters: { metrics: { array: { explode: false } } } },
+    security: [
+      { scheme: "bearer", type: "http" },
+      {
+        in: "cookie",
+        name: "bird_session",
+        type: "apiKey",
+      },
+    ],
+    url: "/v1/email/competitive/explore/domains/{domain}/measures",
+    ...options,
+  });
+
+/**
+ * List the campaigns of a domain the workspace does not watch
+ *
+ * Returns one page of the campaigns an email panel observed a domain sending over
+ * a window, for a domain the workspace does not watch. Campaigns come newest first
+ * by when the panel first saw them, and each names the domain that sent it.
+ *
+ * The first page pins the window: `from` and `to` are inclusive UTC days, `to`
+ * defaults to today and `from` to 30 days before `to`.
+ * Pass `next_cursor` as `starting_after` for the next page, or `prev_cursor` as
+ * `ending_before` for the previous one, with the same `domain`, `from` and `to`
+ * as the first page. Every page covers the same window and keeps the
+ * first page's size, so `limit` applies to the first page only. `refresh_cursor` is
+ * always null: a new first request shows campaigns that arrived since. The panel
+ * records some campaigns hours after it first saw them, and one that arrives
+ * mid-traversal can shift the rows behind it, so a later page can repeat a row or
+ * miss one. It appears after restarting from a refreshed first page. A row whose from address
+ * names no domain shows the listed domain and cannot be opened on its own.
+ *
+ * Each page is charged as one unit from the organization's wallet, including in the
+ * dashboard and when the page is empty. When the panel does not report its total
+ * page count, a full page can include a next cursor that leads to an empty, charged
+ * final page. Repeating the same page within 24 hours
+ * returns it again for free, with `replayed` set, and going back to the first page
+ * returns the one this traversal started from; pass `refresh=true` to read the
+ * panel again. Price a page first with the Explore estimate.
+ *
+ * Below the Scale plans, an organization can explore one registrable domain on at
+ * most 3 UTC days per calendar month; a further day is refused with `E24012`. Later
+ * pages count on the first page's day while that page's purchase is kept, 24 hours
+ * from its payment, and at most until the end of the next UTC day, so a traversal
+ * continued past midnight soon after usually needs no new one. After that a page
+ * counts the current day, as a new request would: page one bought at 01:00 on
+ * Monday and continued on Tuesday afternoon counts Tuesday. A window starting before the plan's history limit is refused
+ * with `E24013`, including on a later page whose pinned window has since passed it.
+ *
+ * The request is refused, and nothing charged, when the workspace has not declared
+ * its company (`E24011`), the domain is the workspace's own (`E24014`), a watched
+ * brand tracks it (`E24015`, list the watched brand's campaigns instead), the panel
+ * does not know it (`E24016`), the wallet cannot pay (`402`) or the caller's
+ * monthly spend cap would be passed (`E24007`). A cursor from another list, domain
+ * or window is refused as invalid.
+ *
+ */
+export const listEmailCompetitiveExploreDomainCampaigns = <
+  ThrowOnError extends boolean = false,
+>(
+  options: Options<
+    ListEmailCompetitiveExploreDomainCampaignsData,
+    ThrowOnError
+  >,
+): RequestResult<
+  ListEmailCompetitiveExploreDomainCampaignsResponses,
+  ListEmailCompetitiveExploreDomainCampaignsErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    ListEmailCompetitiveExploreDomainCampaignsResponses,
+    ListEmailCompetitiveExploreDomainCampaignsErrors,
+    ThrowOnError
+  >({
+    security: [
+      { scheme: "bearer", type: "http" },
+      {
+        in: "cookie",
+        name: "bird_session",
+        type: "apiKey",
+      },
+    ],
+    url: "/v1/email/competitive/explore/domains/{domain}/campaigns",
+    ...options,
+  });
+
+/**
+ * Search every sender's campaigns by subject, body or sender
+ *
+ * Returns one page of the campaigns an email panel observed across every sender,
+ * matching a search, over a window. Campaigns come newest first by when the panel
+ * first saw them, and each names the domain that sent it.
+ *
+ * Search by `subject` or by `body`, not both. Subject matching ignores case.
+ * Body matching finds whole words in any case, requiring every word in any order;
+ * it has no phrase or partial-word match, and because the body includes footer
+ * text, boilerplate words match widely. Narrow the search to one sender with
+ * `brand_id`, `sending_domain` or `from_address`, or widen it to an industry or an
+ * email service provider with `industry_id` or `esp_id`; `only_commercial` keeps
+ * commercial email only. A search needs at least one filter other than
+ * `only_commercial`, and the panel can refuse other searches as too broad; both
+ * are refused as invalid and nothing is charged.
+ *
+ * The first page pins the window and the filters: `from` and `to` are inclusive
+ * UTC days, `to` defaults to today and `from` to 30 days before `to`. Pass `next_cursor` as `starting_after` for the next page, or
+ * `prev_cursor` as `ending_before` for the previous one, with the same filters,
+ * `from` and `to` as the first page. Every page covers the same window
+ * and keeps the first page's size, so `limit` applies to the first page only.
+ * `refresh_cursor` is always null: a new first request shows campaigns that
+ * arrived since. The panel records some campaigns hours after it first saw them,
+ * and one recorded mid-traversal can shift the rows behind it, so a later page can
+ * repeat a row or miss one. It appears after restarting from a refreshed first
+ * page.
+ *
+ * Each page is charged as one unit from the organization's wallet, including in the
+ * dashboard and when the page is empty: a page with `body` as a body search, and
+ * any other page as a campaign search. Campaigns sent from the workspace's own
+ * domains are left out, with `own_results_excluded` set, and the page is still
+ * charged. Repeating the same page within 24 hours returns it again for free, with
+ * `replayed` set, and going back to the first page returns the one this traversal
+ * started from; pass `refresh=true` to read the panel again. Price a page first
+ * with the Explore estimate.
+ *
+ * Below the Scale plans, an organization can explore one registrable domain on at
+ * most 3 UTC days per calendar month. A search narrowed by `sending_domain`,
+ * `from_address` or `brand_id` uses a day for each of their registrable domains; a
+ * brand counts its top sending domain, the one watching it would track, read again
+ * on every page. With both a brand and a domain filter, both targets are checked.
+ * Returned rows do not add day targets: a search without a narrowing sender
+ * filter counts no day, even when it returns a sender whose days are used or
+ * a watched sender. Such pages are still charged. A further day is refused with `E24012`. Later pages count on the
+ * first page's day while that page's purchase is kept, 24 hours from its payment,
+ * and at most until the end of the next UTC day, so a traversal continued past
+ * midnight soon after usually needs no new one, unless the brand's top domain has
+ * changed. After that a page counts the current day, as a new request would. A
+ * window starting before the plan's history limit is refused with `E24013`,
+ * including on a later page whose pinned window has since passed it.
+ *
+ * The request is refused, and nothing charged, when the workspace has not declared
+ * its company (`E24011`), a narrowing domain or the brand's top domain is the
+ * workspace's own (`E24014`), the workspace watches the brand or a watched brand
+ * tracks a narrowing domain (`E24015`, list the watched brand's campaigns
+ * instead; that list has no subject or body filter), the panel knows no sending domain for the brand (`E24016`), the wallet
+ * cannot pay (`402`) or the caller's monthly spend cap would be passed (`E24007`).
+ * A cursor from another list, other filters or another window is refused as
+ * invalid.
+ *
+ */
+export const searchEmailCompetitiveExploreCampaigns = <
+  ThrowOnError extends boolean = false,
+>(
+  options?: Options<SearchEmailCompetitiveExploreCampaignsData, ThrowOnError>,
+): RequestResult<
+  SearchEmailCompetitiveExploreCampaignsResponses,
+  SearchEmailCompetitiveExploreCampaignsErrors,
+  ThrowOnError
+> =>
+  (options?.client ?? client).get<
+    SearchEmailCompetitiveExploreCampaignsResponses,
+    SearchEmailCompetitiveExploreCampaignsErrors,
+    ThrowOnError
+  >({
+    security: [
+      { scheme: "bearer", type: "http" },
+      {
+        in: "cookie",
+        name: "bird_session",
+        type: "apiKey",
+      },
+    ],
+    url: "/v1/email/competitive/explore/campaigns",
+    ...options,
+  });
+
+/**
+ * Open a campaign from a domain the workspace does not watch
+ *
+ * Returns one campaign an email panel observed, by its identifier, for a domain the
+ * workspace does not watch. It carries the same figures as the campaign's row in a
+ * domain's campaign list.
+ *
+ * Opening a campaign is charged as one unit from the organization's wallet,
+ * including in the dashboard, and counts no exploration day. Repeating the same
+ * request within 24 hours returns that answer again for free, with `replayed` set;
+ * pass `refresh=true` to read the panel again. Price it first with the Explore
+ * estimate.
+ *
+ * Who sent the campaign and when are known only once the panel is read, so these
+ * refusals come after the read and are free: a campaign last seen before the plan's
+ * history limit (`E24013`), one sent from the workspace's own domain (`E24014`) and
+ * one sent from a domain a watched brand tracks (`E24015`, open it through the
+ * watched brand instead). An identifier the panel has no campaign for, an entry the
+ * panel assembled from a day of low-volume sending, and a campaign recorded without
+ * a subject, a first sighting or a sending domain are not found (`E24004`). A
+ * campaign list shows such a row under the listed domain, but it cannot be opened
+ * on its own.
+ *
+ * The request is also refused, and nothing charged, when the workspace has not
+ * declared its company (`E24011`), the wallet cannot pay (`402`) or the caller's
+ * monthly spend cap would be passed (`E24007`).
+ *
+ */
+export const getEmailCompetitiveExploreCampaign = <
+  ThrowOnError extends boolean = false,
+>(
+  options: Options<GetEmailCompetitiveExploreCampaignData, ThrowOnError>,
+): RequestResult<
+  GetEmailCompetitiveExploreCampaignResponses,
+  GetEmailCompetitiveExploreCampaignErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    GetEmailCompetitiveExploreCampaignResponses,
+    GetEmailCompetitiveExploreCampaignErrors,
+    ThrowOnError
+  >({
+    security: [
+      { scheme: "bearer", type: "http" },
+      {
+        in: "cookie",
+        name: "bird_session",
+        type: "apiKey",
+      },
+    ],
+    url: "/v1/email/competitive/explore/campaigns/{campaign_id}",
+    ...options,
+  });
+
+/**
+ * Estimate the cost of an Explore read
+ *
+ * Estimates what one fresh Explore read would cost right now, without making it,
+ * and whether anything would refuse it. Name the read in `operation` and pass the
+ * parameters it takes. Calling this endpoint is free and counts no exploration
+ * day. It reads nothing from the panel, except that a search narrowed by
+ * `brand_id` looks up the brand's top sending domain, as the search itself does,
+ * for free.
+ *
+ * A domain's campaign list and a campaign search are priced as their first page:
+ * every page costs the same one unit, so the estimate takes no cursor or page
+ * size. A later page can count on its first page's day, while that page's
+ * purchase is kept (24 hours from its payment) and at most until the end of the
+ * next UTC day, so after UTC midnight the estimate can show a new day that the
+ * later page will not count. A search with `body` is a body search: estimate it
+ * as `body_search`, and any other search as `campaign_search`; a mismatch is
+ * refused as invalid.
+ *
+ * The estimate refuses a request the read would refuse before reading: an
+ * undeclared company (`E24011`), a window beyond the plan's history (`E24013`), a
+ * target that is the workspace's own or one of the organization's dedicated IP
+ * addresses (`E24014`), or one a watched brand tracks
+ * (`E24015`). Opening a campaign is checked against the history limit, own domains
+ * and watched brands only once the panel says who sent it, so the estimate cannot
+ * see those refusals. Nor can it see a target the panel does not know (`E24016`)
+ * or a campaign it has no record of (`E24004`), which only the read finds; an
+ * identifier no campaign can have, zero or too large, is refused with `E24004`
+ * here too, and a searched brand the panel knows no sending domain for with
+ * `E24016`. A read
+ * the day limit, the wallet or a spend cap would refuse is still priced, with
+ * `blocked_by` naming the first reason, and `exploration` shows each target's days
+ * this month.
+ *
+ * The estimate is advisory: it reserves nothing, and the wallet, caps and day usage
+ * can change before the read. A repeat of a read whose answer was charged returns
+ * that answer for free within 24 hours, which this estimate does not consider.
+ *
+ */
+export const getEmailCompetitiveExploreEstimate = <
+  ThrowOnError extends boolean = false,
+>(
+  options: Options<GetEmailCompetitiveExploreEstimateData, ThrowOnError>,
+): RequestResult<
+  GetEmailCompetitiveExploreEstimateResponses,
+  GetEmailCompetitiveExploreEstimateErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    GetEmailCompetitiveExploreEstimateResponses,
+    GetEmailCompetitiveExploreEstimateErrors,
+    ThrowOnError
+  >({
+    querySerializer: { parameters: { metrics: { array: { explode: false } } } },
+    security: [
+      { scheme: "bearer", type: "http" },
+      {
+        in: "cookie",
+        name: "bird_session",
+        type: "apiKey",
+      },
+    ],
+    url: "/v1/email/competitive/explore/estimate",
+    ...options,
+  });
+
+/**
+ * Research an IPv4 address
+ *
+ * Returns what the email panel saw sent from one IPv4 address over a window: its
+ * volume, campaign count, the days it was first and last seen, whether it is
+ * blocklisted, the sending domains on it, placement by mailbox provider and a sample
+ * of its campaigns.
+ *
+ * These are whole-IP figures. A shared address carries many senders, and the figures
+ * cover all of them, including the workspace's own sending through it. The
+ * workspace's own domains are left out of `domains` and `sample_campaigns`, with
+ * `own_results_excluded` set; the figures are not reduced.
+ *
+ * The read is charged as one unit from the organization's wallet, including in the
+ * dashboard. Repeating a request whose answer was charged returns that answer again
+ * for free within 24 hours, with `replayed` set; pass `refresh=true` to read the
+ * panel again. IP research counts no exploration day.
+ *
+ * The request is refused, and nothing charged, when the workspace has not declared
+ * its company (`E24011`), the window starts before the plan's history limit
+ * (`E24013`), the address is one of the organization's dedicated IPs (`E24014`), the
+ * panel saw no mail from it in the window (`E24016`), the wallet cannot pay
+ * (`E03000`) or the caller's monthly spend cap would be passed (`E24007`); both of
+ * the last two are HTTP 402.
+ *
+ */
+export const getEmailCompetitiveExploreIp = <
+  ThrowOnError extends boolean = false,
+>(
+  options: Options<GetEmailCompetitiveExploreIpData, ThrowOnError>,
+): RequestResult<
+  GetEmailCompetitiveExploreIpResponses,
+  GetEmailCompetitiveExploreIpErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    GetEmailCompetitiveExploreIpResponses,
+    GetEmailCompetitiveExploreIpErrors,
+    ThrowOnError
+  >({
+    security: [
+      { scheme: "bearer", type: "http" },
+      {
+        in: "cookie",
+        name: "bird_session",
+        type: "apiKey",
+      },
+    ],
+    url: "/v1/email/competitive/explore/ips/{ip}",
+    ...options,
+  });
+
+/**
+ * Get an IPv4 range's total volume
+ *
+ * Returns the email panel's volume across an IPv4 range over a window: inbox and spam
+ * counts as the panel's members received them, and projected to the estimated mailbox
+ * population. The range runs from `start_ip` to `start_ip` with its last octet
+ * replaced by `last_block`, inclusive, so it holds at most 256 addresses.
+ *
+ * These are whole-range figures: they cover every sender on the addresses, including
+ * any of the workspace's own sending through a shared address. They are not the sum
+ * of a range scan's per-address volumes, which the panel counts differently.
+ *
+ * The read is charged as one unit from the organization's wallet, including in the
+ * dashboard and when the range had no traffic. Repeating a request whose answer was
+ * charged returns that answer again for free within 24 hours, with `replayed` set;
+ * pass `refresh=true` to read the panel again. IP research counts no exploration day.
+ *
+ * The request is refused, and nothing charged, when the workspace has not declared
+ * its company (`E24011`), the window starts before the plan's history limit
+ * (`E24013`), the range holds one of the organization's dedicated IPs (`E24014`),
+ * the wallet cannot pay (`E03000`) or the caller's monthly spend cap would be passed
+ * (`E24007`); both of the last two are HTTP 402.
+ *
+ */
+export const getEmailCompetitiveExploreIpRangeTotal = <
+  ThrowOnError extends boolean = false,
+>(
+  options: Options<GetEmailCompetitiveExploreIpRangeTotalData, ThrowOnError>,
+): RequestResult<
+  GetEmailCompetitiveExploreIpRangeTotalResponses,
+  GetEmailCompetitiveExploreIpRangeTotalErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    GetEmailCompetitiveExploreIpRangeTotalResponses,
+    GetEmailCompetitiveExploreIpRangeTotalErrors,
+    ThrowOnError
+  >({
+    security: [
+      { scheme: "bearer", type: "http" },
+      {
+        in: "cookie",
+        name: "bird_session",
+        type: "apiKey",
+      },
+    ],
+    url: "/v1/email/competitive/explore/ip-ranges/{start_ip}/total",
+    ...options,
+  });
+
+/**
+ * Scan an IPv4 range address by address
+ *
+ * Returns what the email panel saw sent from each address in an IPv4 range over a
+ * window, one row per address with traffic: its volume, campaign count, the days it
+ * was first and last seen, whether it is blocklisted, its sending domains and its
+ * placement by mailbox provider. The range runs from `start_ip` to `start_ip` with
+ * its last octet replaced by `last_block`, inclusive, so it holds at most 256
+ * addresses.
+ *
+ * Each row's figures are whole-IP figures that cover every sender on the address. The
+ * organization's own dedicated IP addresses are left out, and so are the workspace's
+ * own domains within each row, with `own_results_excluded` set. The per-address
+ * volumes do not add up to the range total, which the panel counts differently.
+ *
+ * The scan is charged as one unit from the organization's wallet, including in the
+ * dashboard and when no address had traffic. Repeating a request whose answer was
+ * charged returns that answer again for free within 24 hours, with `replayed` set;
+ * pass `refresh=true` to read the panel again. IP research counts no exploration day.
+ *
+ * The request is refused, and nothing charged, when the workspace has not declared
+ * its company (`E24011`), every address in the range is one of the organization's
+ * dedicated IPs (`E24014`), the window starts before the plan's history limit
+ * (`E24013`), the wallet cannot pay (`E03000`) or the caller's monthly spend cap
+ * would be passed (`E24007`); both of the last two are HTTP 402.
+ *
+ */
+export const listEmailCompetitiveExploreIpRangeIps = <
+  ThrowOnError extends boolean = false,
+>(
+  options: Options<ListEmailCompetitiveExploreIpRangeIpsData, ThrowOnError>,
+): RequestResult<
+  ListEmailCompetitiveExploreIpRangeIpsResponses,
+  ListEmailCompetitiveExploreIpRangeIpsErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    ListEmailCompetitiveExploreIpRangeIpsResponses,
+    ListEmailCompetitiveExploreIpRangeIpsErrors,
+    ThrowOnError
+  >({
+    security: [
+      { scheme: "bearer", type: "http" },
+      {
+        in: "cookie",
+        name: "bird_session",
+        type: "apiKey",
+      },
+    ],
+    url: "/v1/email/competitive/explore/ip-ranges/{start_ip}/ips",
     ...options,
   });
 

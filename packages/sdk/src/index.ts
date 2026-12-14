@@ -897,6 +897,52 @@ export type {
 } from "./resources/emailCompetitiveDeclaration.gen.js";
 
 export type {
+  EmailCompetitiveExploreEntities,
+  EmailCompetitiveExploreEstimate,
+  EmailCompetitiveExploreEstimateQuery,
+  EmailCompetitiveExploreSearchQuery,
+} from "./resources/emailCompetitiveExplore.gen.js";
+
+export type {
+  EmailCompetitiveExploreMeasures,
+  EmailCompetitiveExploreDomainsMeasuresGetQuery,
+} from "./resources/emailCompetitiveExploreDomainsMeasures.gen.js";
+
+export type {
+  EmailCompetitiveExploreCampaign,
+  EmailCompetitiveExploreDomainsCampaignsListQuery,
+} from "./resources/emailCompetitiveExploreDomainsCampaigns.gen.js";
+
+export type {
+  EmailCompetitiveExploreCampaignsGetQuery,
+  EmailCompetitiveExploreCampaignsSearchQuery,
+} from "./resources/emailCompetitiveExploreCampaigns.gen.js";
+
+export type {
+  EmailCompetitiveExploreIp,
+  EmailCompetitiveExploreIpsGetQuery,
+} from "./resources/emailCompetitiveExploreIps.gen.js";
+
+export type {
+  EmailCompetitiveExploreIpRangeTotal,
+  EmailCompetitiveExploreIpRangesTotalGetQuery,
+} from "./resources/emailCompetitiveExploreIpRangesTotal.gen.js";
+
+export type {
+  EmailCompetitiveExploreIpRangeScan,
+  EmailCompetitiveExploreIpRangesIpsListQuery,
+} from "./resources/emailCompetitiveExploreIpRangesIps.gen.js";
+
+export type { EmailCompetitiveExploreBrand } from "./resources/emailCompetitiveExploreBrands.gen.js";
+
+export type {
+  EmailCompetitiveExploreBrandRef,
+  EmailCompetitiveExploreCompaniesBrandsListQuery,
+} from "./resources/emailCompetitiveExploreCompaniesBrands.gen.js";
+
+export type { EmailCompetitiveExploreIndustriesBrandsListQuery } from "./resources/emailCompetitiveExploreIndustriesBrands.gen.js";
+
+export type {
   EmailCompetitiveWatchlist,
   EmailCompetitiveNotableFeed,
   EmailCompetitiveWatchlistGetQuery,

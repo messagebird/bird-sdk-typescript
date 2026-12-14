@@ -460,6 +460,8 @@ export type ListEnvelopeWithTotal = ListEnvelope & {
   total?: number | null;
 };
 
+export type OrganizationId = string;
+
 export type EmailBlockId = string;
 
 export type AssetId = string;
@@ -521,8 +523,6 @@ export type Region = "us1" | "eu1";
 export type CurrencyCode = string;
 
 export type ProductId = string;
-
-export type OrganizationId = string;
 
 /**
  * IANA timezone identifier, such as `America/New_York`, `Europe/Amsterdam`, or `UTC`.
@@ -23841,7 +23841,7 @@ export type EmailCompetitiveWatchlistBrand = Timestamps & {
 };
 
 /**
- * What this request was charged, net of tax, in the organization's wallet currency. Zero when it was free: covered by included requests, returned again within 24 hours, cut short by a panel failure, or viewed in the dashboard. An answer with no data is charged like any other. `null` when the amount could not be read: Billing could not report the amount of a charge it made, or the wallet currency of a free request could not be read.
+ * What this request was charged, net of tax, in the organization's wallet currency. Zero when it was free: covered by included requests, returned again within 24 hours, cut short by a panel failure, or a watched-brand read viewed in the dashboard (Explore reads are charged in the dashboard too). An answer with no data is charged like any other. `null` when the amount could not be read: Billing could not report the amount of a charge it made, or the wallet currency of a free request could not be read.
  *
  */
 export type EmailCompetitiveCost = {
@@ -24744,6 +24744,799 @@ export type EmailCompetitiveDeclarationSuggestions = {
    * `true` when some verified sending domains were not looked up. One request looks up eight names, and a subdomain and its registered domain count as two.
    */
   truncated: boolean;
+};
+
+/**
+ * A brand in the panel's catalog.
+ */
+export type EmailCompetitiveExploreBrandRef = {
+  brand_id: EmailCompetitiveBrandId;
+  /**
+   * The brand's name.
+   */
+  name: string;
+};
+
+/**
+ * A company in the panel's catalog, which owns one or more brands.
+ */
+export type EmailCompetitiveExploreCompanyRef = {
+  company_id: EmailCompetitiveCompanyId;
+  /**
+   * The company's name.
+   */
+  name: string;
+};
+
+/**
+ * Identifier of an email service provider in the panel's catalog. It is a string for the same reason a brand id is: the values are wide enough that a client storing every number as a floating point value would round them.
+ *
+ */
+export type EmailCompetitiveEspId = string;
+
+/**
+ * An email service provider in the panel's catalog.
+ */
+export type EmailCompetitiveExploreEspRef = {
+  esp_id: EmailCompetitiveEspId;
+  /**
+   * The email service provider's name.
+   */
+  name: string;
+};
+
+/**
+ * Identifier of an industry in the panel's catalog. It is a string for the same reason a brand id is: the values are wide enough that a client storing every number as a floating point value would round them.
+ *
+ */
+export type EmailCompetitiveIndustryId = string;
+
+/**
+ * An industry in the panel's catalog.
+ */
+export type EmailCompetitiveExploreIndustryRef = {
+  industry_id: EmailCompetitiveIndustryId;
+  /**
+   * The industry's name.
+   */
+  name: string;
+};
+
+/**
+ * The brands, companies, email service providers and industries whose names match the search, best match first, with at most 100 of each.
+ *
+ */
+export type EmailCompetitiveExploreEntities = {
+  /**
+   * Matching brands. Look one up to see the domains it sends from.
+   */
+  brands: Array<EmailCompetitiveExploreBrandRef>;
+  /**
+   * Matching companies. Look one up to see its brands.
+   */
+  companies: Array<EmailCompetitiveExploreCompanyRef>;
+  /**
+   * Matching email service providers.
+   */
+  esps: Array<EmailCompetitiveExploreEspRef>;
+  /**
+   * Matching industries. Look one up to see its brands.
+   */
+  industries: Array<EmailCompetitiveExploreIndustryRef>;
+};
+
+/**
+ * One domain a brand sends from.
+ */
+export type EmailCompetitiveExploreBrandDomain = {
+  /**
+   * The sending domain.
+   */
+  domain: string;
+  /**
+   * Estimated messages sent from this domain over the panel's trailing 30 days, scaled from the panel's sample to the whole market. The list is not ordered by this figure.
+   *
+   */
+  projected_volume: number;
+};
+
+/**
+ * A brand in the panel's catalog and the domains it sends from.
+ */
+export type EmailCompetitiveExploreBrand = {
+  brand_id: EmailCompetitiveBrandId;
+  /**
+   * The domains the brand sends from, at most 100, ordered by the panel's rank (observed volume), not by `projected_volume`, so the figures need not descend. If `own_results_excluded` is true, creating a new watchlist entry is refused (`E24006`). Otherwise the first domain is the one a new entry would track. Existing entries keep their stored tracked domains; resuming an entry checks those domains for ownership.
+   *
+   */
+  domains: Array<EmailCompetitiveExploreBrandDomain>;
+  /**
+   * Whether eligible domains were omitted because of the 100-domain limit. Own-domain filtering is reported separately in `own_results_excluded`.
+   */
+  truncated: boolean;
+  /**
+   * Whether domains that are the workspace's own were left out. Own sending is outside Competitive Insights; Inbox Insights covers the workspace's verified sending domains.
+   */
+  own_results_excluded: boolean;
+};
+
+export type ExploreCatalogListEnvelope = {
+  /**
+   * Cursor for the next page. Pass back as `starting_after` to advance forward. `null` when no next page exists.
+   */
+  next_cursor: string | null;
+  /**
+   * Cursor for the previous page. Pass back as `ending_before` to step backward. `null` when no previous page exists.
+   */
+  prev_cursor: string | null;
+  /**
+   * Always null. The panel catalog supports page navigation, not refresh anchors.
+   */
+  refresh_cursor: string | null;
+};
+
+/**
+ * One page of a company's or an industry's brands, in the panel's catalog order. Pages follow the panel's own page numbers: `next_cursor` and `prev_cursor` name the next and previous page, `refresh_cursor` is always null, and a cursor keeps the size of the first page, so `limit` applies to the first page only.
+ *
+ */
+export type EmailCompetitiveExploreBrandList = {
+  data: Array<EmailCompetitiveExploreBrandRef>;
+} & ExploreCatalogListEnvelope;
+
+/**
+ * A sending domain to research, such as `e.jcrew.com`. Case and a trailing dot are ignored. The day limit counts its registrable domain (`jcrew.com`), so every subdomain of one registrable domain shares its days.
+ *
+ */
+export type EmailCompetitiveExploreDomain = string;
+
+/**
+ * One figure Measure reads, each charged as one unit:
+ *
+ * - `volume`: the domain's total volume over the window and its volume series.
+ * - `placement`: how each mailbox provider placed its mail over the window.
+ * - `cadence`: average campaigns per week over the whole weeks between `from` and
+ *   now, at least one and at most 52.
+ * - `read_rate`: the share of its mail panel members read over the window.
+ * - `esp`: the email service providers it sends through and its estimated list size,
+ *   over the panel's trailing 30 days.
+ *
+ */
+export type EmailCompetitiveExploreMetric =
+  "volume" | "placement" | "cadence" | "read_rate" | "esp";
+
+/**
+ * The window an Explore answer covers, as UTC dates, both inclusive.
+ */
+export type EmailCompetitiveExplorePeriod = {
+  /**
+   * First UTC day of the window, inclusive.
+   */
+  from: string;
+  /**
+   * Last UTC day of the window, inclusive.
+   */
+  to: string;
+};
+
+/**
+ * Volume over the whole window. Raw counts are what the panel's members received; projected counts scale them to the estimated mailbox population.
+ *
+ */
+export type EmailCompetitiveExploreVolumeTotal = {
+  /**
+   * Messages panel members received in the inbox.
+   */
+  raw_inbox: number;
+  /**
+   * Messages panel members received in spam.
+   */
+  raw_spam: number;
+  /**
+   * Estimated inbox deliveries across all mailboxes.
+   */
+  projected_inbox: number;
+  /**
+   * Estimated spam deliveries across all mailboxes.
+   */
+  projected_spam: number;
+};
+
+/**
+ * The width of each series bucket, which the panel sets from the window's length:
+ *
+ * - `day` for windows up to 31 days.
+ * - `week` for windows up to 182 days.
+ * - `month` (calendar months) beyond that.
+ *
+ * `null` when the series could not be read or holds no bucket.
+ *
+ */
+export type EmailCompetitiveExploreVolumeGrain =
+  "day" | "week" | "month" | null;
+
+/**
+ * Volume over one bucket of the series: a UTC day, a week (Monday to Sunday) or a calendar month. The first and last buckets are cut to the window, so none reaches outside it.
+ *
+ */
+export type EmailCompetitiveExploreVolumeBucket = {
+  /**
+   * First UTC day of the bucket, inclusive.
+   */
+  period_start: string;
+  /**
+   * Last UTC day of the bucket, inclusive.
+   */
+  period_end: string;
+  /**
+   * Messages panel members received in the inbox.
+   */
+  raw_inbox: number;
+  /**
+   * Messages panel members received in spam.
+   */
+  raw_spam: number;
+  /**
+   * Estimated inbox deliveries across all mailboxes.
+   */
+  projected_inbox: number;
+  /**
+   * Estimated spam deliveries across all mailboxes.
+   */
+  projected_spam: number;
+};
+
+/**
+ * The domain's volume over the window, in total and as a series.
+ */
+export type EmailCompetitiveExploreVolume = {
+  /**
+   * `ok` when the panel observed mail in the window, `no_data` when it observed none (every figure zero), and `unavailable` when the figures could not be read this time. Measure never reports `not_in_panel`: a domain the panel does not know is refused with `E24016`.
+   *
+   */
+  readonly status: EmailCompetitivePanelStatus;
+  /**
+   * Volume over the whole window; null when `status` is `unavailable`.
+   */
+  readonly total: EmailCompetitiveExploreVolumeTotal | null;
+  readonly grain: EmailCompetitiveExploreVolumeGrain;
+  /**
+   * The window's buckets, oldest first. Empty when `status` is `unavailable`.
+   */
+  readonly series: Array<EmailCompetitiveExploreVolumeBucket>;
+};
+
+/**
+ * How one mailbox provider placed the domain's mail over the window.
+ */
+export type EmailCompetitiveExplorePlacementRow = {
+  /**
+   * The provider this row describes.
+   */
+  readonly mailbox_provider: EmailCompetitivePanelMailboxProvider;
+  /**
+   * Share of the domain's mail this provider put in the inbox, as a fraction.
+   */
+  readonly inbox_rate: number;
+  /**
+   * Share of the domain's mail this provider put in spam, as a fraction.
+   */
+  readonly spam_rate: number;
+};
+
+/**
+ * Placement by mailbox provider over the window.
+ */
+export type EmailCompetitiveExplorePlacement = {
+  /**
+   * `ok` when the panel published a breakdown, `no_data` when it published none for the window, and `unavailable` when it could not be read this time.
+   *
+   */
+  readonly status: EmailCompetitivePanelStatus;
+  /**
+   * One row per provider the panel observed, in the order it returned them.
+   */
+  readonly providers: Array<EmailCompetitiveExplorePlacementRow>;
+};
+
+/**
+ * How often the domain sends campaigns. The panel averages whole weeks counted back from now, so this covers the whole weeks between `from` and now (at least one and at most 52), not the window's end: for a window ending in the past it spans more than the window, and for a start less than a week ago it spans the last 7 days.
+ *
+ */
+export type EmailCompetitiveExploreCadence = {
+  /**
+   * `ok` when the domain sent campaigns in those weeks, `no_data` when it sent none, and `unavailable` when the figure could not be read this time.
+   *
+   */
+  readonly status: EmailCompetitivePanelStatus;
+  /**
+   * Average campaigns per week; null unless `status` is `ok`.
+   */
+  readonly campaigns_per_week: number | null;
+  /**
+   * The whole weeks the average covers, counted back from now: the complete weeks between `from` and today, at least one and at most 52, the most the panel averages.
+   *
+   */
+  readonly weeks: number;
+};
+
+/**
+ * The share of the domain's mail that panel members read over the window. A panel read rate is not an open rate.
+ *
+ */
+export type EmailCompetitiveExploreReadRate = {
+  /**
+   * `ok` when the panel measured reads, `no_data` when it measured none in the window, and `unavailable` when the figure could not be read this time.
+   *
+   */
+  readonly status: EmailCompetitivePanelStatus;
+  /**
+   * The read rate as a fraction; null unless `status` is `ok`.
+   */
+  readonly rate: number | null;
+};
+
+/**
+ * The email service providers the domain sends through and its estimated list size, over the panel's own trailing 30 days rather than the window.
+ *
+ */
+export type EmailCompetitiveExploreEsp = {
+  /**
+   * `ok` when the panel reported a provider or a list size, `no_data` when it reported neither, and `unavailable` when they could not be read this time.
+   *
+   */
+  readonly status: EmailCompetitivePanelStatus;
+  /**
+   * The providers the panel detected. Often empty even for a domain that sends through one, so an empty list does not mean it uses none.
+   *
+   */
+  readonly esps: Array<EmailCompetitiveExploreEspRef>;
+  /**
+   * Estimated number of recipients the domain mails; null when the panel has no estimate.
+   */
+  readonly list_size: number | null;
+  /**
+   * When the panel last computed these figures; null when it has not.
+   */
+  readonly as_of: string | null;
+};
+
+/**
+ * A domain's figures over the window. Each requested metric is present with its own `status`, and those not requested are absent.
+ *
+ */
+export type EmailCompetitiveExploreMeasures = {
+  /**
+   * The domain measured, lowercased and without a trailing dot.
+   */
+  readonly domain: string;
+  /**
+   * The window volume, placement and read rate cover. Cadence and ESP state their own spans.
+   *
+   */
+  readonly period: EmailCompetitiveExplorePeriod;
+  readonly volume?: EmailCompetitiveExploreVolume;
+  readonly placement?: EmailCompetitiveExplorePlacement;
+  readonly cadence?: EmailCompetitiveExploreCadence;
+  readonly read_rate?: EmailCompetitiveExploreReadRate;
+  readonly esp?: EmailCompetitiveExploreEsp;
+  /**
+   * When Bird read this answer from the panel. On a returned answer this is the original read, up to 24 hours ago.
+   *
+   */
+  readonly fetched_at: string;
+  /**
+   * Whether this is the answer the workspace got for the same request in the last 24 hours, returned again for free. Pass `refresh=true` to read the panel again.
+   *
+   */
+  readonly replayed: boolean;
+  /**
+   * What this request was charged: one unit per metric, in the dashboard too. Zero when it was returned again within 24 hours or a panel failure cut it short.
+   *
+   */
+  readonly cost: EmailCompetitiveCost;
+};
+
+/**
+ * One campaign an email panel observed, with the domain that sent it.
+ */
+export type EmailCompetitiveExploreCampaign = EmailCompetitiveCampaignSummary &
+  EmailCompetitiveCampaignFigures & {
+    /**
+     * The domain the campaign was sent from, the domain part of its from address, lowercased.
+     *
+     */
+    readonly sending_domain: string;
+  };
+
+/**
+ * One page of a domain's campaigns over a window, newest first by when the panel first saw them. Pages follow the panel's own page numbers over the window the first page pinned: `next_cursor` and `prev_cursor` name the next and previous page, `refresh_cursor` is always null, and a cursor keeps the size of the first page.
+ *
+ */
+export type EmailCompetitiveExploreCampaignList = {
+  /**
+   * The page's campaigns. The panel's synthetic daily low-volume entries and campaigns it recorded without a subject are left out, so a page can hold fewer than its size.
+   *
+   */
+  data: Array<EmailCompetitiveExploreCampaign>;
+  /**
+   * The window every page of this list covers, pinned by the first page. A campaign is in it when the panel saw it at any time in the window.
+   *
+   */
+  period: EmailCompetitiveExplorePeriod;
+} & ListEnvelope &
+  EmailCompetitiveAnswerReceipt;
+
+/**
+ * Words to search campaigns for, matched without regard to case. Leading and trailing spaces are ignored.
+ *
+ */
+export type EmailCompetitiveExploreSearchText = string;
+
+/**
+ * A sender's from address, such as `news@e.jcrew.com`. Case in its domain part is ignored. The day limit counts the registrable domain of its domain part (`jcrew.com`).
+ *
+ */
+export type EmailCompetitiveExploreFromAddress = string;
+
+/**
+ * One page of the campaigns a search found across every sender the panel observed, newest first by when the panel first saw them. Pages follow the panel's own page numbers over the window and filters the first page pinned: `next_cursor` and `prev_cursor` name the next and previous page, `refresh_cursor` is always null, and a cursor keeps the size of the first page.
+ *
+ */
+export type EmailCompetitiveExploreCampaignSearchList = {
+  /**
+   * The page's campaigns. Campaigns sent from the workspace's own domains, the panel's synthetic daily low-volume entries and campaigns it recorded without a subject are left out, so a page can hold fewer than its size, or none. A campaign whose from address names no domain is credited to the search's `sending_domain` filter, then to its `from_address` filter's domain, and is left out when the search named neither. Such a campaign cannot be opened on its own (`E24004`), so use its figures here rather than searching again.
+   *
+   */
+  data: Array<EmailCompetitiveExploreCampaign>;
+  /**
+   * The window every page of this search covers, pinned by the first page. A campaign is in it when the panel saw it at any time in the window.
+   *
+   */
+  period: EmailCompetitiveExplorePeriod;
+  /**
+   * Whether campaigns sent from the workspace's own domains were left out of this page. The page is charged either way. Own sending is outside Competitive Insights; Inbox Insights covers the workspace's verified sending domains.
+   */
+  own_results_excluded: boolean;
+} & ListEnvelope &
+  EmailCompetitiveAnswerReceipt;
+
+/**
+ * Identifier of a campaign in the panel, from an Explore campaign list. It is a string for the same reason a brand id is: the values are wide enough that a client storing every number as a floating point value would round them.
+ *
+ */
+export type EmailCompetitiveExploreCampaignId = string;
+
+/**
+ * One campaign an email panel observed, with the domain that sent it.
+ */
+export type EmailCompetitiveExploreCampaignDetail =
+  EmailCompetitiveCampaignSummary &
+    EmailCompetitiveCampaignFigures &
+    EmailCompetitiveAnswerReceipt & {
+      /**
+       * The domain the campaign was sent from, the domain part of its from address, lowercased.
+       *
+       */
+      readonly sending_domain: string;
+    };
+
+/**
+ * A charged Explore read: `measure` reads a domain's figures (`email.competitive.explore.domains.measures.get`), `domain_campaigns` one page of a domain's campaigns (`email.competitive.explore.domains.campaigns.list`), `campaign` opens one campaign (`email.competitive.explore.campaigns.get`), `campaign_search` and `body_search` read one page of a campaign search (`email.competitive.explore.campaigns.search`) without and with `body`, `ip` one IPv4 address (`email.competitive.explore.ips.get`), `ip_range_total` a range's total volume (`email.competitive.explore.ip_ranges.total.get`) and `ip_range_scan` a range address by address (`email.competitive.explore.ip_ranges.ips.list`).
+ *
+ */
+export type EmailCompetitiveExploreOperation =
+  | "measure"
+  | "domain_campaigns"
+  | "campaign"
+  | "campaign_search"
+  | "body_search"
+  | "ip"
+  | "ip_range_total"
+  | "ip_range_scan";
+
+/**
+ * A public IPv4 address in dotted decimal, such as `13.110.210.245`. IPv6 is not supported. Private, loopback, link-local, shared (CGNAT), multicast, documentation, benchmarking and other reserved addresses are refused, because the panel never sees mail from them.
+ *
+ */
+export type EmailCompetitiveExploreIpv4 = string;
+
+/**
+ * `priced` includes the estimated charge. `no_price` means the read has no published price for your account; contact sales. Explore has no included requests, so the price is what a fresh run that answers in full is charged; a run a failure cuts short, or a replay of a charged answer, costs nothing.
+ */
+export type EmailCompetitiveExploreEstimateStatus = "priced" | "no_price";
+
+/**
+ * What would refuse the run now, the first in the order the run checks them; `null` when
+ * nothing would:
+ *
+ * - `exploration_days_used`: a target has used its days this month (`E24012`), and they
+ *   reset on the 1st (UTC). Watching the domain's brand removes the limit only when the
+ *   brand lookup lists this domain first, since a watched brand tracks only that domain;
+ *   for any other of its domains, wait for the reset.
+ * - `insufficient_funds`: the wallet cannot pay (`E03000`). Top it up.
+ * - `spend_cap_reached`: the caller's monthly spend cap would be passed (`E24007`). An
+ *   organization admin must raise it, or set it again when it is in another currency
+ *   than the wallet.
+ *
+ */
+export type EmailCompetitiveExploreBlockedBy =
+  "exploration_days_used" | "insufficient_funds" | "spend_cap_reached" | null;
+
+/**
+ * One registrable domain the run would count a day for.
+ */
+export type EmailCompetitiveExplorationTarget = {
+  /**
+   * The registrable domain the day limit counts, such as `jcrew.com` for `e.jcrew.com`.
+   */
+  target: string;
+  /**
+   * Distinct UTC days the organization explored it this calendar month (UTC).
+   */
+  days_used: number;
+  /**
+   * Whether the run would count today as a new day; false when today is already counted.
+   */
+  counts_new_day: boolean;
+  /**
+   * Whether this target has no day left, which refuses the run with `E24012`.
+   */
+  blocked: boolean;
+};
+
+/**
+ * The organization's Explore plan limits and the days the run would use.
+ */
+export type EmailCompetitiveExploration = {
+  /**
+   * Distinct UTC days per calendar month the organization may explore one registrable domain; null when unlimited. A limit of 31 never refuses.
+   *
+   */
+  days_limit: number | null;
+  /**
+   * How many days back from today a window may start.
+   */
+  history_days_max: number;
+  /**
+   * One entry per registrable domain the run counts a day for; empty for reads that count none.
+   *
+   */
+  targets: Array<EmailCompetitiveExplorationTarget>;
+};
+
+/**
+ * Advisory cost of one fresh Explore read, and whether anything would refuse it now. It reserves nothing and does not authorize the read: the wallet, spend caps and day usage can change before it runs. Repeating a read within 24 hours returns the saved answer for free, which this estimate does not consider.
+ */
+export type EmailCompetitiveExploreEstimate = {
+  /**
+   * The read this estimate prices.
+   */
+  readonly operation: EmailCompetitiveExploreOperation;
+  /**
+   * The product the read is charged as, as it appears on usage and invoices.
+   */
+  readonly product: string;
+  /**
+   * Billing dimensions identifying the rate-card row for this read.
+   */
+  readonly dimensions: {
+    [key: string]: string;
+  };
+  /**
+   * Units the read would be charged for, such as one per Measure metric.
+   */
+  readonly units: number;
+  readonly status: EmailCompetitiveExploreEstimateStatus;
+  /**
+   * Present only when status is priced. An absent price never represents a free read.
+   */
+  readonly price?: EmailCompetitivePricingEstimatePrice;
+  readonly blocked_by: EmailCompetitiveExploreBlockedBy;
+  readonly exploration: EmailCompetitiveExploration;
+  /**
+   * When the estimate was calculated.
+   */
+  readonly as_of: string;
+};
+
+/**
+ * How one mailbox provider placed the mail sent from the address over the window.
+ */
+export type EmailCompetitiveExploreIpPlacementRow = {
+  /**
+   * The provider exactly as the panel names it on IP reads, such as `Google`, `Hotmail` or `Mail.com`. Treat the set as open. These names are not the identifiers Measure and the watched reads use (`gmail`, `hotmail`), so the two cannot be joined.
+   *
+   */
+  readonly mailbox_provider: string;
+  /**
+   * Share of the address's mail this provider put in the inbox, as a fraction.
+   */
+  readonly inbox_rate: number;
+  /**
+   * Share of the address's mail this provider put in spam, as a fraction.
+   */
+  readonly spam_rate: number;
+};
+
+/**
+ * What the panel saw sent from one address over the window. These are whole-IP figures: they cover every sender on the address, so on a shared address they can include the workspace's own sending even though its domains are left out of `domains`.
+ *
+ */
+export type EmailCompetitiveExploreIpFigures = {
+  /**
+   * The address.
+   */
+  readonly ip: string;
+  /**
+   * Messages the panel's members received from the address: a raw observation count, not a projection. A range's per-address counts do not add up to its range total.
+   *
+   */
+  readonly volume: number;
+  /**
+   * Campaigns the panel saw sent from the address.
+   */
+  readonly campaign_count: number;
+  /**
+   * The first UTC day in the window the panel saw mail from the address; the panel reports addresses by day. Null when it did not report one.
+   *
+   */
+  readonly first_seen_on: string | null;
+  /**
+   * The last UTC day in the window the panel saw mail from the address, inclusive. Null when it did not report one.
+   *
+   */
+  readonly last_seen_on: string | null;
+  /**
+   * Whether the panel found the address on a blocklist; null when it did not report it.
+   */
+  readonly blocklisted: boolean | null;
+  /**
+   * The sending domains the panel saw on the address, without the workspace's own. A shared ESP address lists many unrelated senders.
+   *
+   */
+  readonly domains: Array<string>;
+  /**
+   * Placement by mailbox provider, in the order the panel returned them.
+   */
+  readonly placement: Array<EmailCompetitiveExploreIpPlacementRow>;
+};
+
+/**
+ * One campaign the panel saw sent from the address. The panel gives a sample no campaign identifier, so it cannot be opened.
+ *
+ */
+export type EmailCompetitiveExploreIpSampleCampaign = {
+  /**
+   * The domain the campaign was sent from.
+   */
+  readonly sending_domain: string;
+  /**
+   * The campaign's subject, with personal details redacted by the panel.
+   */
+  readonly subject: string;
+  /**
+   * When the panel first saw the campaign.
+   */
+  readonly first_seen_at: string;
+  /**
+   * When the panel last saw the campaign.
+   */
+  readonly last_seen_at: string;
+};
+
+/**
+ * The window a single-address answer covers, its sample campaigns and what was left out.
+ */
+export type EmailCompetitiveExploreIpLookup = {
+  readonly period: EmailCompetitiveExplorePeriod;
+  /**
+   * A sample of the campaigns the panel saw from the address, without those sent from the workspace's own domains.
+   *
+   */
+  readonly sample_campaigns: Array<EmailCompetitiveExploreIpSampleCampaign>;
+  /**
+   * Whether domains or sample campaigns that are the workspace's own were left out. The address's figures still include them.
+   */
+  readonly own_results_excluded: boolean;
+};
+
+/**
+ * What the panel saw sent from one IPv4 address over the window, with when it was read.
+ */
+export type EmailCompetitiveExploreIp = EmailCompetitiveExploreIpFigures &
+  EmailCompetitiveExploreIpLookup &
+  EmailCompetitiveAnswerReceipt;
+
+/**
+ * The panel's volume across an IPv4 range over the window. These are whole-range figures: they cover every sender on the addresses, so they can include the workspace's own sending through a shared address. They are not the sum of a range scan's per-address `volume`, which the panel counts differently.
+ *
+ */
+export type EmailCompetitiveExploreIpRangeTotal = {
+  /**
+   * The range's first address.
+   */
+  readonly start_ip: string;
+  /**
+   * The range's last address, inclusive.
+   */
+  readonly end_ip: string;
+  readonly period: EmailCompetitiveExplorePeriod;
+  /**
+   * Messages panel members received in the inbox from the range.
+   */
+  readonly raw_inbox: number;
+  /**
+   * Messages panel members received in spam from the range.
+   */
+  readonly raw_spam: number;
+  /**
+   * Estimated inbox deliveries from the range across all mailboxes.
+   */
+  readonly projected_inbox: number;
+  /**
+   * Estimated spam deliveries from the range across all mailboxes.
+   */
+  readonly projected_spam: number;
+  /**
+   * When Bird read this answer from the panel. On a returned answer this is the original read, up to 24 hours ago.
+   *
+   */
+  readonly fetched_at: string;
+  /**
+   * Whether this is the answer the workspace got for the same request in the last 24 hours, returned again for free. Pass `refresh=true` to read the panel again.
+   *
+   */
+  readonly replayed: boolean;
+  /**
+   * What this request was charged: one unit, in the dashboard too and when the range had no traffic. Zero when it was returned again within 24 hours.
+   *
+   */
+  readonly cost: EmailCompetitiveCost;
+};
+
+/**
+ * One address in a range scan that the panel saw mail from in the window.
+ */
+export type EmailCompetitiveExploreIpRow = EmailCompetitiveExploreIpFigures;
+
+/**
+ * The addresses in an IPv4 range the panel saw mail from over the window, one row each. Addresses with no traffic are left out, so `data` can be short or empty.
+ *
+ */
+export type EmailCompetitiveExploreIpRangeScan = {
+  /**
+   * The range's first address.
+   */
+  readonly start_ip: string;
+  /**
+   * The range's last address, inclusive.
+   */
+  readonly end_ip: string;
+  readonly period: EmailCompetitiveExplorePeriod;
+  /**
+   * One row per address with traffic, in the panel's order. The organization's own dedicated IP addresses are left out, and so are the workspace's own domains within each row.
+   *
+   */
+  readonly data: Array<EmailCompetitiveExploreIpRow>;
+  /**
+   * Whether an own dedicated IP address with traffic, or one of the workspace's own domains, was left out. Each remaining row's figures still cover every sender on its address.
+   */
+  readonly own_results_excluded: boolean;
+  /**
+   * When Bird read this answer from the panel. On a returned answer this is the original read, up to 24 hours ago.
+   *
+   */
+  readonly fetched_at: string;
+  /**
+   * Whether this is the answer the workspace got for the same request in the last 24 hours, returned again for free. Pass `refresh=true` to read the panel again.
+   *
+   */
+  readonly replayed: boolean;
+  /**
+   * What this request was charged: one unit for the whole range, in the dashboard too and when no address had traffic. Zero when it was returned again within 24 hours.
+   *
+   */
+  readonly cost: EmailCompetitiveCost;
 };
 
 /**
@@ -33829,6 +34622,11 @@ export type VoiceTrunkGateway = {
    *
    */
   destination_format: string;
+  /**
+   * A label for this gateway, shown wherever the trunk's inbound routing refers to it. `null` when none was given.
+   *
+   */
+  name?: string | null;
 } & Timestamps;
 
 /**
@@ -33886,6 +34684,10 @@ export type VoiceTrunkGatewayCreate = {
    *
    */
   destination_format?: string;
+  /**
+   * A label for this gateway, shown wherever the trunk's inbound routing refers to it.
+   */
+  name?: string;
 };
 
 /**
@@ -33937,6 +34739,10 @@ export type VoiceTrunkGatewayUpdate = {
    *
    */
   destination_format?: string;
+  /**
+   * A label for this gateway, shown wherever the trunk's inbound routing refers to it. `null` removes it.
+   */
+  name?: string | null;
 };
 
 /**
@@ -41366,6 +42172,218 @@ export type EmailCompetitiveDeclarationSuggestionsWritable = {
 };
 
 /**
+ * A brand in the panel's catalog.
+ */
+export type EmailCompetitiveExploreBrandRefWritable = {
+  brand_id: EmailCompetitiveBrandId;
+  /**
+   * The brand's name.
+   */
+  name: string;
+};
+
+/**
+ * A company in the panel's catalog, which owns one or more brands.
+ */
+export type EmailCompetitiveExploreCompanyRefWritable = {
+  company_id: EmailCompetitiveCompanyId;
+  /**
+   * The company's name.
+   */
+  name: string;
+};
+
+/**
+ * An email service provider in the panel's catalog.
+ */
+export type EmailCompetitiveExploreEspRefWritable = {
+  esp_id: EmailCompetitiveEspId;
+  /**
+   * The email service provider's name.
+   */
+  name: string;
+};
+
+/**
+ * An industry in the panel's catalog.
+ */
+export type EmailCompetitiveExploreIndustryRefWritable = {
+  industry_id: EmailCompetitiveIndustryId;
+  /**
+   * The industry's name.
+   */
+  name: string;
+};
+
+/**
+ * The brands, companies, email service providers and industries whose names match the search, best match first, with at most 100 of each.
+ *
+ */
+export type EmailCompetitiveExploreEntitiesWritable = {
+  /**
+   * Matching brands. Look one up to see the domains it sends from.
+   */
+  brands: Array<EmailCompetitiveExploreBrandRefWritable>;
+  /**
+   * Matching companies. Look one up to see its brands.
+   */
+  companies: Array<EmailCompetitiveExploreCompanyRefWritable>;
+  /**
+   * Matching email service providers.
+   */
+  esps: Array<EmailCompetitiveExploreEspRefWritable>;
+  /**
+   * Matching industries. Look one up to see its brands.
+   */
+  industries: Array<EmailCompetitiveExploreIndustryRefWritable>;
+};
+
+/**
+ * A brand in the panel's catalog and the domains it sends from.
+ */
+export type EmailCompetitiveExploreBrandWritable = {
+  brand_id: EmailCompetitiveBrandId;
+  /**
+   * The domains the brand sends from, at most 100, ordered by the panel's rank (observed volume), not by `projected_volume`, so the figures need not descend. If `own_results_excluded` is true, creating a new watchlist entry is refused (`E24006`). Otherwise the first domain is the one a new entry would track. Existing entries keep their stored tracked domains; resuming an entry checks those domains for ownership.
+   *
+   */
+  domains: Array<EmailCompetitiveExploreBrandDomain>;
+  /**
+   * Whether eligible domains were omitted because of the 100-domain limit. Own-domain filtering is reported separately in `own_results_excluded`.
+   */
+  truncated: boolean;
+  /**
+   * Whether domains that are the workspace's own were left out. Own sending is outside Competitive Insights; Inbox Insights covers the workspace's verified sending domains.
+   */
+  own_results_excluded: boolean;
+};
+
+/**
+ * One page of a company's or an industry's brands, in the panel's catalog order. Pages follow the panel's own page numbers: `next_cursor` and `prev_cursor` name the next and previous page, `refresh_cursor` is always null, and a cursor keeps the size of the first page, so `limit` applies to the first page only.
+ *
+ */
+export type EmailCompetitiveExploreBrandListWritable = {
+  data: Array<EmailCompetitiveExploreBrandRefWritable>;
+} & ExploreCatalogListEnvelope;
+
+/**
+ * The domain's volume over the window, in total and as a series.
+ */
+export type EmailCompetitiveExploreVolumeWritable = {
+  [key: string]: never;
+};
+
+/**
+ * The email service providers the domain sends through and its estimated list size, over the panel's own trailing 30 days rather than the window.
+ *
+ */
+export type EmailCompetitiveExploreEspWritable = {
+  [key: string]: never;
+};
+
+/**
+ * A domain's figures over the window. Each requested metric is present with its own `status`, and those not requested are absent.
+ *
+ */
+export type EmailCompetitiveExploreMeasuresWritable = {
+  [key: string]: never;
+};
+
+/**
+ * One page of a domain's campaigns over a window, newest first by when the panel first saw them. Pages follow the panel's own page numbers over the window the first page pinned: `next_cursor` and `prev_cursor` name the next and previous page, `refresh_cursor` is always null, and a cursor keeps the size of the first page.
+ *
+ */
+export type EmailCompetitiveExploreCampaignListWritable = {
+  /**
+   * The page's campaigns. The panel's synthetic daily low-volume entries and campaigns it recorded without a subject are left out, so a page can hold fewer than its size.
+   *
+   */
+  data: Array<unknown>;
+  /**
+   * The window every page of this list covers, pinned by the first page. A campaign is in it when the panel saw it at any time in the window.
+   *
+   */
+  period: EmailCompetitiveExplorePeriod;
+} & ListEnvelope;
+
+/**
+ * One page of the campaigns a search found across every sender the panel observed, newest first by when the panel first saw them. Pages follow the panel's own page numbers over the window and filters the first page pinned: `next_cursor` and `prev_cursor` name the next and previous page, `refresh_cursor` is always null, and a cursor keeps the size of the first page.
+ *
+ */
+export type EmailCompetitiveExploreCampaignSearchListWritable = {
+  /**
+   * The page's campaigns. Campaigns sent from the workspace's own domains, the panel's synthetic daily low-volume entries and campaigns it recorded without a subject are left out, so a page can hold fewer than its size, or none. A campaign whose from address names no domain is credited to the search's `sending_domain` filter, then to its `from_address` filter's domain, and is left out when the search named neither. Such a campaign cannot be opened on its own (`E24004`), so use its figures here rather than searching again.
+   *
+   */
+  data: Array<unknown>;
+  /**
+   * The window every page of this search covers, pinned by the first page. A campaign is in it when the panel saw it at any time in the window.
+   *
+   */
+  period: EmailCompetitiveExplorePeriod;
+  /**
+   * Whether campaigns sent from the workspace's own domains were left out of this page. The page is charged either way. Own sending is outside Competitive Insights; Inbox Insights covers the workspace's verified sending domains.
+   */
+  own_results_excluded: boolean;
+} & ListEnvelope;
+
+/**
+ * The organization's Explore plan limits and the days the run would use.
+ */
+export type EmailCompetitiveExplorationWritable = {
+  /**
+   * Distinct UTC days per calendar month the organization may explore one registrable domain; null when unlimited. A limit of 31 never refuses.
+   *
+   */
+  days_limit: number | null;
+  /**
+   * How many days back from today a window may start.
+   */
+  history_days_max: number;
+  /**
+   * One entry per registrable domain the run counts a day for; empty for reads that count none.
+   *
+   */
+  targets: Array<EmailCompetitiveExplorationTarget>;
+};
+
+/**
+ * Advisory cost of one fresh Explore read, and whether anything would refuse it now. It reserves nothing and does not authorize the read: the wallet, spend caps and day usage can change before it runs. Repeating a read within 24 hours returns the saved answer for free, which this estimate does not consider.
+ */
+export type EmailCompetitiveExploreEstimateWritable = {
+  [key: string]: never;
+};
+
+/**
+ * The window a single-address answer covers, its sample campaigns and what was left out.
+ */
+export type EmailCompetitiveExploreIpLookupWritable = {
+  [key: string]: unknown;
+};
+
+/**
+ * What the panel saw sent from one IPv4 address over the window, with when it was read.
+ */
+export type EmailCompetitiveExploreIpWritable =
+  EmailCompetitiveExploreIpLookupWritable;
+
+/**
+ * The panel's volume across an IPv4 range over the window. These are whole-range figures: they cover every sender on the addresses, so they can include the workspace's own sending through a shared address. They are not the sum of a range scan's per-address `volume`, which the panel counts differently.
+ *
+ */
+export type EmailCompetitiveExploreIpRangeTotalWritable = {
+  [key: string]: never;
+};
+
+/**
+ * The addresses in an IPv4 range the panel saw mail from over the window, one row each. Addresses with no traffic are left out, so `data` can be short or empty.
+ *
+ */
+export type EmailCompetitiveExploreIpRangeScanWritable = {
+  [key: string]: never;
+};
+
+/**
  * A reusable email section with independently editable languages.
  */
 export type EmailBlockWritable = {
@@ -44069,6 +45087,11 @@ export type VoiceTrunkGatewayWritable = {
    *
    */
   destination_format: string;
+  /**
+   * A label for this gateway, shown wherever the trunk's inbound routing refers to it. `null` when none was given.
+   *
+   */
+  name?: string | null;
 };
 
 /**
@@ -44878,6 +45901,29 @@ export type EmailCompetitiveRange = 7 | 30 | 90;
  *
  */
 export type EmailCompetitiveTimezone = Timezone;
+
+/**
+ * First UTC day of the window, inclusive, in YYYY-MM-DD: the same window convention as Inbox Insights and the email statistics endpoints, so a window copied from them covers the same days. Defaults to 30 days before `to`. It must be on or before `to` and no earlier than the plan's Explore history reaches back from today (`E24013`, with the limit in the error's details).
+ *
+ */
+export type EmailCompetitiveExploreFrom = string;
+
+/**
+ * Last UTC day of the window, inclusive, in YYYY-MM-DD. Defaults to today, and can be at most today.
+ */
+export type EmailCompetitiveExploreTo = string;
+
+/**
+ * Whether to read the panel again rather than return the answer this workspace got for the same request in the last 24 hours. A returned answer is free; a fresh one is charged again, including in the dashboard.
+ *
+ */
+export type EmailCompetitiveExploreRefresh = boolean;
+
+/**
+ * The last octet of the range's final address, from `start_ip`'s last octet to 255. The range runs from `start_ip` to `start_ip` with its last octet replaced by this value, inclusive, so it stays within one /24 and holds at most 256 addresses.
+ *
+ */
+export type EmailCompetitiveExploreLastBlock = number;
 
 /**
  * Block to read or edit.
@@ -77996,6 +79042,1225 @@ export type GetEmailCompetitiveDeclarationSuggestionsResponses = {
 
 export type GetEmailCompetitiveDeclarationSuggestionsResponse =
   GetEmailCompetitiveDeclarationSuggestionsResponses[keyof GetEmailCompetitiveDeclarationSuggestionsResponses];
+
+export type SearchEmailCompetitiveExploreEntitiesData = {
+  body?: never;
+  headers?: {
+    /**
+     * Workspace context for the request. Required for dashboard authentication and master keys. Workspace keys and access tokens already identify their workspace; send that workspace or omit the header. A different one is rejected.
+     */
+    "X-Workspace-Id"?: string;
+    /**
+     * Organization context for the request. Required for dashboard authentication. An API key or access token carries its own organization, so send either that organization or no header at all; a different one is rejected.
+     */
+    "X-Organization-Id"?: string;
+  };
+  path?: never;
+  query: {
+    /**
+     * The name to search for.
+     */
+    q: string;
+  };
+  url: "/v1/email/competitive/explore/entities";
+};
+
+export type SearchEmailCompetitiveExploreEntitiesErrors = {
+  /**
+   * Bad request
+   */
+  400: Error;
+  /**
+   * Authentication required
+   */
+  401: Error;
+  /**
+   * Insufficient permissions
+   */
+  403: Error;
+  /**
+   * Resource not found
+   */
+  404: Error;
+  /**
+   * Precondition failed
+   */
+  412: Error;
+  /**
+   * The request has invalid field values, violates a business rule, or carries a query parameter the endpoint does not declare. Field validation errors use `type: validation_error` and include the affected fields in `details`. Business-rule errors identify the failed rule in `type`.
+   *
+   */
+  422: Error;
+  /**
+   * Rate limit exceeded
+   */
+  429: Error;
+  /**
+   * Internal server error
+   */
+  500: Error;
+  /**
+   * The service is temporarily unavailable. If `Retry-After` is present, wait for that delay before retrying; otherwise, retry with exponential backoff. Reuse the same idempotency key and request when retrying a mutation.
+   *
+   */
+  503: Error;
+};
+
+export type SearchEmailCompetitiveExploreEntitiesError =
+  SearchEmailCompetitiveExploreEntitiesErrors[keyof SearchEmailCompetitiveExploreEntitiesErrors];
+
+export type SearchEmailCompetitiveExploreEntitiesResponses = {
+  /**
+   * The catalog entries matching the search.
+   */
+  200: EmailCompetitiveExploreEntities;
+};
+
+export type SearchEmailCompetitiveExploreEntitiesResponse =
+  SearchEmailCompetitiveExploreEntitiesResponses[keyof SearchEmailCompetitiveExploreEntitiesResponses];
+
+export type GetEmailCompetitiveExploreBrandData = {
+  body?: never;
+  headers?: {
+    /**
+     * Workspace context for the request. Required for dashboard authentication and master keys. Workspace keys and access tokens already identify their workspace; send that workspace or omit the header. A different one is rejected.
+     */
+    "X-Workspace-Id"?: string;
+    /**
+     * Organization context for the request. Required for dashboard authentication. An API key or access token carries its own organization, so send either that organization or no header at all; a different one is rejected.
+     */
+    "X-Organization-Id"?: string;
+  };
+  path: {
+    /**
+     * The brand's identifier in the panel's catalog, from an Explore search.
+     */
+    brand_id: EmailCompetitiveBrandId;
+  };
+  query?: never;
+  url: "/v1/email/competitive/explore/brands/{brand_id}";
+};
+
+export type GetEmailCompetitiveExploreBrandErrors = {
+  /**
+   * Bad request
+   */
+  400: Error;
+  /**
+   * Authentication required
+   */
+  401: Error;
+  /**
+   * Insufficient permissions
+   */
+  403: Error;
+  /**
+   * Resource not found
+   */
+  404: Error;
+  /**
+   * Precondition failed
+   */
+  412: Error;
+  /**
+   * The request has invalid field values, violates a business rule, or carries a query parameter the endpoint does not declare. Field validation errors use `type: validation_error` and include the affected fields in `details`. Business-rule errors identify the failed rule in `type`.
+   *
+   */
+  422: Error;
+  /**
+   * Rate limit exceeded
+   */
+  429: Error;
+  /**
+   * Internal server error
+   */
+  500: Error;
+  /**
+   * The service is temporarily unavailable. If `Retry-After` is present, wait for that delay before retrying; otherwise, retry with exponential backoff. Reuse the same idempotency key and request when retrying a mutation.
+   *
+   */
+  503: Error;
+};
+
+export type GetEmailCompetitiveExploreBrandError =
+  GetEmailCompetitiveExploreBrandErrors[keyof GetEmailCompetitiveExploreBrandErrors];
+
+export type GetEmailCompetitiveExploreBrandResponses = {
+  /**
+   * The brand and the domains it sends from.
+   */
+  200: EmailCompetitiveExploreBrand;
+};
+
+export type GetEmailCompetitiveExploreBrandResponse =
+  GetEmailCompetitiveExploreBrandResponses[keyof GetEmailCompetitiveExploreBrandResponses];
+
+export type ListEmailCompetitiveExploreCompanyBrandsData = {
+  body?: never;
+  headers?: {
+    /**
+     * Workspace context for the request. Required for dashboard authentication and master keys. Workspace keys and access tokens already identify their workspace; send that workspace or omit the header. A different one is rejected.
+     */
+    "X-Workspace-Id"?: string;
+    /**
+     * Organization context for the request. Required for dashboard authentication. An API key or access token carries its own organization, so send either that organization or no header at all; a different one is rejected.
+     */
+    "X-Organization-Id"?: string;
+  };
+  path: {
+    /**
+     * The company's identifier in the panel's catalog, from an Explore search.
+     */
+    company_id: EmailCompetitiveCompanyId;
+  };
+  query?: {
+    /**
+     * Maximum number of items to return per page.
+     */
+    limit?: number;
+    /**
+     * Cursor from the `next_cursor` field of a previous list response. Returns items immediately after the cursor position in the current sort order.
+     */
+    starting_after?: string;
+    /**
+     * Cursor from the `prev_cursor` or `refresh_cursor` field of a previous list response. Returns items immediately before the cursor position in the current sort order. `prev_cursor` returns the preceding page. `refresh_cursor` anchors at the first row of that response, which on a newest-first sort is how to fetch the items that have appeared since.
+     */
+    ending_before?: string;
+  };
+  url: "/v1/email/competitive/explore/companies/{company_id}/brands";
+};
+
+export type ListEmailCompetitiveExploreCompanyBrandsErrors = {
+  /**
+   * Bad request
+   */
+  400: Error;
+  /**
+   * Authentication required
+   */
+  401: Error;
+  /**
+   * Insufficient permissions
+   */
+  403: Error;
+  /**
+   * Resource not found
+   */
+  404: Error;
+  /**
+   * Precondition failed
+   */
+  412: Error;
+  /**
+   * The request has invalid field values, violates a business rule, or carries a query parameter the endpoint does not declare. Field validation errors use `type: validation_error` and include the affected fields in `details`. Business-rule errors identify the failed rule in `type`.
+   *
+   */
+  422: Error;
+  /**
+   * Rate limit exceeded
+   */
+  429: Error;
+  /**
+   * Internal server error
+   */
+  500: Error;
+  /**
+   * The service is temporarily unavailable. If `Retry-After` is present, wait for that delay before retrying; otherwise, retry with exponential backoff. Reuse the same idempotency key and request when retrying a mutation.
+   *
+   */
+  503: Error;
+};
+
+export type ListEmailCompetitiveExploreCompanyBrandsError =
+  ListEmailCompetitiveExploreCompanyBrandsErrors[keyof ListEmailCompetitiveExploreCompanyBrandsErrors];
+
+export type ListEmailCompetitiveExploreCompanyBrandsResponses = {
+  /**
+   * One page of the company's brands.
+   */
+  200: EmailCompetitiveExploreBrandList;
+};
+
+export type ListEmailCompetitiveExploreCompanyBrandsResponse =
+  ListEmailCompetitiveExploreCompanyBrandsResponses[keyof ListEmailCompetitiveExploreCompanyBrandsResponses];
+
+export type ListEmailCompetitiveExploreIndustryBrandsData = {
+  body?: never;
+  headers?: {
+    /**
+     * Workspace context for the request. Required for dashboard authentication and master keys. Workspace keys and access tokens already identify their workspace; send that workspace or omit the header. A different one is rejected.
+     */
+    "X-Workspace-Id"?: string;
+    /**
+     * Organization context for the request. Required for dashboard authentication. An API key or access token carries its own organization, so send either that organization or no header at all; a different one is rejected.
+     */
+    "X-Organization-Id"?: string;
+  };
+  path: {
+    /**
+     * The industry's identifier in the panel's catalog, from an Explore search.
+     */
+    industry_id: EmailCompetitiveIndustryId;
+  };
+  query?: {
+    /**
+     * Maximum number of items to return per page.
+     */
+    limit?: number;
+    /**
+     * Cursor from the `next_cursor` field of a previous list response. Returns items immediately after the cursor position in the current sort order.
+     */
+    starting_after?: string;
+    /**
+     * Cursor from the `prev_cursor` or `refresh_cursor` field of a previous list response. Returns items immediately before the cursor position in the current sort order. `prev_cursor` returns the preceding page. `refresh_cursor` anchors at the first row of that response, which on a newest-first sort is how to fetch the items that have appeared since.
+     */
+    ending_before?: string;
+  };
+  url: "/v1/email/competitive/explore/industries/{industry_id}/brands";
+};
+
+export type ListEmailCompetitiveExploreIndustryBrandsErrors = {
+  /**
+   * Bad request
+   */
+  400: Error;
+  /**
+   * Authentication required
+   */
+  401: Error;
+  /**
+   * Insufficient permissions
+   */
+  403: Error;
+  /**
+   * Resource not found
+   */
+  404: Error;
+  /**
+   * Precondition failed
+   */
+  412: Error;
+  /**
+   * The request has invalid field values, violates a business rule, or carries a query parameter the endpoint does not declare. Field validation errors use `type: validation_error` and include the affected fields in `details`. Business-rule errors identify the failed rule in `type`.
+   *
+   */
+  422: Error;
+  /**
+   * Rate limit exceeded
+   */
+  429: Error;
+  /**
+   * Internal server error
+   */
+  500: Error;
+  /**
+   * The service is temporarily unavailable. If `Retry-After` is present, wait for that delay before retrying; otherwise, retry with exponential backoff. Reuse the same idempotency key and request when retrying a mutation.
+   *
+   */
+  503: Error;
+};
+
+export type ListEmailCompetitiveExploreIndustryBrandsError =
+  ListEmailCompetitiveExploreIndustryBrandsErrors[keyof ListEmailCompetitiveExploreIndustryBrandsErrors];
+
+export type ListEmailCompetitiveExploreIndustryBrandsResponses = {
+  /**
+   * One page of the industry's brands.
+   */
+  200: EmailCompetitiveExploreBrandList;
+};
+
+export type ListEmailCompetitiveExploreIndustryBrandsResponse =
+  ListEmailCompetitiveExploreIndustryBrandsResponses[keyof ListEmailCompetitiveExploreIndustryBrandsResponses];
+
+export type GetEmailCompetitiveExploreDomainMeasuresData = {
+  body?: never;
+  headers?: {
+    /**
+     * Workspace context for the request. Required for dashboard authentication and master keys. Workspace keys and access tokens already identify their workspace; send that workspace or omit the header. A different one is rejected.
+     */
+    "X-Workspace-Id"?: string;
+    /**
+     * Organization context for the request. Required for dashboard authentication. An API key or access token carries its own organization, so send either that organization or no header at all; a different one is rejected.
+     */
+    "X-Organization-Id"?: string;
+  };
+  path: {
+    /**
+     * The sending domain to measure, such as one from `email.competitive.explore.brands.get`.
+     */
+    domain: EmailCompetitiveExploreDomain;
+  };
+  query: {
+    /**
+     * The figures to read, comma-separated. Each is charged as one unit.
+     */
+    metrics: Array<EmailCompetitiveExploreMetric>;
+    /**
+     * First UTC day of the window, inclusive, in YYYY-MM-DD: the same window convention as Inbox Insights and the email statistics endpoints, so a window copied from them covers the same days. Defaults to 30 days before `to`. It must be on or before `to` and no earlier than the plan's Explore history reaches back from today (`E24013`, with the limit in the error's details).
+     *
+     */
+    from?: string;
+    /**
+     * Last UTC day of the window, inclusive, in YYYY-MM-DD. Defaults to today, and can be at most today.
+     */
+    to?: string;
+    /**
+     * Whether to read the panel again rather than return the answer this workspace got for the same request in the last 24 hours. A returned answer is free; a fresh one is charged again, including in the dashboard.
+     *
+     */
+    refresh?: boolean;
+  };
+  url: "/v1/email/competitive/explore/domains/{domain}/measures";
+};
+
+export type GetEmailCompetitiveExploreDomainMeasuresErrors = {
+  /**
+   * Bad request
+   */
+  400: Error;
+  /**
+   * Authentication required
+   */
+  401: Error;
+  /**
+   * The organization cannot pay for the request: insufficient balance, or a billing setup that cannot be charged yet.
+   */
+  402: Error;
+  /**
+   * Insufficient permissions
+   */
+  403: Error;
+  /**
+   * Resource not found
+   */
+  404: Error;
+  /**
+   * Resource conflict
+   */
+  409: Error;
+  /**
+   * Precondition failed
+   */
+  412: Error;
+  /**
+   * The request has invalid field values, violates a business rule, or carries a query parameter the endpoint does not declare. Field validation errors use `type: validation_error` and include the affected fields in `details`. Business-rule errors identify the failed rule in `type`.
+   *
+   */
+  422: Error;
+  /**
+   * Rate limit exceeded
+   */
+  429: Error;
+  /**
+   * Internal server error
+   */
+  500: Error;
+  /**
+   * The service is temporarily unavailable. If `Retry-After` is present, wait for that delay before retrying; otherwise, retry with exponential backoff. Reuse the same idempotency key and request when retrying a mutation.
+   *
+   */
+  503: Error;
+};
+
+export type GetEmailCompetitiveExploreDomainMeasuresError =
+  GetEmailCompetitiveExploreDomainMeasuresErrors[keyof GetEmailCompetitiveExploreDomainMeasuresErrors];
+
+export type GetEmailCompetitiveExploreDomainMeasuresResponses = {
+  /**
+   * The domain's figures for the window.
+   */
+  200: EmailCompetitiveExploreMeasures;
+};
+
+export type GetEmailCompetitiveExploreDomainMeasuresResponse =
+  GetEmailCompetitiveExploreDomainMeasuresResponses[keyof GetEmailCompetitiveExploreDomainMeasuresResponses];
+
+export type ListEmailCompetitiveExploreDomainCampaignsData = {
+  body?: never;
+  headers?: {
+    /**
+     * Workspace context for the request. Required for dashboard authentication and master keys. Workspace keys and access tokens already identify their workspace; send that workspace or omit the header. A different one is rejected.
+     */
+    "X-Workspace-Id"?: string;
+    /**
+     * Organization context for the request. Required for dashboard authentication. An API key or access token carries its own organization, so send either that organization or no header at all; a different one is rejected.
+     */
+    "X-Organization-Id"?: string;
+  };
+  path: {
+    /**
+     * The sending domain whose campaigns to list, such as one from `email.competitive.explore.brands.get`.
+     */
+    domain: EmailCompetitiveExploreDomain;
+  };
+  query?: {
+    /**
+     * First UTC day of the window, inclusive, in YYYY-MM-DD: the same window convention as Inbox Insights and the email statistics endpoints, so a window copied from them covers the same days. Defaults to 30 days before `to`. It must be on or before `to` and no earlier than the plan's Explore history reaches back from today (`E24013`, with the limit in the error's details).
+     *
+     */
+    from?: string;
+    /**
+     * Last UTC day of the window, inclusive, in YYYY-MM-DD. Defaults to today, and can be at most today.
+     */
+    to?: string;
+    /**
+     * Maximum number of items to return per page.
+     */
+    limit?: number;
+    /**
+     * Cursor from the `next_cursor` field of a previous list response. Returns items immediately after the cursor position in the current sort order.
+     */
+    starting_after?: string;
+    /**
+     * Cursor from the `prev_cursor` or `refresh_cursor` field of a previous list response. Returns items immediately before the cursor position in the current sort order. `prev_cursor` returns the preceding page. `refresh_cursor` anchors at the first row of that response, which on a newest-first sort is how to fetch the items that have appeared since.
+     */
+    ending_before?: string;
+    /**
+     * Whether to read the panel again rather than return the answer this workspace got for the same request in the last 24 hours. A returned answer is free; a fresh one is charged again, including in the dashboard.
+     *
+     */
+    refresh?: boolean;
+  };
+  url: "/v1/email/competitive/explore/domains/{domain}/campaigns";
+};
+
+export type ListEmailCompetitiveExploreDomainCampaignsErrors = {
+  /**
+   * Bad request
+   */
+  400: Error;
+  /**
+   * Authentication required
+   */
+  401: Error;
+  /**
+   * The organization cannot pay for the request: insufficient balance, or a billing setup that cannot be charged yet.
+   */
+  402: Error;
+  /**
+   * Insufficient permissions
+   */
+  403: Error;
+  /**
+   * Resource not found
+   */
+  404: Error;
+  /**
+   * Resource conflict
+   */
+  409: Error;
+  /**
+   * Precondition failed
+   */
+  412: Error;
+  /**
+   * The request has invalid field values, violates a business rule, or carries a query parameter the endpoint does not declare. Field validation errors use `type: validation_error` and include the affected fields in `details`. Business-rule errors identify the failed rule in `type`.
+   *
+   */
+  422: Error;
+  /**
+   * Rate limit exceeded
+   */
+  429: Error;
+  /**
+   * Internal server error
+   */
+  500: Error;
+  /**
+   * The service is temporarily unavailable. If `Retry-After` is present, wait for that delay before retrying; otherwise, retry with exponential backoff. Reuse the same idempotency key and request when retrying a mutation.
+   *
+   */
+  503: Error;
+};
+
+export type ListEmailCompetitiveExploreDomainCampaignsError =
+  ListEmailCompetitiveExploreDomainCampaignsErrors[keyof ListEmailCompetitiveExploreDomainCampaignsErrors];
+
+export type ListEmailCompetitiveExploreDomainCampaignsResponses = {
+  /**
+   * One page of the domain's campaigns.
+   */
+  200: EmailCompetitiveExploreCampaignList;
+};
+
+export type ListEmailCompetitiveExploreDomainCampaignsResponse =
+  ListEmailCompetitiveExploreDomainCampaignsResponses[keyof ListEmailCompetitiveExploreDomainCampaignsResponses];
+
+export type SearchEmailCompetitiveExploreCampaignsData = {
+  body?: never;
+  headers?: {
+    /**
+     * Workspace context for the request. Required for dashboard authentication and master keys. Workspace keys and access tokens already identify their workspace; send that workspace or omit the header. A different one is rejected.
+     */
+    "X-Workspace-Id"?: string;
+    /**
+     * Organization context for the request. Required for dashboard authentication. An API key or access token carries its own organization, so send either that organization or no header at all; a different one is rejected.
+     */
+    "X-Organization-Id"?: string;
+  };
+  path?: never;
+  query?: {
+    /**
+     * Words the campaign's subject contains, in any case. Cannot be combined with `body`.
+     *
+     */
+    subject?: EmailCompetitiveExploreSearchText;
+    /**
+     * Words the campaign's body contains: whole words in any case, every word required in any order, with no phrase or partial-word match. Makes the page a body search. Cannot be combined with `subject`.
+     *
+     */
+    body?: EmailCompetitiveExploreSearchText;
+    /**
+     * A panel brand, from `email.competitive.explore.search`, whose campaigns to search. Uses an exploration day for its top sending domain.
+     *
+     */
+    brand_id?: EmailCompetitiveBrandId;
+    /**
+     * The domain the campaigns were sent from. Uses an exploration day for its registrable domain.
+     *
+     */
+    sending_domain?: EmailCompetitiveExploreDomain;
+    /**
+     * The sender's from address. Uses an exploration day for the registrable domain of its domain part.
+     *
+     */
+    from_address?: EmailCompetitiveExploreFromAddress;
+    /**
+     * An industry, from `email.competitive.explore.search`, whose senders to search.
+     */
+    industry_id?: EmailCompetitiveIndustryId;
+    /**
+     * An email service provider, from `email.competitive.explore.search`, whose senders to search.
+     */
+    esp_id?: EmailCompetitiveEspId;
+    /**
+     * Whether to keep commercial email only. It narrows another filter and is not a search on its own.
+     *
+     */
+    only_commercial?: boolean;
+    /**
+     * First UTC day of the window, inclusive, in YYYY-MM-DD: the same window convention as Inbox Insights and the email statistics endpoints, so a window copied from them covers the same days. Defaults to 30 days before `to`. It must be on or before `to` and no earlier than the plan's Explore history reaches back from today (`E24013`, with the limit in the error's details).
+     *
+     */
+    from?: string;
+    /**
+     * Last UTC day of the window, inclusive, in YYYY-MM-DD. Defaults to today, and can be at most today.
+     */
+    to?: string;
+    /**
+     * Maximum number of items to return per page.
+     */
+    limit?: number;
+    /**
+     * Cursor from the `next_cursor` field of a previous list response. Returns items immediately after the cursor position in the current sort order.
+     */
+    starting_after?: string;
+    /**
+     * Cursor from the `prev_cursor` or `refresh_cursor` field of a previous list response. Returns items immediately before the cursor position in the current sort order. `prev_cursor` returns the preceding page. `refresh_cursor` anchors at the first row of that response, which on a newest-first sort is how to fetch the items that have appeared since.
+     */
+    ending_before?: string;
+    /**
+     * Whether to read the panel again rather than return the answer this workspace got for the same request in the last 24 hours. A returned answer is free; a fresh one is charged again, including in the dashboard.
+     *
+     */
+    refresh?: boolean;
+  };
+  url: "/v1/email/competitive/explore/campaigns";
+};
+
+export type SearchEmailCompetitiveExploreCampaignsErrors = {
+  /**
+   * Bad request
+   */
+  400: Error;
+  /**
+   * Authentication required
+   */
+  401: Error;
+  /**
+   * The organization cannot pay for the request: insufficient balance, or a billing setup that cannot be charged yet.
+   */
+  402: Error;
+  /**
+   * Insufficient permissions
+   */
+  403: Error;
+  /**
+   * Resource not found
+   */
+  404: Error;
+  /**
+   * Resource conflict
+   */
+  409: Error;
+  /**
+   * Precondition failed
+   */
+  412: Error;
+  /**
+   * The request has invalid field values, violates a business rule, or carries a query parameter the endpoint does not declare. Field validation errors use `type: validation_error` and include the affected fields in `details`. Business-rule errors identify the failed rule in `type`.
+   *
+   */
+  422: Error;
+  /**
+   * Rate limit exceeded
+   */
+  429: Error;
+  /**
+   * Internal server error
+   */
+  500: Error;
+  /**
+   * The service is temporarily unavailable. If `Retry-After` is present, wait for that delay before retrying; otherwise, retry with exponential backoff. Reuse the same idempotency key and request when retrying a mutation.
+   *
+   */
+  503: Error;
+};
+
+export type SearchEmailCompetitiveExploreCampaignsError =
+  SearchEmailCompetitiveExploreCampaignsErrors[keyof SearchEmailCompetitiveExploreCampaignsErrors];
+
+export type SearchEmailCompetitiveExploreCampaignsResponses = {
+  /**
+   * One page of the campaigns the search found.
+   */
+  200: EmailCompetitiveExploreCampaignSearchList;
+};
+
+export type SearchEmailCompetitiveExploreCampaignsResponse =
+  SearchEmailCompetitiveExploreCampaignsResponses[keyof SearchEmailCompetitiveExploreCampaignsResponses];
+
+export type GetEmailCompetitiveExploreCampaignData = {
+  body?: never;
+  headers?: {
+    /**
+     * Workspace context for the request. Required for dashboard authentication and master keys. Workspace keys and access tokens already identify their workspace; send that workspace or omit the header. A different one is rejected.
+     */
+    "X-Workspace-Id"?: string;
+    /**
+     * Organization context for the request. Required for dashboard authentication. An API key or access token carries its own organization, so send either that organization or no header at all; a different one is rejected.
+     */
+    "X-Organization-Id"?: string;
+  };
+  path: {
+    /**
+     * The campaign to open, from `email.competitive.explore.domains.campaigns.list` or `email.competitive.explore.campaigns.search`.
+     */
+    campaign_id: EmailCompetitiveExploreCampaignId;
+  };
+  query?: {
+    /**
+     * Whether to read the panel again rather than return the answer this workspace got for the same request in the last 24 hours. A returned answer is free; a fresh one is charged again, including in the dashboard.
+     *
+     */
+    refresh?: boolean;
+  };
+  url: "/v1/email/competitive/explore/campaigns/{campaign_id}";
+};
+
+export type GetEmailCompetitiveExploreCampaignErrors = {
+  /**
+   * Bad request
+   */
+  400: Error;
+  /**
+   * Authentication required
+   */
+  401: Error;
+  /**
+   * The organization cannot pay for the request: insufficient balance, or a billing setup that cannot be charged yet.
+   */
+  402: Error;
+  /**
+   * Insufficient permissions
+   */
+  403: Error;
+  /**
+   * Resource not found
+   */
+  404: Error;
+  /**
+   * Resource conflict
+   */
+  409: Error;
+  /**
+   * Precondition failed
+   */
+  412: Error;
+  /**
+   * The request has invalid field values, violates a business rule, or carries a query parameter the endpoint does not declare. Field validation errors use `type: validation_error` and include the affected fields in `details`. Business-rule errors identify the failed rule in `type`.
+   *
+   */
+  422: Error;
+  /**
+   * Rate limit exceeded
+   */
+  429: Error;
+  /**
+   * Internal server error
+   */
+  500: Error;
+  /**
+   * The service is temporarily unavailable. If `Retry-After` is present, wait for that delay before retrying; otherwise, retry with exponential backoff. Reuse the same idempotency key and request when retrying a mutation.
+   *
+   */
+  503: Error;
+};
+
+export type GetEmailCompetitiveExploreCampaignError =
+  GetEmailCompetitiveExploreCampaignErrors[keyof GetEmailCompetitiveExploreCampaignErrors];
+
+export type GetEmailCompetitiveExploreCampaignResponses = {
+  /**
+   * The campaign.
+   */
+  200: EmailCompetitiveExploreCampaignDetail;
+};
+
+export type GetEmailCompetitiveExploreCampaignResponse =
+  GetEmailCompetitiveExploreCampaignResponses[keyof GetEmailCompetitiveExploreCampaignResponses];
+
+export type GetEmailCompetitiveExploreEstimateData = {
+  body?: never;
+  headers?: {
+    /**
+     * Workspace context for the request. Required for dashboard authentication and master keys. Workspace keys and access tokens already identify their workspace; send that workspace or omit the header. A different one is rejected.
+     */
+    "X-Workspace-Id"?: string;
+    /**
+     * Organization context for the request. Required for dashboard authentication. An API key or access token carries its own organization, so send either that organization or no header at all; a different one is rejected.
+     */
+    "X-Organization-Id"?: string;
+  };
+  path?: never;
+  query: {
+    /**
+     * The read to estimate.
+     */
+    operation: EmailCompetitiveExploreOperation;
+    /**
+     * The domain the read researches. Required for `measure` and `domain_campaigns`.
+     */
+    domain?: EmailCompetitiveExploreDomain;
+    /**
+     * The figures `measure` would read, comma-separated. Required for `measure`.
+     */
+    metrics?: Array<EmailCompetitiveExploreMetric>;
+    /**
+     * The address `ip` researches. Required for `ip`.
+     */
+    ip?: EmailCompetitiveExploreIpv4;
+    /**
+     * The range's first address. Required for `ip_range_total` and `ip_range_scan`.
+     */
+    start_ip?: EmailCompetitiveExploreIpv4;
+    /**
+     * The last octet of the range's final address. Required for `ip_range_total` and `ip_range_scan`.
+     *
+     */
+    last_block?: number;
+    /**
+     * First UTC day of the window, inclusive, in YYYY-MM-DD: the same window convention as Inbox Insights and the email statistics endpoints, so a window copied from them covers the same days. Defaults to 30 days before `to`. It must be on or before `to` and no earlier than the plan's Explore history reaches back from today (`E24013`, with the limit in the error's details).
+     *
+     */
+    from?: string;
+    /**
+     * Last UTC day of the window, inclusive, in YYYY-MM-DD. Defaults to today, and can be at most today.
+     */
+    to?: string;
+    /**
+     * The campaign `campaign` would open. Required for `campaign`.
+     */
+    campaign_id?: EmailCompetitiveExploreCampaignId;
+    /**
+     * The words `campaign_search` would search subjects for.
+     */
+    subject?: EmailCompetitiveExploreSearchText;
+    /**
+     * The words `body_search` would search bodies for. Required for `body_search`, and not allowed for `campaign_search`.
+     */
+    body?: EmailCompetitiveExploreSearchText;
+    /**
+     * The brand a search would narrow to.
+     */
+    brand_id?: EmailCompetitiveBrandId;
+    /**
+     * The sending domain a search would narrow to.
+     */
+    sending_domain?: EmailCompetitiveExploreDomain;
+    /**
+     * The from address a search would narrow to.
+     */
+    from_address?: EmailCompetitiveExploreFromAddress;
+    /**
+     * The industry a search would cover.
+     */
+    industry_id?: EmailCompetitiveIndustryId;
+    /**
+     * The email service provider a search would cover.
+     */
+    esp_id?: EmailCompetitiveEspId;
+    /**
+     * Whether a search would keep commercial email only.
+     */
+    only_commercial?: boolean;
+  };
+  url: "/v1/email/competitive/explore/estimate";
+};
+
+export type GetEmailCompetitiveExploreEstimateErrors = {
+  /**
+   * Bad request
+   */
+  400: Error;
+  /**
+   * Authentication required
+   */
+  401: Error;
+  /**
+   * Insufficient permissions
+   */
+  403: Error;
+  /**
+   * Resource not found
+   */
+  404: Error;
+  /**
+   * Resource conflict
+   */
+  409: Error;
+  /**
+   * Precondition failed
+   */
+  412: Error;
+  /**
+   * The request has invalid field values, violates a business rule, or carries a query parameter the endpoint does not declare. Field validation errors use `type: validation_error` and include the affected fields in `details`. Business-rule errors identify the failed rule in `type`.
+   *
+   */
+  422: Error;
+  /**
+   * Rate limit exceeded
+   */
+  429: Error;
+  /**
+   * Internal server error
+   */
+  500: Error;
+  /**
+   * The service is temporarily unavailable. If `Retry-After` is present, wait for that delay before retrying; otherwise, retry with exponential backoff. Reuse the same idempotency key and request when retrying a mutation.
+   *
+   */
+  503: Error;
+};
+
+export type GetEmailCompetitiveExploreEstimateError =
+  GetEmailCompetitiveExploreEstimateErrors[keyof GetEmailCompetitiveExploreEstimateErrors];
+
+export type GetEmailCompetitiveExploreEstimateResponses = {
+  /**
+   * What the read would cost now, and what would refuse it.
+   */
+  200: EmailCompetitiveExploreEstimate;
+};
+
+export type GetEmailCompetitiveExploreEstimateResponse =
+  GetEmailCompetitiveExploreEstimateResponses[keyof GetEmailCompetitiveExploreEstimateResponses];
+
+export type GetEmailCompetitiveExploreIpData = {
+  body?: never;
+  headers?: {
+    /**
+     * Workspace context for the request. Required for dashboard authentication and master keys. Workspace keys and access tokens already identify their workspace; send that workspace or omit the header. A different one is rejected.
+     */
+    "X-Workspace-Id"?: string;
+    /**
+     * Organization context for the request. Required for dashboard authentication. An API key or access token carries its own organization, so send either that organization or no header at all; a different one is rejected.
+     */
+    "X-Organization-Id"?: string;
+  };
+  path: {
+    /**
+     * The IPv4 address to research.
+     */
+    ip: EmailCompetitiveExploreIpv4;
+  };
+  query?: {
+    /**
+     * First UTC day of the window, inclusive, in YYYY-MM-DD: the same window convention as Inbox Insights and the email statistics endpoints, so a window copied from them covers the same days. Defaults to 30 days before `to`. It must be on or before `to` and no earlier than the plan's Explore history reaches back from today (`E24013`, with the limit in the error's details).
+     *
+     */
+    from?: string;
+    /**
+     * Last UTC day of the window, inclusive, in YYYY-MM-DD. Defaults to today, and can be at most today.
+     */
+    to?: string;
+    /**
+     * Whether to read the panel again rather than return the answer this workspace got for the same request in the last 24 hours. A returned answer is free; a fresh one is charged again, including in the dashboard.
+     *
+     */
+    refresh?: boolean;
+  };
+  url: "/v1/email/competitive/explore/ips/{ip}";
+};
+
+export type GetEmailCompetitiveExploreIpErrors = {
+  /**
+   * Bad request
+   */
+  400: Error;
+  /**
+   * Authentication required
+   */
+  401: Error;
+  /**
+   * The organization cannot pay for the request: insufficient balance, or a billing setup that cannot be charged yet.
+   */
+  402: Error;
+  /**
+   * Insufficient permissions
+   */
+  403: Error;
+  /**
+   * Resource not found
+   */
+  404: Error;
+  /**
+   * Precondition failed
+   */
+  412: Error;
+  /**
+   * The request has invalid field values, violates a business rule, or carries a query parameter the endpoint does not declare. Field validation errors use `type: validation_error` and include the affected fields in `details`. Business-rule errors identify the failed rule in `type`.
+   *
+   */
+  422: Error;
+  /**
+   * Rate limit exceeded
+   */
+  429: Error;
+  /**
+   * Internal server error
+   */
+  500: Error;
+  /**
+   * The service is temporarily unavailable. If `Retry-After` is present, wait for that delay before retrying; otherwise, retry with exponential backoff. Reuse the same idempotency key and request when retrying a mutation.
+   *
+   */
+  503: Error;
+};
+
+export type GetEmailCompetitiveExploreIpError =
+  GetEmailCompetitiveExploreIpErrors[keyof GetEmailCompetitiveExploreIpErrors];
+
+export type GetEmailCompetitiveExploreIpResponses = {
+  /**
+   * What the panel saw sent from the address over the window.
+   */
+  200: EmailCompetitiveExploreIp;
+};
+
+export type GetEmailCompetitiveExploreIpResponse =
+  GetEmailCompetitiveExploreIpResponses[keyof GetEmailCompetitiveExploreIpResponses];
+
+export type GetEmailCompetitiveExploreIpRangeTotalData = {
+  body?: never;
+  headers?: {
+    /**
+     * Workspace context for the request. Required for dashboard authentication and master keys. Workspace keys and access tokens already identify their workspace; send that workspace or omit the header. A different one is rejected.
+     */
+    "X-Workspace-Id"?: string;
+    /**
+     * Organization context for the request. Required for dashboard authentication. An API key or access token carries its own organization, so send either that organization or no header at all; a different one is rejected.
+     */
+    "X-Organization-Id"?: string;
+  };
+  path: {
+    /**
+     * The range's first IPv4 address.
+     */
+    start_ip: EmailCompetitiveExploreIpv4;
+  };
+  query: {
+    /**
+     * The last octet of the range's final address, from `start_ip`'s last octet to 255. The range runs from `start_ip` to `start_ip` with its last octet replaced by this value, inclusive, so it stays within one /24 and holds at most 256 addresses.
+     *
+     */
+    last_block: number;
+    /**
+     * First UTC day of the window, inclusive, in YYYY-MM-DD: the same window convention as Inbox Insights and the email statistics endpoints, so a window copied from them covers the same days. Defaults to 30 days before `to`. It must be on or before `to` and no earlier than the plan's Explore history reaches back from today (`E24013`, with the limit in the error's details).
+     *
+     */
+    from?: string;
+    /**
+     * Last UTC day of the window, inclusive, in YYYY-MM-DD. Defaults to today, and can be at most today.
+     */
+    to?: string;
+    /**
+     * Whether to read the panel again rather than return the answer this workspace got for the same request in the last 24 hours. A returned answer is free; a fresh one is charged again, including in the dashboard.
+     *
+     */
+    refresh?: boolean;
+  };
+  url: "/v1/email/competitive/explore/ip-ranges/{start_ip}/total";
+};
+
+export type GetEmailCompetitiveExploreIpRangeTotalErrors = {
+  /**
+   * Bad request
+   */
+  400: Error;
+  /**
+   * Authentication required
+   */
+  401: Error;
+  /**
+   * The organization cannot pay for the request: insufficient balance, or a billing setup that cannot be charged yet.
+   */
+  402: Error;
+  /**
+   * Insufficient permissions
+   */
+  403: Error;
+  /**
+   * Resource not found
+   */
+  404: Error;
+  /**
+   * Precondition failed
+   */
+  412: Error;
+  /**
+   * The request has invalid field values, violates a business rule, or carries a query parameter the endpoint does not declare. Field validation errors use `type: validation_error` and include the affected fields in `details`. Business-rule errors identify the failed rule in `type`.
+   *
+   */
+  422: Error;
+  /**
+   * Rate limit exceeded
+   */
+  429: Error;
+  /**
+   * Internal server error
+   */
+  500: Error;
+  /**
+   * The service is temporarily unavailable. If `Retry-After` is present, wait for that delay before retrying; otherwise, retry with exponential backoff. Reuse the same idempotency key and request when retrying a mutation.
+   *
+   */
+  503: Error;
+};
+
+export type GetEmailCompetitiveExploreIpRangeTotalError =
+  GetEmailCompetitiveExploreIpRangeTotalErrors[keyof GetEmailCompetitiveExploreIpRangeTotalErrors];
+
+export type GetEmailCompetitiveExploreIpRangeTotalResponses = {
+  /**
+   * The range's volume over the window.
+   */
+  200: EmailCompetitiveExploreIpRangeTotal;
+};
+
+export type GetEmailCompetitiveExploreIpRangeTotalResponse =
+  GetEmailCompetitiveExploreIpRangeTotalResponses[keyof GetEmailCompetitiveExploreIpRangeTotalResponses];
+
+export type ListEmailCompetitiveExploreIpRangeIpsData = {
+  body?: never;
+  headers?: {
+    /**
+     * Workspace context for the request. Required for dashboard authentication and master keys. Workspace keys and access tokens already identify their workspace; send that workspace or omit the header. A different one is rejected.
+     */
+    "X-Workspace-Id"?: string;
+    /**
+     * Organization context for the request. Required for dashboard authentication. An API key or access token carries its own organization, so send either that organization or no header at all; a different one is rejected.
+     */
+    "X-Organization-Id"?: string;
+  };
+  path: {
+    /**
+     * The range's first IPv4 address.
+     */
+    start_ip: EmailCompetitiveExploreIpv4;
+  };
+  query: {
+    /**
+     * The last octet of the range's final address, from `start_ip`'s last octet to 255. The range runs from `start_ip` to `start_ip` with its last octet replaced by this value, inclusive, so it stays within one /24 and holds at most 256 addresses.
+     *
+     */
+    last_block: number;
+    /**
+     * First UTC day of the window, inclusive, in YYYY-MM-DD: the same window convention as Inbox Insights and the email statistics endpoints, so a window copied from them covers the same days. Defaults to 30 days before `to`. It must be on or before `to` and no earlier than the plan's Explore history reaches back from today (`E24013`, with the limit in the error's details).
+     *
+     */
+    from?: string;
+    /**
+     * Last UTC day of the window, inclusive, in YYYY-MM-DD. Defaults to today, and can be at most today.
+     */
+    to?: string;
+    /**
+     * Whether to read the panel again rather than return the answer this workspace got for the same request in the last 24 hours. A returned answer is free; a fresh one is charged again, including in the dashboard.
+     *
+     */
+    refresh?: boolean;
+  };
+  url: "/v1/email/competitive/explore/ip-ranges/{start_ip}/ips";
+};
+
+export type ListEmailCompetitiveExploreIpRangeIpsErrors = {
+  /**
+   * Bad request
+   */
+  400: Error;
+  /**
+   * Authentication required
+   */
+  401: Error;
+  /**
+   * The organization cannot pay for the request: insufficient balance, or a billing setup that cannot be charged yet.
+   */
+  402: Error;
+  /**
+   * Insufficient permissions
+   */
+  403: Error;
+  /**
+   * Resource not found
+   */
+  404: Error;
+  /**
+   * Precondition failed
+   */
+  412: Error;
+  /**
+   * The request has invalid field values, violates a business rule, or carries a query parameter the endpoint does not declare. Field validation errors use `type: validation_error` and include the affected fields in `details`. Business-rule errors identify the failed rule in `type`.
+   *
+   */
+  422: Error;
+  /**
+   * Rate limit exceeded
+   */
+  429: Error;
+  /**
+   * Internal server error
+   */
+  500: Error;
+  /**
+   * The service is temporarily unavailable. If `Retry-After` is present, wait for that delay before retrying; otherwise, retry with exponential backoff. Reuse the same idempotency key and request when retrying a mutation.
+   *
+   */
+  503: Error;
+};
+
+export type ListEmailCompetitiveExploreIpRangeIpsError =
+  ListEmailCompetitiveExploreIpRangeIpsErrors[keyof ListEmailCompetitiveExploreIpRangeIpsErrors];
+
+export type ListEmailCompetitiveExploreIpRangeIpsResponses = {
+  /**
+   * The addresses in the range with traffic over the window.
+   */
+  200: EmailCompetitiveExploreIpRangeScan;
+};
+
+export type ListEmailCompetitiveExploreIpRangeIpsResponse =
+  ListEmailCompetitiveExploreIpRangeIpsResponses[keyof ListEmailCompetitiveExploreIpRangeIpsResponses];
 
 export type ListEmailBlocksData = {
   body?: never;

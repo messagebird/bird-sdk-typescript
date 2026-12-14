@@ -141,6 +141,8 @@ export interface BirdAPIErrorFields {
   docUrl: string;
   /** Correlation ID — also the `X-Request-Id` response header. */
   requestId: string;
+  /** Minimum wait in seconds when the response carries a usable Retry-After header. */
+  retryAfter?: number;
   /** Offending field, when applicable. */
   param?: string;
   /** Verbatim code from a downstream system (SMTP reply, payment decline). */
@@ -164,6 +166,7 @@ export class BirdAPIError extends BirdError {
   readonly errorName: string;
   readonly docUrl: string;
   readonly requestId: string;
+  readonly retryAfter?: number;
   readonly param?: string;
   readonly vendorCode?: string;
   readonly remediation?: string;
@@ -180,6 +183,7 @@ export class BirdAPIError extends BirdError {
     this.errorName = fields.errorName;
     this.docUrl = fields.docUrl;
     this.requestId = fields.requestId;
+    this.retryAfter = fields.retryAfter;
     this.param = fields.param;
     this.vendorCode = fields.vendorCode;
     this.remediation = fields.remediation;
@@ -342,11 +346,9 @@ export class BirdValidationError extends BirdAPIError {
 
 /** 429 — rate limited; `retryAfter` is the server-advised wait in seconds. */
 export class BirdRateLimitError extends BirdAPIError {
-  readonly retryAfter?: number;
-  constructor(fields: BirdAPIErrorFields & { retryAfter?: number }) {
+  constructor(fields: BirdAPIErrorFields) {
     super(fields);
     this.name = "BirdRateLimitError";
-    this.retryAfter = fields.retryAfter;
     Object.setPrototypeOf(this, new.target.prototype);
   }
 }
@@ -368,20 +370,48 @@ interface WireErrorBody {
   quota?: QuotaContext;
 }
 
+const httpWeekdays = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+const httpMonths = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
 /**
  * Parse `Retry-After` (delta-seconds or HTTP-date) into whole seconds. A
  * negative or unparseable value yields `undefined` — a negative wait is
  * meaningless, so both the user-facing `retryAfter` and the retry loop treat it
- * as "no server advice". The single Retry-After parser; `retryDelay` builds on it.
+ * as "no server advice". Round up so a retry never precedes an HTTP-date.
  */
 export function parseRetryAfter(headers?: Headers): number | undefined {
   const header = headers?.get("Retry-After");
   if (!header) return undefined;
-  const seconds = Number(header);
-  const value = Number.isFinite(seconds)
-    ? seconds
-    : (Date.parse(header) - Date.now()) / 1000;
-  return Number.isFinite(value) && value >= 0 ? Math.round(value) : undefined;
+  if (/^[0-9]+$/.test(header)) return Math.min(Number(header), Number.MAX_SAFE_INTEGER);
+
+  // Legacy HTTP dates are UTC, but runtimes choose how to parse non-ISO strings.
+  const parts =
+    /^(?<weekday>[A-Za-z]{3}), (?<day>\d{2}) (?<month>[A-Za-z]{3}) (?<year>\d{4}) (?<time>\d{2}:\d{2}:\d{2}) GMT$/.exec(header)?.groups ??
+    /^(?<weekday>[A-Za-z]+), (?<day>\d{2})-(?<month>[A-Za-z]{3})-(?<year>\d{2}) (?<time>\d{2}:\d{2}:\d{2}) GMT$/.exec(header)?.groups ??
+    /^(?<weekday>[A-Za-z]{3}) (?<month>[A-Za-z]{3}) (?<day>[ 0-9]\d) (?<time>\d{2}:\d{2}:\d{2}) (?<year>\d{4})$/.exec(header)?.groups;
+  if (!parts) return undefined;
+  const month = httpMonths.indexOf(parts.month!) + 1;
+  if (!month) return undefined;
+
+  const now = Date.now();
+  let year = Number(parts.year);
+  let latest = Infinity;
+  const rfc850 = parts.year!.length === 2;
+  if (rfc850) {
+    // RFC 9110 §5.6.7 resolves a two-digit year to at most 50 years in the future.
+    const cutoff = new Date(now);
+    const cutoffYear = cutoff.getUTCFullYear() + 50;
+    latest = cutoff.setUTCFullYear(cutoffYear);
+    year = cutoffYear - ((cutoffYear - year) % 100);
+  }
+  const date = [String(year).padStart(4, "0"), String(month).padStart(2, "0"), parts.day!.trim().padStart(2, "0")].join("-");
+  const timestamp = `${date}T${parts.time}.000Z`;
+  const at = Date.parse(timestamp);
+  const parsed = new Date(at);
+  if (!Number.isFinite(at) || at < now || at > latest || parsed.toISOString() !== timestamp) return undefined;
+  const weekday = httpWeekdays[parsed.getUTCDay()]!;
+  if (parts.weekday !== (rfc850 ? weekday : weekday.slice(0, 3))) return undefined;
+  return Math.ceil((at - now) / 1000);
 }
 
 // Status → type fallback for non-JSON error bodies (proxy 502s, etc.) where the
@@ -434,6 +464,7 @@ export function mapResponseToError(
   status: number,
   body: unknown,
   headers?: Headers,
+  retryAfter = parseRetryAfter(headers),
 ): BirdAPIError {
   // The API wraps errors as `{ "error": { … } }`; unwrap it (tolerating a bare
   // top-level body and a non-object body) so the wire type/code/message/request_id
@@ -450,6 +481,7 @@ export function mapResponseToError(
     message: b.message ?? `Request failed with status ${status}`,
     docUrl: b.doc_url ?? "",
     requestId: b.request_id ?? headers?.get("X-Request-Id") ?? "",
+    retryAfter,
     param: b.param,
     vendorCode: b.vendor_code,
     remediation: b.remediation,
@@ -490,10 +522,7 @@ export function mapResponseToError(
     case "client_closed_request_error":
       return new BirdClientClosedRequestError(fields);
     case "rate_limit_error":
-      return new BirdRateLimitError({
-        ...fields,
-        retryAfter: parseRetryAfter(headers),
-      });
+      return new BirdRateLimitError(fields);
     case "validation_error":
       return new BirdValidationError({ ...fields, details: b.details ?? [] });
     default:

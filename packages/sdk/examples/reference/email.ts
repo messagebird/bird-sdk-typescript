@@ -457,6 +457,109 @@ export async function insights_email_competitive_declaration_set() {
   console.log(declaration.status, declaration.excluded_domains);
 }
 
+export async function insights_email_competitive_explore_search() {
+  // Requires competitive:read permission in the target workspace.
+  const found = await bird.email.competitive.explore.search({ q: "J Crew" });
+  for (const brand of found.brands) {
+    console.log(brand.brand_id, brand.name);
+  }
+}
+
+export async function insights_email_competitive_explore_brands_get() {
+  // Requires competitive:read permission in the target workspace.
+  const brand = await bird.email.competitive.explore.brands.get("7558");
+  for (const d of brand.domains) {
+    console.log(d.domain, d.projected_volume);
+  }
+}
+
+export async function insights_email_competitive_explore_companies_brands_list() {
+  // Requires competitive:read permission in the target workspace.
+  for await (const brand of bird.email.competitive.explore.companies.brands.list("5048", { limit: 25 })) {
+    console.log(brand.brand_id, brand.name);
+  }
+}
+
+export async function insights_email_competitive_explore_industries_brands_list() {
+  // Requires competitive:read permission in the target workspace.
+  // An industry can hold over a thousand brands; this stops after the first hundred.
+  let seen = 0;
+  for await (const brand of bird.email.competitive.explore.industries.brands.list("8", { limit: 100 })) {
+    console.log(brand.brand_id, brand.name);
+    if (++seen === 100) break;
+  }
+}
+
+export async function insights_email_competitive_explore_estimate() {
+  // Requires competitive:read permission in the target workspace.
+  const estimate = await bird.email.competitive.explore.estimate({
+    operation: "measure",
+    domain: "e.jcrew.com",
+    metrics: ["volume", "placement"],
+  });
+  if (estimate.blocked_by) {
+    console.log("the run would be refused:", estimate.blocked_by);
+  }
+  console.log(estimate.price?.gross_amount);
+}
+
+export async function insights_email_competitive_explore_domains_measures_get() {
+  // Requires competitive:read permission in the target workspace.
+  // Charged one unit per metric: price it first with explore.estimate.
+  const measures = await bird.email.competitive.explore.domains.measures.get("e.jcrew.com", {
+    metrics: ["volume", "placement"],
+  });
+  console.log(measures.volume?.total, measures.placement?.providers);
+}
+
+export async function insights_email_competitive_explore_domains_campaigns_list() {
+  // Requires competitive:read permission in the target workspace.
+  // Each page is charged one unit: price it first with explore.estimate, then read one page.
+  const page = await bird.email.competitive.explore.domains.campaigns.list("e.jcrew.com", { limit: 25 });
+  for (const campaign of page.data) console.log(campaign.id, campaign.subject);
+  // The next page is another charged read: pass page.next_cursor as starting_after to buy it.
+}
+
+export async function insights_email_competitive_explore_campaigns_get() {
+  // Requires competitive:read permission in the target workspace.
+  // Charged one unit: the campaign list already carries these figures.
+  const campaign = await bird.email.competitive.explore.campaigns.get("3914827265");
+  console.log(campaign.subject, campaign.reach);
+}
+
+export async function insights_email_competitive_explore_campaigns_search() {
+  // Requires competitive:read permission in the target workspace.
+  // Reads one page, charged one unit: price it first with explore.estimate. Own campaigns
+  // are left out, so a page can hold fewer rows than its size.
+  const page = await bird.email.competitive.explore.campaigns.search({ subject: "winter sale", only_commercial: true, limit: 25 });
+  for (const campaign of page.data) {
+    console.log(campaign.sending_domain, campaign.subject);
+  }
+}
+
+export async function insights_email_competitive_explore_ips_get() {
+  // Requires competitive:read permission in the target workspace.
+  // Charged one unit: price it first with explore.estimate.
+  const ip = await bird.email.competitive.explore.ips.get("13.110.210.245");
+  console.log(ip.domains, ip.placement, ip.sample_campaigns);
+}
+
+export async function insights_email_competitive_explore_ip_ranges_total_get() {
+  // Requires competitive:read permission in the target workspace.
+  // Charged one unit: price it first with explore.estimate.
+  const total = await bird.email.competitive.explore.ipRanges.total.get("13.110.210.0", { last_block: 255 });
+  console.log(total.projected_inbox, total.projected_spam);
+}
+
+export async function insights_email_competitive_explore_ip_ranges_ips_list() {
+  // Requires competitive:read permission in the target workspace.
+  // Charged one unit for the whole range: price it first with explore.estimate.
+  const scan = await bird.email.competitive.explore.ipRanges.ips.list("13.110.210.0", { last_block: 255 });
+  for (const row of scan.data ?? []) {
+    console.log(row.ip, row.domains);
+  }
+}
+
 export async function insights_email_competitive_watchlist_brands_campaigns_list() {
   // Requires competitive:read permission in the target workspace.
   const watchlist = await bird.email.competitive.watchlist.get({ range: 30 });

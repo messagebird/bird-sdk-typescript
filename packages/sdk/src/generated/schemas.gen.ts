@@ -692,6 +692,13 @@ export const _ListEnvelopeWithTotalSchema = {
   ],
 } as const;
 
+export const OrganizationIDSchema = {
+  type: "string",
+  minLength: 1,
+  pattern: "^org_[0-9a-hjkmnp-tv-z]{26}$",
+  example: "org_01krdgeqcxet5s7t44vh8rt9mg",
+} as const;
+
 export const EmailBlockIDSchema = {
   type: "string",
   minLength: 1,
@@ -801,13 +808,6 @@ export const ProductIDSchema = {
   minLength: 1,
   pattern: "^prd_[0-9a-hjkmnp-tv-z]{26}$",
   example: "prd_01krdgeqcxet5s7t44vh8rt9mg",
-} as const;
-
-export const OrganizationIDSchema = {
-  type: "string",
-  minLength: 1,
-  pattern: "^org_[0-9a-hjkmnp-tv-z]{26}$",
-  example: "org_01krdgeqcxet5s7t44vh8rt9mg",
 } as const;
 
 export const TimezoneSchema = {
@@ -43637,7 +43637,7 @@ export const EmailCompetitiveCostSchema = {
   type: ["object", "null"],
   additionalProperties: false,
   description:
-    "What this request was charged, net of tax, in the organization's wallet currency. Zero when it was free: covered by included requests, returned again within 24 hours, cut short by a panel failure, or viewed in the dashboard. An answer with no data is charged like any other. `null` when the amount could not be read: Billing could not report the amount of a charge it made, or the wallet currency of a free request could not be read.\n",
+    "What this request was charged, net of tax, in the organization's wallet currency. Zero when it was free: covered by included requests, returned again within 24 hours, cut short by a panel failure, or a watched-brand read viewed in the dashboard (Explore reads are charged in the dashboard too). An answer with no data is charged like any other. `null` when the amount could not be read: Billing could not report the amount of a charge it made, or the wallet currency of a free request could not be read.\n",
   required: ["amount", "currency_code"],
   properties: {
     amount: {
@@ -45057,6 +45057,1508 @@ export const EmailCompetitiveDeclarationSuggestionsSchema = {
       description:
         "`true` when some verified sending domains were not looked up. One request looks up eight names, and a subdomain and its registered domain count as two.",
       example: false,
+    },
+  },
+} as const;
+
+export const EmailCompetitiveExploreBrandRefSchema = {
+  type: "object",
+  additionalProperties: false,
+  readOnly: true,
+  description: "A brand in the panel's catalog.",
+  required: ["brand_id", "name"],
+  properties: {
+    brand_id: {
+      $ref: "#/components/schemas/EmailCompetitiveBrandID",
+    },
+    name: {
+      type: "string",
+      minLength: 1,
+      description: "The brand's name.",
+      example: "J. Crew",
+    },
+  },
+} as const;
+
+export const EmailCompetitiveExploreCompanyRefSchema = {
+  type: "object",
+  additionalProperties: false,
+  readOnly: true,
+  description:
+    "A company in the panel's catalog, which owns one or more brands.",
+  required: ["company_id", "name"],
+  properties: {
+    company_id: {
+      $ref: "#/components/schemas/EmailCompetitiveCompanyID",
+    },
+    name: {
+      type: "string",
+      minLength: 1,
+      description: "The company's name.",
+      example: "J. Crew Group, Inc.",
+    },
+  },
+} as const;
+
+export const EmailCompetitiveEspIDSchema = {
+  type: "string",
+  minLength: 1,
+  maxLength: 19,
+  pattern: "^[0-9]+$",
+  description:
+    "Identifier of an email service provider in the panel's catalog. It is a string for the same reason a brand id is: the values are wide enough that a client storing every number as a floating point value would round them.\n",
+  example: "3307",
+} as const;
+
+export const EmailCompetitiveExploreEspRefSchema = {
+  type: "object",
+  additionalProperties: false,
+  readOnly: true,
+  description: "An email service provider in the panel's catalog.",
+  required: ["esp_id", "name"],
+  properties: {
+    esp_id: {
+      $ref: "#/components/schemas/EmailCompetitiveEspID",
+    },
+    name: {
+      type: "string",
+      minLength: 1,
+      description: "The email service provider's name.",
+      example: "Salesforce Marketing Cloud",
+    },
+  },
+} as const;
+
+export const EmailCompetitiveIndustryIDSchema = {
+  type: "string",
+  minLength: 1,
+  maxLength: 19,
+  pattern: "^[0-9]+$",
+  description:
+    "Identifier of an industry in the panel's catalog. It is a string for the same reason a brand id is: the values are wide enough that a client storing every number as a floating point value would round them.\n",
+  example: "8",
+} as const;
+
+export const EmailCompetitiveExploreIndustryRefSchema = {
+  type: "object",
+  additionalProperties: false,
+  readOnly: true,
+  description: "An industry in the panel's catalog.",
+  required: ["industry_id", "name"],
+  properties: {
+    industry_id: {
+      $ref: "#/components/schemas/EmailCompetitiveIndustryID",
+    },
+    name: {
+      type: "string",
+      minLength: 1,
+      description: "The industry's name.",
+      example: "Apparel",
+    },
+  },
+} as const;
+
+export const EmailCompetitiveExploreEntitiesSchema = {
+  type: "object",
+  additionalProperties: false,
+  readOnly: true,
+  description:
+    "The brands, companies, email service providers and industries whose names match the search, best match first, with at most 100 of each.\n",
+  required: ["brands", "companies", "esps", "industries"],
+  properties: {
+    brands: {
+      type: "array",
+      maxItems: 100,
+      description:
+        "Matching brands. Look one up to see the domains it sends from.",
+      items: {
+        $ref: "#/components/schemas/EmailCompetitiveExploreBrandRef",
+      },
+    },
+    companies: {
+      type: "array",
+      maxItems: 100,
+      description: "Matching companies. Look one up to see its brands.",
+      items: {
+        $ref: "#/components/schemas/EmailCompetitiveExploreCompanyRef",
+      },
+    },
+    esps: {
+      type: "array",
+      maxItems: 100,
+      description: "Matching email service providers.",
+      items: {
+        $ref: "#/components/schemas/EmailCompetitiveExploreEspRef",
+      },
+    },
+    industries: {
+      type: "array",
+      maxItems: 100,
+      description: "Matching industries. Look one up to see its brands.",
+      items: {
+        $ref: "#/components/schemas/EmailCompetitiveExploreIndustryRef",
+      },
+    },
+  },
+} as const;
+
+export const EmailCompetitiveExploreBrandDomainSchema = {
+  type: "object",
+  additionalProperties: false,
+  readOnly: true,
+  description: "One domain a brand sends from.",
+  required: ["domain", "projected_volume"],
+  properties: {
+    domain: {
+      type: "string",
+      minLength: 1,
+      description: "The sending domain.",
+      example: "e.jcrew.com",
+    },
+    projected_volume: {
+      type: "integer",
+      format: "int64",
+      minimum: 0,
+      description:
+        "Estimated messages sent from this domain over the panel's trailing 30 days, scaled from the panel's sample to the whole market. The list is not ordered by this figure.\n",
+      example: 7600439,
+    },
+  },
+} as const;
+
+export const EmailCompetitiveExploreBrandSchema = {
+  type: "object",
+  additionalProperties: false,
+  readOnly: true,
+  description: "A brand in the panel's catalog and the domains it sends from.",
+  required: ["brand_id", "domains", "truncated", "own_results_excluded"],
+  properties: {
+    brand_id: {
+      $ref: "#/components/schemas/EmailCompetitiveBrandID",
+    },
+    domains: {
+      type: "array",
+      maxItems: 100,
+      description:
+        "The domains the brand sends from, at most 100, ordered by the panel's rank (observed volume), not by `projected_volume`, so the figures need not descend. If `own_results_excluded` is true, creating a new watchlist entry is refused (`E24006`). Otherwise the first domain is the one a new entry would track. Existing entries keep their stored tracked domains; resuming an entry checks those domains for ownership.\n",
+      items: {
+        $ref: "#/components/schemas/EmailCompetitiveExploreBrandDomain",
+      },
+    },
+    truncated: {
+      type: "boolean",
+      description:
+        "Whether eligible domains were omitted because of the 100-domain limit. Own-domain filtering is reported separately in `own_results_excluded`.",
+      example: false,
+    },
+    own_results_excluded: {
+      type: "boolean",
+      description:
+        "Whether domains that are the workspace's own were left out. Own sending is outside Competitive Insights; Inbox Insights covers the workspace's verified sending domains.",
+      example: false,
+    },
+  },
+} as const;
+
+export const _ExploreCatalogListEnvelopeSchema = {
+  type: "object",
+  required: ["next_cursor", "prev_cursor", "refresh_cursor"],
+  properties: {
+    next_cursor: {
+      type: ["string", "null"],
+      description:
+        "Cursor for the next page. Pass back as `starting_after` to advance forward. `null` when no next page exists.",
+      example: "cDE6MToyNQ",
+    },
+    prev_cursor: {
+      type: ["string", "null"],
+      description:
+        "Cursor for the previous page. Pass back as `ending_before` to step backward. `null` when no previous page exists.",
+      example: null,
+    },
+    refresh_cursor: {
+      type: ["string", "null"],
+      description:
+        "Always null. The panel catalog supports page navigation, not refresh anchors.",
+      example: null,
+    },
+  },
+} as const;
+
+export const EmailCompetitiveExploreBrandListSchema = {
+  description:
+    "One page of a company's or an industry's brands, in the panel's catalog order. Pages follow the panel's own page numbers: `next_cursor` and `prev_cursor` name the next and previous page, `refresh_cursor` is always null, and a cursor keeps the size of the first page, so `limit` applies to the first page only.\n",
+  example: {
+    data: [
+      {
+        brand_id: "7558",
+        name: "J. Crew",
+      },
+    ],
+    next_cursor: "cDE6MToyNQ",
+    prev_cursor: null,
+    refresh_cursor: null,
+  },
+  unevaluatedProperties: false,
+  readOnly: true,
+  allOf: [
+    {
+      type: "object",
+      required: ["data"],
+      properties: {
+        data: {
+          type: "array",
+          maxItems: 100,
+          items: {
+            $ref: "#/components/schemas/EmailCompetitiveExploreBrandRef",
+          },
+        },
+      },
+    },
+    {
+      $ref: "#/components/schemas/_ExploreCatalogListEnvelope",
+    },
+  ],
+} as const;
+
+export const EmailCompetitiveExploreDomainSchema = {
+  type: "string",
+  format: "hostname",
+  minLength: 1,
+  maxLength: 253,
+  description:
+    "A sending domain to research, such as `e.jcrew.com`. Case and a trailing dot are ignored. The day limit counts its registrable domain (`jcrew.com`), so every subdomain of one registrable domain shares its days.\n",
+  example: "e.jcrew.com",
+} as const;
+
+export const EmailCompetitiveExploreMetricSchema = {
+  type: "string",
+  minLength: 1,
+  description:
+    "One figure Measure reads, each charged as one unit:\n\n- `volume`: the domain's total volume over the window and its volume series.\n- `placement`: how each mailbox provider placed its mail over the window.\n- `cadence`: average campaigns per week over the whole weeks between `from` and\n  now, at least one and at most 52.\n- `read_rate`: the share of its mail panel members read over the window.\n- `esp`: the email service providers it sends through and its estimated list size,\n  over the panel's trailing 30 days.\n",
+  enum: ["volume", "placement", "cadence", "read_rate", "esp"],
+  example: "volume",
+} as const;
+
+export const EmailCompetitiveExplorePeriodSchema = {
+  type: "object",
+  additionalProperties: false,
+  readOnly: true,
+  description:
+    "The window an Explore answer covers, as UTC dates, both inclusive.",
+  required: ["from", "to"],
+  properties: {
+    from: {
+      type: "string",
+      format: "date",
+      minLength: 1,
+      description: "First UTC day of the window, inclusive.",
+      example: "2026-11-03",
+    },
+    to: {
+      type: "string",
+      format: "date",
+      minLength: 1,
+      description: "Last UTC day of the window, inclusive.",
+      example: "2026-12-03",
+    },
+  },
+} as const;
+
+export const EmailCompetitiveExploreVolumeTotalSchema = {
+  type: "object",
+  additionalProperties: false,
+  readOnly: true,
+  description:
+    "Volume over the whole window. Raw counts are what the panel's members received; projected counts scale them to the estimated mailbox population.\n",
+  required: ["raw_inbox", "raw_spam", "projected_inbox", "projected_spam"],
+  properties: {
+    raw_inbox: {
+      type: "integer",
+      format: "int64",
+      minimum: 0,
+      description: "Messages panel members received in the inbox.",
+      example: 4723,
+    },
+    raw_spam: {
+      type: "integer",
+      format: "int64",
+      minimum: 0,
+      description: "Messages panel members received in spam.",
+      example: 56,
+    },
+    projected_inbox: {
+      type: "integer",
+      format: "int64",
+      minimum: 0,
+      description: "Estimated inbox deliveries across all mailboxes.",
+      example: 45470475,
+    },
+    projected_spam: {
+      type: "integer",
+      format: "int64",
+      minimum: 0,
+      description: "Estimated spam deliveries across all mailboxes.",
+      example: 693691,
+    },
+  },
+} as const;
+
+export const EmailCompetitiveExploreVolumeGrainSchema = {
+  type: ["string", "null"],
+  description:
+    "The width of each series bucket, which the panel sets from the window's length:\n\n- `day` for windows up to 31 days.\n- `week` for windows up to 182 days.\n- `month` (calendar months) beyond that.\n\n`null` when the series could not be read or holds no bucket.\n",
+  enum: ["day", "week", "month", null],
+  example: "day",
+} as const;
+
+export const EmailCompetitiveExploreVolumeBucketSchema = {
+  type: "object",
+  additionalProperties: false,
+  readOnly: true,
+  description:
+    "Volume over one bucket of the series: a UTC day, a week (Monday to Sunday) or a calendar month. The first and last buckets are cut to the window, so none reaches outside it.\n",
+  required: [
+    "period_start",
+    "period_end",
+    "raw_inbox",
+    "raw_spam",
+    "projected_inbox",
+    "projected_spam",
+  ],
+  properties: {
+    period_start: {
+      type: "string",
+      format: "date",
+      minLength: 1,
+      description: "First UTC day of the bucket, inclusive.",
+      example: "2026-11-01",
+    },
+    period_end: {
+      type: "string",
+      format: "date",
+      minLength: 1,
+      description: "Last UTC day of the bucket, inclusive.",
+      example: "2026-11-30",
+    },
+    raw_inbox: {
+      type: "integer",
+      format: "int64",
+      minimum: 0,
+      description: "Messages panel members received in the inbox.",
+      example: 8963,
+    },
+    raw_spam: {
+      type: "integer",
+      format: "int64",
+      minimum: 0,
+      description: "Messages panel members received in spam.",
+      example: 120,
+    },
+    projected_inbox: {
+      type: "integer",
+      format: "int64",
+      minimum: 0,
+      description: "Estimated inbox deliveries across all mailboxes.",
+      example: 86012345,
+    },
+    projected_spam: {
+      type: "integer",
+      format: "int64",
+      minimum: 0,
+      description: "Estimated spam deliveries across all mailboxes.",
+      example: 1153210,
+    },
+  },
+} as const;
+
+export const EmailCompetitiveExploreVolumeSchema = {
+  type: "object",
+  additionalProperties: false,
+  readOnly: true,
+  description: "The domain's volume over the window, in total and as a series.",
+  required: ["status", "total", "grain", "series"],
+  properties: {
+    status: {
+      $ref: "#/components/schemas/EmailCompetitivePanelStatus",
+      readOnly: true,
+      description:
+        "`ok` when the panel observed mail in the window, `no_data` when it observed none (every figure zero), and `unavailable` when the figures could not be read this time. Measure never reports `not_in_panel`: a domain the panel does not know is refused with `E24016`.\n",
+    },
+    total: {
+      oneOf: [
+        {
+          $ref: "#/components/schemas/EmailCompetitiveExploreVolumeTotal",
+        },
+        {
+          type: "null",
+        },
+      ],
+      readOnly: true,
+      description:
+        "Volume over the whole window; null when `status` is `unavailable`.",
+    },
+    grain: {
+      $ref: "#/components/schemas/EmailCompetitiveExploreVolumeGrain",
+      readOnly: true,
+    },
+    series: {
+      type: "array",
+      readOnly: true,
+      description:
+        "The window's buckets, oldest first. Empty when `status` is `unavailable`.",
+      items: {
+        $ref: "#/components/schemas/EmailCompetitiveExploreVolumeBucket",
+      },
+    },
+  },
+} as const;
+
+export const EmailCompetitiveExplorePlacementRowSchema = {
+  type: "object",
+  additionalProperties: false,
+  readOnly: true,
+  description:
+    "How one mailbox provider placed the domain's mail over the window.",
+  required: ["mailbox_provider", "inbox_rate", "spam_rate"],
+  properties: {
+    mailbox_provider: {
+      $ref: "#/components/schemas/EmailCompetitivePanelMailboxProvider",
+      readOnly: true,
+      description: "The provider this row describes.",
+    },
+    inbox_rate: {
+      type: "number",
+      minimum: 0,
+      maximum: 1,
+      readOnly: true,
+      description:
+        "Share of the domain's mail this provider put in the inbox, as a fraction.",
+      example: 0.862,
+    },
+    spam_rate: {
+      type: "number",
+      minimum: 0,
+      maximum: 1,
+      readOnly: true,
+      description:
+        "Share of the domain's mail this provider put in spam, as a fraction.",
+      example: 0.091,
+    },
+  },
+} as const;
+
+export const EmailCompetitiveExplorePlacementSchema = {
+  type: "object",
+  additionalProperties: false,
+  readOnly: true,
+  description: "Placement by mailbox provider over the window.",
+  required: ["status", "providers"],
+  properties: {
+    status: {
+      $ref: "#/components/schemas/EmailCompetitivePanelStatus",
+      readOnly: true,
+      description:
+        "`ok` when the panel published a breakdown, `no_data` when it published none for the window, and `unavailable` when it could not be read this time.\n",
+    },
+    providers: {
+      type: "array",
+      readOnly: true,
+      description:
+        "One row per provider the panel observed, in the order it returned them.",
+      items: {
+        $ref: "#/components/schemas/EmailCompetitiveExplorePlacementRow",
+      },
+    },
+  },
+} as const;
+
+export const EmailCompetitiveExploreCadenceSchema = {
+  type: "object",
+  additionalProperties: false,
+  readOnly: true,
+  description:
+    "How often the domain sends campaigns. The panel averages whole weeks counted back from now, so this covers the whole weeks between `from` and now (at least one and at most 52), not the window's end: for a window ending in the past it spans more than the window, and for a start less than a week ago it spans the last 7 days.\n",
+  required: ["status", "campaigns_per_week", "weeks"],
+  properties: {
+    status: {
+      $ref: "#/components/schemas/EmailCompetitivePanelStatus",
+      readOnly: true,
+      description:
+        "`ok` when the domain sent campaigns in those weeks, `no_data` when it sent none, and `unavailable` when the figure could not be read this time.\n",
+    },
+    campaigns_per_week: {
+      type: ["number", "null"],
+      minimum: 0,
+      readOnly: true,
+      description: "Average campaigns per week; null unless `status` is `ok`.",
+      example: 4.5,
+    },
+    weeks: {
+      type: "integer",
+      minimum: 1,
+      maximum: 52,
+      readOnly: true,
+      description:
+        "The whole weeks the average covers, counted back from now: the complete weeks between `from` and today, at least one and at most 52, the most the panel averages.\n",
+      example: 4,
+    },
+  },
+} as const;
+
+export const EmailCompetitiveExploreReadRateSchema = {
+  type: "object",
+  additionalProperties: false,
+  readOnly: true,
+  description:
+    "The share of the domain's mail that panel members read over the window. A panel read rate is not an open rate.\n",
+  required: ["status", "rate"],
+  properties: {
+    status: {
+      $ref: "#/components/schemas/EmailCompetitivePanelStatus",
+      readOnly: true,
+      description:
+        "`ok` when the panel measured reads, `no_data` when it measured none in the window, and `unavailable` when the figure could not be read this time.\n",
+    },
+    rate: {
+      type: ["number", "null"],
+      minimum: 0,
+      maximum: 1,
+      readOnly: true,
+      description: "The read rate as a fraction; null unless `status` is `ok`.",
+      example: 0.112,
+    },
+  },
+} as const;
+
+export const EmailCompetitiveExploreEspSchema = {
+  type: "object",
+  additionalProperties: false,
+  readOnly: true,
+  description:
+    "The email service providers the domain sends through and its estimated list size, over the panel's own trailing 30 days rather than the window.\n",
+  required: ["status", "esps", "list_size", "as_of"],
+  properties: {
+    status: {
+      $ref: "#/components/schemas/EmailCompetitivePanelStatus",
+      readOnly: true,
+      description:
+        "`ok` when the panel reported a provider or a list size, `no_data` when it reported neither, and `unavailable` when they could not be read this time.\n",
+    },
+    esps: {
+      type: "array",
+      readOnly: true,
+      description:
+        "The providers the panel detected. Often empty even for a domain that sends through one, so an empty list does not mean it uses none.\n",
+      items: {
+        $ref: "#/components/schemas/EmailCompetitiveExploreEspRef",
+      },
+    },
+    list_size: {
+      type: ["integer", "null"],
+      format: "int64",
+      minimum: 1,
+      readOnly: true,
+      description:
+        "Estimated number of recipients the domain mails; null when the panel has no estimate.",
+      example: 1250000,
+    },
+    as_of: {
+      type: ["string", "null"],
+      format: "date-time",
+      readOnly: true,
+      description:
+        "When the panel last computed these figures; null when it has not.",
+      example: "2026-11-30T23:59:59.999Z",
+    },
+  },
+} as const;
+
+export const EmailCompetitiveExploreMeasuresSchema = {
+  type: "object",
+  additionalProperties: false,
+  description:
+    "A domain's figures over the window. Each requested metric is present with its own `status`, and those not requested are absent.\n",
+  required: ["domain", "period", "fetched_at", "replayed", "cost"],
+  properties: {
+    domain: {
+      type: "string",
+      minLength: 1,
+      readOnly: true,
+      description:
+        "The domain measured, lowercased and without a trailing dot.",
+      example: "e.jcrew.com",
+    },
+    period: {
+      $ref: "#/components/schemas/EmailCompetitiveExplorePeriod",
+      readOnly: true,
+      description:
+        "The window volume, placement and read rate cover. Cadence and ESP state their own spans.\n",
+    },
+    volume: {
+      $ref: "#/components/schemas/EmailCompetitiveExploreVolume",
+      readOnly: true,
+    },
+    placement: {
+      $ref: "#/components/schemas/EmailCompetitiveExplorePlacement",
+      readOnly: true,
+    },
+    cadence: {
+      $ref: "#/components/schemas/EmailCompetitiveExploreCadence",
+      readOnly: true,
+    },
+    read_rate: {
+      $ref: "#/components/schemas/EmailCompetitiveExploreReadRate",
+      readOnly: true,
+    },
+    esp: {
+      $ref: "#/components/schemas/EmailCompetitiveExploreEsp",
+      readOnly: true,
+    },
+    fetched_at: {
+      type: "string",
+      format: "date-time",
+      minLength: 1,
+      readOnly: true,
+      description:
+        "When Bird read this answer from the panel. On a returned answer this is the original read, up to 24 hours ago.\n",
+      example: "2026-11-30T09:00:00Z",
+    },
+    replayed: {
+      type: "boolean",
+      readOnly: true,
+      description:
+        "Whether this is the answer the workspace got for the same request in the last 24 hours, returned again for free. Pass `refresh=true` to read the panel again.\n",
+      example: false,
+    },
+    cost: {
+      $ref: "#/components/schemas/EmailCompetitiveCost",
+      readOnly: true,
+      description:
+        "What this request was charged: one unit per metric, in the dashboard too. Zero when it was returned again within 24 hours or a panel failure cut it short.\n",
+    },
+  },
+} as const;
+
+export const EmailCompetitiveExploreCampaignSchema = {
+  description:
+    "One campaign an email panel observed, with the domain that sent it.",
+  unevaluatedProperties: false,
+  allOf: [
+    {
+      $ref: "#/components/schemas/EmailCompetitiveCampaignSummary",
+    },
+    {
+      $ref: "#/components/schemas/EmailCompetitiveCampaignFigures",
+    },
+    {
+      type: "object",
+      required: ["sending_domain"],
+      properties: {
+        sending_domain: {
+          type: "string",
+          minLength: 1,
+          readOnly: true,
+          description:
+            "The domain the campaign was sent from, the domain part of its from address, lowercased.\n",
+          example: "e.jcrew.com",
+        },
+      },
+    },
+  ],
+} as const;
+
+export const EmailCompetitiveExploreCampaignListSchema = {
+  description:
+    "One page of a domain's campaigns over a window, newest first by when the panel first saw them. Pages follow the panel's own page numbers over the window the first page pinned: `next_cursor` and `prev_cursor` name the next and previous page, `refresh_cursor` is always null, and a cursor keeps the size of the first page.\n",
+  example: {
+    data: [
+      {
+        id: "3914827265",
+        subject: "The Summer Sale: 40% off everything",
+        sent_at: "2026-11-29T14:02:00Z",
+        image_url: null,
+        reach: 1200000,
+        read_rate: 0.18,
+        has_creative: false,
+        discount_percent: 40,
+        inbox_rate: 0.92,
+        spam_rate: 0.08,
+        sending_domain: "e.jcrew.com",
+      },
+    ],
+    period: {
+      from: "2026-11-04",
+      to: "2026-12-03",
+    },
+    next_cursor: "eyJ2IjoxfQ",
+    prev_cursor: null,
+    refresh_cursor: null,
+    fetched_at: "2026-12-03T09:00:00Z",
+    replayed: true,
+    cost: {
+      amount: "0",
+      currency_code: "USD",
+    },
+  },
+  unevaluatedProperties: false,
+  readOnly: true,
+  allOf: [
+    {
+      type: "object",
+      required: ["data", "period"],
+      properties: {
+        data: {
+          type: "array",
+          maxItems: 100,
+          description:
+            "The page's campaigns. The panel's synthetic daily low-volume entries and campaigns it recorded without a subject are left out, so a page can hold fewer than its size.\n",
+          items: {
+            $ref: "#/components/schemas/EmailCompetitiveExploreCampaign",
+          },
+        },
+        period: {
+          $ref: "#/components/schemas/EmailCompetitiveExplorePeriod",
+          description:
+            "The window every page of this list covers, pinned by the first page. A campaign is in it when the panel saw it at any time in the window.\n",
+        },
+      },
+    },
+    {
+      $ref: "#/components/schemas/_ListEnvelope",
+    },
+    {
+      $ref: "#/components/schemas/EmailCompetitiveAnswerReceipt",
+    },
+  ],
+} as const;
+
+export const EmailCompetitiveExploreSearchTextSchema = {
+  type: "string",
+  minLength: 1,
+  maxLength: 200,
+  pattern: "\\S",
+  description:
+    "Words to search campaigns for, matched without regard to case. Leading and trailing spaces are ignored.\n",
+  example: "winter sale",
+} as const;
+
+export const EmailCompetitiveExploreFromAddressSchema = {
+  type: "string",
+  minLength: 3,
+  maxLength: 254,
+  pattern: "^[^@\\s]+@[^@\\s]+$",
+  description:
+    "A sender's from address, such as `news@e.jcrew.com`. Case in its domain part is ignored. The day limit counts the registrable domain of its domain part (`jcrew.com`).\n",
+  example: "news@e.jcrew.com",
+} as const;
+
+export const EmailCompetitiveExploreCampaignSearchListSchema = {
+  description:
+    "One page of the campaigns a search found across every sender the panel observed, newest first by when the panel first saw them. Pages follow the panel's own page numbers over the window and filters the first page pinned: `next_cursor` and `prev_cursor` name the next and previous page, `refresh_cursor` is always null, and a cursor keeps the size of the first page.\n",
+  example: {
+    data: [
+      {
+        id: "3914827265",
+        subject: "The Winter Sale: 40% off everything",
+        sent_at: "2026-11-29T14:02:00Z",
+        image_url: null,
+        reach: 1200000,
+        read_rate: 0.18,
+        has_creative: false,
+        discount_percent: 40,
+        inbox_rate: 0.92,
+        spam_rate: 0.08,
+        sending_domain: "e.jcrew.com",
+      },
+    ],
+    period: {
+      from: "2026-11-04",
+      to: "2026-12-03",
+    },
+    own_results_excluded: false,
+    next_cursor: "eyJ2IjoxfQ",
+    prev_cursor: null,
+    refresh_cursor: null,
+    fetched_at: "2026-12-03T09:00:00Z",
+    replayed: true,
+    cost: {
+      amount: "0",
+      currency_code: "USD",
+    },
+  },
+  unevaluatedProperties: false,
+  readOnly: true,
+  allOf: [
+    {
+      type: "object",
+      required: ["data", "period", "own_results_excluded"],
+      properties: {
+        data: {
+          type: "array",
+          maxItems: 100,
+          description:
+            "The page's campaigns. Campaigns sent from the workspace's own domains, the panel's synthetic daily low-volume entries and campaigns it recorded without a subject are left out, so a page can hold fewer than its size, or none. A campaign whose from address names no domain is credited to the search's `sending_domain` filter, then to its `from_address` filter's domain, and is left out when the search named neither. Such a campaign cannot be opened on its own (`E24004`), so use its figures here rather than searching again.\n",
+          items: {
+            $ref: "#/components/schemas/EmailCompetitiveExploreCampaign",
+          },
+        },
+        period: {
+          $ref: "#/components/schemas/EmailCompetitiveExplorePeriod",
+          description:
+            "The window every page of this search covers, pinned by the first page. A campaign is in it when the panel saw it at any time in the window.\n",
+        },
+        own_results_excluded: {
+          type: "boolean",
+          description:
+            "Whether campaigns sent from the workspace's own domains were left out of this page. The page is charged either way. Own sending is outside Competitive Insights; Inbox Insights covers the workspace's verified sending domains.",
+          example: false,
+        },
+      },
+    },
+    {
+      $ref: "#/components/schemas/_ListEnvelope",
+    },
+    {
+      $ref: "#/components/schemas/EmailCompetitiveAnswerReceipt",
+    },
+  ],
+} as const;
+
+export const EmailCompetitiveExploreCampaignIDSchema = {
+  type: "string",
+  minLength: 1,
+  maxLength: 19,
+  pattern: "^[0-9]+$",
+  description:
+    "Identifier of a campaign in the panel, from an Explore campaign list. It is a string for the same reason a brand id is: the values are wide enough that a client storing every number as a floating point value would round them.\n",
+  example: "3914827265",
+} as const;
+
+export const EmailCompetitiveExploreCampaignDetailSchema = {
+  description:
+    "One campaign an email panel observed, with the domain that sent it.",
+  unevaluatedProperties: false,
+  allOf: [
+    {
+      $ref: "#/components/schemas/EmailCompetitiveCampaignSummary",
+    },
+    {
+      $ref: "#/components/schemas/EmailCompetitiveCampaignFigures",
+    },
+    {
+      $ref: "#/components/schemas/EmailCompetitiveAnswerReceipt",
+    },
+    {
+      type: "object",
+      required: ["sending_domain"],
+      properties: {
+        sending_domain: {
+          type: "string",
+          minLength: 1,
+          readOnly: true,
+          description:
+            "The domain the campaign was sent from, the domain part of its from address, lowercased.\n",
+          example: "e.jcrew.com",
+        },
+      },
+    },
+  ],
+} as const;
+
+export const EmailCompetitiveExploreOperationSchema = {
+  type: "string",
+  minLength: 1,
+  description:
+    "A charged Explore read: `measure` reads a domain's figures (`email.competitive.explore.domains.measures.get`), `domain_campaigns` one page of a domain's campaigns (`email.competitive.explore.domains.campaigns.list`), `campaign` opens one campaign (`email.competitive.explore.campaigns.get`), `campaign_search` and `body_search` read one page of a campaign search (`email.competitive.explore.campaigns.search`) without and with `body`, `ip` one IPv4 address (`email.competitive.explore.ips.get`), `ip_range_total` a range's total volume (`email.competitive.explore.ip_ranges.total.get`) and `ip_range_scan` a range address by address (`email.competitive.explore.ip_ranges.ips.list`).\n",
+  enum: [
+    "measure",
+    "domain_campaigns",
+    "campaign",
+    "campaign_search",
+    "body_search",
+    "ip",
+    "ip_range_total",
+    "ip_range_scan",
+  ],
+  example: "measure",
+} as const;
+
+export const EmailCompetitiveExploreIpv4Schema = {
+  type: "string",
+  format: "ipv4",
+  minLength: 7,
+  maxLength: 15,
+  description:
+    "A public IPv4 address in dotted decimal, such as `13.110.210.245`. IPv6 is not supported. Private, loopback, link-local, shared (CGNAT), multicast, documentation, benchmarking and other reserved addresses are refused, because the panel never sees mail from them.\n",
+  example: "13.110.210.245",
+} as const;
+
+export const EmailCompetitiveExploreEstimateStatusSchema = {
+  type: "string",
+  minLength: 1,
+  description:
+    "`priced` includes the estimated charge. `no_price` means the read has no published price for your account; contact sales. Explore has no included requests, so the price is what a fresh run that answers in full is charged; a run a failure cuts short, or a replay of a charged answer, costs nothing.",
+  enum: ["priced", "no_price"],
+  example: "priced",
+} as const;
+
+export const EmailCompetitiveExploreBlockedBySchema = {
+  type: ["string", "null"],
+  description:
+    "What would refuse the run now, the first in the order the run checks them; `null` when\nnothing would:\n\n- `exploration_days_used`: a target has used its days this month (`E24012`), and they\n  reset on the 1st (UTC). Watching the domain's brand removes the limit only when the\n  brand lookup lists this domain first, since a watched brand tracks only that domain;\n  for any other of its domains, wait for the reset.\n- `insufficient_funds`: the wallet cannot pay (`E03000`). Top it up.\n- `spend_cap_reached`: the caller's monthly spend cap would be passed (`E24007`). An\n  organization admin must raise it, or set it again when it is in another currency\n  than the wallet.\n",
+  enum: [
+    "exploration_days_used",
+    "insufficient_funds",
+    "spend_cap_reached",
+    null,
+  ],
+  example: null,
+} as const;
+
+export const EmailCompetitiveExplorationTargetSchema = {
+  type: "object",
+  additionalProperties: false,
+  readOnly: true,
+  description: "One registrable domain the run would count a day for.",
+  required: ["target", "days_used", "counts_new_day", "blocked"],
+  properties: {
+    target: {
+      type: "string",
+      minLength: 1,
+      description:
+        "The registrable domain the day limit counts, such as `jcrew.com` for `e.jcrew.com`.",
+      example: "jcrew.com",
+    },
+    days_used: {
+      type: "integer",
+      minimum: 0,
+      description:
+        "Distinct UTC days the organization explored it this calendar month (UTC).",
+      example: 2,
+    },
+    counts_new_day: {
+      type: "boolean",
+      description:
+        "Whether the run would count today as a new day; false when today is already counted.",
+      example: true,
+    },
+    blocked: {
+      type: "boolean",
+      description:
+        "Whether this target has no day left, which refuses the run with `E24012`.",
+      example: false,
+    },
+  },
+} as const;
+
+export const EmailCompetitiveExplorationSchema = {
+  type: "object",
+  additionalProperties: false,
+  readOnly: true,
+  description:
+    "The organization's Explore plan limits and the days the run would use.",
+  required: ["days_limit", "history_days_max", "targets"],
+  properties: {
+    days_limit: {
+      type: ["integer", "null"],
+      format: "int64",
+      minimum: 0,
+      description:
+        "Distinct UTC days per calendar month the organization may explore one registrable domain; null when unlimited. A limit of 31 never refuses.\n",
+      example: 3,
+    },
+    history_days_max: {
+      type: "integer",
+      format: "int64",
+      minimum: 0,
+      description: "How many days back from today a window may start.",
+      example: 90,
+    },
+    targets: {
+      type: "array",
+      description:
+        "One entry per registrable domain the run counts a day for; empty for reads that count none.\n",
+      items: {
+        $ref: "#/components/schemas/EmailCompetitiveExplorationTarget",
+      },
+    },
+  },
+} as const;
+
+export const EmailCompetitiveExploreEstimateSchema = {
+  type: "object",
+  additionalProperties: false,
+  description:
+    "Advisory cost of one fresh Explore read, and whether anything would refuse it now. It reserves nothing and does not authorize the read: the wallet, spend caps and day usage can change before it runs. Repeating a read within 24 hours returns the saved answer for free, which this estimate does not consider.",
+  required: [
+    "operation",
+    "product",
+    "dimensions",
+    "units",
+    "status",
+    "blocked_by",
+    "exploration",
+    "as_of",
+  ],
+  properties: {
+    operation: {
+      $ref: "#/components/schemas/EmailCompetitiveExploreOperation",
+      readOnly: true,
+      description: "The read this estimate prices.",
+    },
+    product: {
+      type: "string",
+      minLength: 1,
+      readOnly: true,
+      description:
+        "The product the read is charged as, as it appears on usage and invoices.",
+      example: "competitive_request",
+    },
+    dimensions: {
+      type: "object",
+      additionalProperties: {
+        type: "string",
+      },
+      readOnly: true,
+      description:
+        "Billing dimensions identifying the rate-card row for this read.",
+      example: {
+        operation: "measure",
+      },
+    },
+    units: {
+      type: "integer",
+      format: "int64",
+      minimum: 1,
+      readOnly: true,
+      description:
+        "Units the read would be charged for, such as one per Measure metric.",
+      example: 2,
+    },
+    status: {
+      $ref: "#/components/schemas/EmailCompetitiveExploreEstimateStatus",
+      readOnly: true,
+    },
+    price: {
+      $ref: "#/components/schemas/EmailCompetitivePricingEstimatePrice",
+      readOnly: true,
+      description:
+        "Present only when status is priced. An absent price never represents a free read.",
+    },
+    blocked_by: {
+      $ref: "#/components/schemas/EmailCompetitiveExploreBlockedBy",
+      readOnly: true,
+    },
+    exploration: {
+      $ref: "#/components/schemas/EmailCompetitiveExploration",
+      readOnly: true,
+    },
+    as_of: {
+      type: "string",
+      format: "date-time",
+      minLength: 1,
+      readOnly: true,
+      description: "When the estimate was calculated.",
+      example: "2026-11-30T09:00:00Z",
+    },
+  },
+} as const;
+
+export const EmailCompetitiveExploreIpPlacementRowSchema = {
+  type: "object",
+  additionalProperties: false,
+  readOnly: true,
+  description:
+    "How one mailbox provider placed the mail sent from the address over the window.",
+  required: ["mailbox_provider", "inbox_rate", "spam_rate"],
+  properties: {
+    mailbox_provider: {
+      type: "string",
+      minLength: 1,
+      readOnly: true,
+      description:
+        "The provider exactly as the panel names it on IP reads, such as `Google`, `Hotmail` or `Mail.com`. Treat the set as open. These names are not the identifiers Measure and the watched reads use (`gmail`, `hotmail`), so the two cannot be joined.\n",
+      example: "Google",
+    },
+    inbox_rate: {
+      type: "number",
+      minimum: 0,
+      maximum: 1,
+      readOnly: true,
+      description:
+        "Share of the address's mail this provider put in the inbox, as a fraction.",
+      example: 0.945,
+    },
+    spam_rate: {
+      type: "number",
+      minimum: 0,
+      maximum: 1,
+      readOnly: true,
+      description:
+        "Share of the address's mail this provider put in spam, as a fraction.",
+      example: 0.055,
+    },
+  },
+} as const;
+
+export const EmailCompetitiveExploreIpFiguresSchema = {
+  type: "object",
+  description:
+    "What the panel saw sent from one address over the window. These are whole-IP figures: they cover every sender on the address, so on a shared address they can include the workspace's own sending even though its domains are left out of `domains`.\n",
+  required: [
+    "ip",
+    "volume",
+    "campaign_count",
+    "first_seen_on",
+    "last_seen_on",
+    "blocklisted",
+    "domains",
+    "placement",
+  ],
+  properties: {
+    ip: {
+      type: "string",
+      format: "ipv4",
+      minLength: 7,
+      readOnly: true,
+      description: "The address.",
+      example: "13.110.210.245",
+    },
+    volume: {
+      type: "integer",
+      format: "int64",
+      minimum: 0,
+      readOnly: true,
+      description:
+        "Messages the panel's members received from the address: a raw observation count, not a projection. A range's per-address counts do not add up to its range total.\n",
+      example: 397,
+    },
+    campaign_count: {
+      type: "integer",
+      format: "int64",
+      minimum: 0,
+      readOnly: true,
+      description: "Campaigns the panel saw sent from the address.",
+      example: 31,
+    },
+    first_seen_on: {
+      type: ["string", "null"],
+      format: "date",
+      readOnly: true,
+      description:
+        "The first UTC day in the window the panel saw mail from the address; the panel reports addresses by day. Null when it did not report one.\n",
+      example: "2026-11-26",
+    },
+    last_seen_on: {
+      type: ["string", "null"],
+      format: "date",
+      readOnly: true,
+      description:
+        "The last UTC day in the window the panel saw mail from the address, inclusive. Null when it did not report one.\n",
+      example: "2026-12-02",
+    },
+    blocklisted: {
+      type: ["boolean", "null"],
+      readOnly: true,
+      description:
+        "Whether the panel found the address on a blocklist; null when it did not report it.",
+      example: false,
+    },
+    domains: {
+      type: "array",
+      readOnly: true,
+      description:
+        "The sending domains the panel saw on the address, without the workspace's own. A shared ESP address lists many unrelated senders.\n",
+      items: {
+        type: "string",
+        minLength: 1,
+      },
+      example: ["mail.jcrew.com"],
+    },
+    placement: {
+      type: "array",
+      readOnly: true,
+      description:
+        "Placement by mailbox provider, in the order the panel returned them.",
+      items: {
+        $ref: "#/components/schemas/EmailCompetitiveExploreIpPlacementRow",
+      },
+    },
+  },
+} as const;
+
+export const EmailCompetitiveExploreIpSampleCampaignSchema = {
+  type: "object",
+  additionalProperties: false,
+  readOnly: true,
+  description:
+    "One campaign the panel saw sent from the address. The panel gives a sample no campaign identifier, so it cannot be opened.\n",
+  required: ["sending_domain", "subject", "first_seen_at", "last_seen_at"],
+  properties: {
+    sending_domain: {
+      type: "string",
+      minLength: 1,
+      readOnly: true,
+      description: "The domain the campaign was sent from.",
+      example: "mail.jcrew.com",
+    },
+    subject: {
+      type: "string",
+      minLength: 1,
+      readOnly: true,
+      description:
+        "The campaign's subject, with personal details redacted by the panel.",
+      example: "Get 60% OFF ALL OUTERWEAR for a limited time only!",
+    },
+    first_seen_at: {
+      type: "string",
+      format: "date-time",
+      minLength: 1,
+      readOnly: true,
+      description: "When the panel first saw the campaign.",
+      example: "2026-12-02T12:48:02Z",
+    },
+    last_seen_at: {
+      type: "string",
+      format: "date-time",
+      minLength: 1,
+      readOnly: true,
+      description: "When the panel last saw the campaign.",
+      example: "2026-12-02T13:01:56Z",
+    },
+  },
+} as const;
+
+export const EmailCompetitiveExploreIpLookupSchema = {
+  type: "object",
+  description:
+    "The window a single-address answer covers, its sample campaigns and what was left out.",
+  required: ["period", "sample_campaigns", "own_results_excluded"],
+  properties: {
+    period: {
+      $ref: "#/components/schemas/EmailCompetitiveExplorePeriod",
+      readOnly: true,
+    },
+    sample_campaigns: {
+      type: "array",
+      readOnly: true,
+      description:
+        "A sample of the campaigns the panel saw from the address, without those sent from the workspace's own domains.\n",
+      items: {
+        $ref: "#/components/schemas/EmailCompetitiveExploreIpSampleCampaign",
+      },
+    },
+    own_results_excluded: {
+      type: "boolean",
+      readOnly: true,
+      description:
+        "Whether domains or sample campaigns that are the workspace's own were left out. The address's figures still include them.",
+      example: false,
+    },
+  },
+} as const;
+
+export const EmailCompetitiveExploreIpSchema = {
+  description:
+    "What the panel saw sent from one IPv4 address over the window, with when it was read.",
+  unevaluatedProperties: false,
+  allOf: [
+    {
+      $ref: "#/components/schemas/EmailCompetitiveExploreIpFigures",
+    },
+    {
+      $ref: "#/components/schemas/EmailCompetitiveExploreIpLookup",
+    },
+    {
+      $ref: "#/components/schemas/EmailCompetitiveAnswerReceipt",
+    },
+  ],
+} as const;
+
+export const EmailCompetitiveExploreIpRangeTotalSchema = {
+  type: "object",
+  additionalProperties: false,
+  description:
+    "The panel's volume across an IPv4 range over the window. These are whole-range figures: they cover every sender on the addresses, so they can include the workspace's own sending through a shared address. They are not the sum of a range scan's per-address `volume`, which the panel counts differently.\n",
+  required: [
+    "start_ip",
+    "end_ip",
+    "period",
+    "raw_inbox",
+    "raw_spam",
+    "projected_inbox",
+    "projected_spam",
+    "fetched_at",
+    "replayed",
+    "cost",
+  ],
+  properties: {
+    start_ip: {
+      type: "string",
+      format: "ipv4",
+      minLength: 7,
+      readOnly: true,
+      description: "The range's first address.",
+      example: "13.110.210.0",
+    },
+    end_ip: {
+      type: "string",
+      format: "ipv4",
+      minLength: 7,
+      readOnly: true,
+      description: "The range's last address, inclusive.",
+      example: "13.110.210.255",
+    },
+    period: {
+      $ref: "#/components/schemas/EmailCompetitiveExplorePeriod",
+      readOnly: true,
+    },
+    raw_inbox: {
+      type: "integer",
+      format: "int64",
+      minimum: 0,
+      readOnly: true,
+      description:
+        "Messages panel members received in the inbox from the range.",
+      example: 17888,
+    },
+    raw_spam: {
+      type: "integer",
+      format: "int64",
+      minimum: 0,
+      readOnly: true,
+      description: "Messages panel members received in spam from the range.",
+      example: 292,
+    },
+    projected_inbox: {
+      type: "integer",
+      format: "int64",
+      minimum: 0,
+      readOnly: true,
+      description:
+        "Estimated inbox deliveries from the range across all mailboxes.",
+      example: 377493490,
+    },
+    projected_spam: {
+      type: "integer",
+      format: "int64",
+      minimum: 0,
+      readOnly: true,
+      description:
+        "Estimated spam deliveries from the range across all mailboxes.",
+      example: 6162125,
+    },
+    fetched_at: {
+      type: "string",
+      format: "date-time",
+      minLength: 1,
+      readOnly: true,
+      description:
+        "When Bird read this answer from the panel. On a returned answer this is the original read, up to 24 hours ago.\n",
+      example: "2026-12-03T09:00:00Z",
+    },
+    replayed: {
+      type: "boolean",
+      readOnly: true,
+      description:
+        "Whether this is the answer the workspace got for the same request in the last 24 hours, returned again for free. Pass `refresh=true` to read the panel again.\n",
+      example: false,
+    },
+    cost: {
+      $ref: "#/components/schemas/EmailCompetitiveCost",
+      readOnly: true,
+      description:
+        "What this request was charged: one unit, in the dashboard too and when the range had no traffic. Zero when it was returned again within 24 hours.\n",
+    },
+  },
+} as const;
+
+export const EmailCompetitiveExploreIpRowSchema = {
+  description:
+    "One address in a range scan that the panel saw mail from in the window.",
+  unevaluatedProperties: false,
+  allOf: [
+    {
+      $ref: "#/components/schemas/EmailCompetitiveExploreIpFigures",
+    },
+  ],
+} as const;
+
+export const EmailCompetitiveExploreIpRangeScanSchema = {
+  type: "object",
+  additionalProperties: false,
+  description:
+    "The addresses in an IPv4 range the panel saw mail from over the window, one row each. Addresses with no traffic are left out, so `data` can be short or empty.\n",
+  required: [
+    "start_ip",
+    "end_ip",
+    "period",
+    "data",
+    "own_results_excluded",
+    "fetched_at",
+    "replayed",
+    "cost",
+  ],
+  properties: {
+    start_ip: {
+      type: "string",
+      format: "ipv4",
+      minLength: 7,
+      readOnly: true,
+      description: "The range's first address.",
+      example: "13.110.210.0",
+    },
+    end_ip: {
+      type: "string",
+      format: "ipv4",
+      minLength: 7,
+      readOnly: true,
+      description: "The range's last address, inclusive.",
+      example: "13.110.210.255",
+    },
+    period: {
+      $ref: "#/components/schemas/EmailCompetitiveExplorePeriod",
+      readOnly: true,
+    },
+    data: {
+      type: "array",
+      maxItems: 256,
+      readOnly: true,
+      description:
+        "One row per address with traffic, in the panel's order. The organization's own dedicated IP addresses are left out, and so are the workspace's own domains within each row.\n",
+      items: {
+        $ref: "#/components/schemas/EmailCompetitiveExploreIpRow",
+      },
+    },
+    own_results_excluded: {
+      type: "boolean",
+      readOnly: true,
+      description:
+        "Whether an own dedicated IP address with traffic, or one of the workspace's own domains, was left out. Each remaining row's figures still cover every sender on its address.",
+      example: false,
+    },
+    fetched_at: {
+      type: "string",
+      format: "date-time",
+      minLength: 1,
+      readOnly: true,
+      description:
+        "When Bird read this answer from the panel. On a returned answer this is the original read, up to 24 hours ago.\n",
+      example: "2026-12-03T09:00:00Z",
+    },
+    replayed: {
+      type: "boolean",
+      readOnly: true,
+      description:
+        "Whether this is the answer the workspace got for the same request in the last 24 hours, returned again for free. Pass `refresh=true` to read the panel again.\n",
+      example: false,
+    },
+    cost: {
+      $ref: "#/components/schemas/EmailCompetitiveCost",
+      readOnly: true,
+      description:
+        "What this request was charged: one unit for the whole range, in the dashboard too and when no address had traffic. Zero when it was returned again within 24 hours.\n",
     },
   },
 } as const;
@@ -61886,6 +63388,14 @@ export const VoiceTrunkGatewaySchema = {
             "How this gateway formats the dialed number. In the template,\n`{number}` represents the number without its leading `+`. The result\nis placed before the `sip_uri` host. For example, `1234#{number}`\nformats `+31201234567` as\n`sip:1234#31201234567@pbx.example.com:5060`.\n\nA gateway that has not asked for anything else reports `+{number}`,\nwhich is E.164. A format with no `{number}` is dialed as it stands, so\nevery number the trunk answers reaches that one number.\n",
           example: "+{number}",
         },
+        name: {
+          type: ["string", "null"],
+          minLength: 1,
+          maxLength: 64,
+          description:
+            "A label for this gateway, shown wherever the trunk's inbound routing refers to it. `null` when none was given.\n",
+          example: "Amsterdam PBX",
+        },
       },
     },
     {
@@ -61946,6 +63456,14 @@ export const VoiceTrunkGatewayCreateSchema = {
         "How this gateway formats the dialed number. In the template, `{number}`\nrepresents the number without its leading `+`. The result is placed before\nthe `sip_uri` host. For example, `1234#{number}` formats `+31201234567` as\n`sip:1234#31201234567@pbx.example.com:5060`.\n\nOmit it for E.164, which is `+{number}`. A format with no `{number}` at all\nsends every number this trunk answers to one fixed number, so\n`777000447973` reaches `sip:777000447973@pbx.example.com:5060` whatever was\ndialed. The same rules as `origination_format` apply to what the template\nmay contain.\n",
       example: "1234#{number}",
     },
+    name: {
+      type: "string",
+      minLength: 1,
+      maxLength: 64,
+      description:
+        "A label for this gateway, shown wherever the trunk's inbound routing refers to it.",
+      example: "Amsterdam PBX",
+    },
   },
 } as const;
 
@@ -61985,6 +63503,14 @@ export const VoiceTrunkGatewayUpdateSchema = {
       description:
         "How this gateway formats the dialed number. In the template, `{number}`\nrepresents the number without its leading `+`. The result is placed before\nthe `sip_uri` host. For example, `1234#{number}` formats `+31201234567` as\n`sip:1234#31201234567@pbx.example.com:5060`.\n\nSend an empty string to go back to E.164, which is `+{number}`. A format\nwith no `{number}` at all sends every number this trunk answers to one fixed\nnumber, so `777000447973` reaches `sip:777000447973@pbx.example.com:5060`\nwhatever was dialed. The same rules as `origination_format` apply to what\nthe template may contain.\n",
       example: "1234#{number}",
+    },
+    name: {
+      type: ["string", "null"],
+      minLength: 1,
+      maxLength: 64,
+      description:
+        "A label for this gateway, shown wherever the trunk's inbound routing refers to it. `null` removes it.",
+      example: "Amsterdam PBX",
     },
   },
 } as const;
@@ -76131,6 +77657,416 @@ export const EmailCompetitiveDeclarationSuggestionsWritableSchema = {
   },
 } as const;
 
+export const EmailCompetitiveExploreBrandRefWritableSchema = {
+  type: "object",
+  additionalProperties: false,
+  readOnly: true,
+  description: "A brand in the panel's catalog.",
+  required: ["brand_id", "name"],
+  properties: {
+    brand_id: {
+      $ref: "#/components/schemas/EmailCompetitiveBrandID",
+    },
+    name: {
+      type: "string",
+      minLength: 1,
+      description: "The brand's name.",
+      example: "J. Crew",
+    },
+  },
+} as const;
+
+export const EmailCompetitiveExploreCompanyRefWritableSchema = {
+  type: "object",
+  additionalProperties: false,
+  readOnly: true,
+  description:
+    "A company in the panel's catalog, which owns one or more brands.",
+  required: ["company_id", "name"],
+  properties: {
+    company_id: {
+      $ref: "#/components/schemas/EmailCompetitiveCompanyID",
+    },
+    name: {
+      type: "string",
+      minLength: 1,
+      description: "The company's name.",
+      example: "J. Crew Group, Inc.",
+    },
+  },
+} as const;
+
+export const EmailCompetitiveExploreEspRefWritableSchema = {
+  type: "object",
+  additionalProperties: false,
+  readOnly: true,
+  description: "An email service provider in the panel's catalog.",
+  required: ["esp_id", "name"],
+  properties: {
+    esp_id: {
+      $ref: "#/components/schemas/EmailCompetitiveEspID",
+    },
+    name: {
+      type: "string",
+      minLength: 1,
+      description: "The email service provider's name.",
+      example: "Salesforce Marketing Cloud",
+    },
+  },
+} as const;
+
+export const EmailCompetitiveExploreIndustryRefWritableSchema = {
+  type: "object",
+  additionalProperties: false,
+  readOnly: true,
+  description: "An industry in the panel's catalog.",
+  required: ["industry_id", "name"],
+  properties: {
+    industry_id: {
+      $ref: "#/components/schemas/EmailCompetitiveIndustryID",
+    },
+    name: {
+      type: "string",
+      minLength: 1,
+      description: "The industry's name.",
+      example: "Apparel",
+    },
+  },
+} as const;
+
+export const EmailCompetitiveExploreEntitiesWritableSchema = {
+  type: "object",
+  additionalProperties: false,
+  readOnly: true,
+  description:
+    "The brands, companies, email service providers and industries whose names match the search, best match first, with at most 100 of each.\n",
+  required: ["brands", "companies", "esps", "industries"],
+  properties: {
+    brands: {
+      type: "array",
+      maxItems: 100,
+      description:
+        "Matching brands. Look one up to see the domains it sends from.",
+      items: {
+        $ref: "#/components/schemas/EmailCompetitiveExploreBrandRefWritable",
+      },
+    },
+    companies: {
+      type: "array",
+      maxItems: 100,
+      description: "Matching companies. Look one up to see its brands.",
+      items: {
+        $ref: "#/components/schemas/EmailCompetitiveExploreCompanyRefWritable",
+      },
+    },
+    esps: {
+      type: "array",
+      maxItems: 100,
+      description: "Matching email service providers.",
+      items: {
+        $ref: "#/components/schemas/EmailCompetitiveExploreEspRefWritable",
+      },
+    },
+    industries: {
+      type: "array",
+      maxItems: 100,
+      description: "Matching industries. Look one up to see its brands.",
+      items: {
+        $ref: "#/components/schemas/EmailCompetitiveExploreIndustryRefWritable",
+      },
+    },
+  },
+} as const;
+
+export const EmailCompetitiveExploreBrandWritableSchema = {
+  type: "object",
+  additionalProperties: false,
+  readOnly: true,
+  description: "A brand in the panel's catalog and the domains it sends from.",
+  required: ["brand_id", "domains", "truncated", "own_results_excluded"],
+  properties: {
+    brand_id: {
+      $ref: "#/components/schemas/EmailCompetitiveBrandID",
+    },
+    domains: {
+      type: "array",
+      maxItems: 100,
+      description:
+        "The domains the brand sends from, at most 100, ordered by the panel's rank (observed volume), not by `projected_volume`, so the figures need not descend. If `own_results_excluded` is true, creating a new watchlist entry is refused (`E24006`). Otherwise the first domain is the one a new entry would track. Existing entries keep their stored tracked domains; resuming an entry checks those domains for ownership.\n",
+      items: {
+        $ref: "#/components/schemas/EmailCompetitiveExploreBrandDomain",
+      },
+    },
+    truncated: {
+      type: "boolean",
+      description:
+        "Whether eligible domains were omitted because of the 100-domain limit. Own-domain filtering is reported separately in `own_results_excluded`.",
+      example: false,
+    },
+    own_results_excluded: {
+      type: "boolean",
+      description:
+        "Whether domains that are the workspace's own were left out. Own sending is outside Competitive Insights; Inbox Insights covers the workspace's verified sending domains.",
+      example: false,
+    },
+  },
+} as const;
+
+export const EmailCompetitiveExploreBrandListWritableSchema = {
+  description:
+    "One page of a company's or an industry's brands, in the panel's catalog order. Pages follow the panel's own page numbers: `next_cursor` and `prev_cursor` name the next and previous page, `refresh_cursor` is always null, and a cursor keeps the size of the first page, so `limit` applies to the first page only.\n",
+  example: {
+    data: [
+      {
+        brand_id: "7558",
+        name: "J. Crew",
+      },
+    ],
+    next_cursor: "cDE6MToyNQ",
+    prev_cursor: null,
+    refresh_cursor: null,
+  },
+  unevaluatedProperties: false,
+  readOnly: true,
+  allOf: [
+    {
+      type: "object",
+      required: ["data"],
+      properties: {
+        data: {
+          type: "array",
+          maxItems: 100,
+          items: {
+            $ref: "#/components/schemas/EmailCompetitiveExploreBrandRefWritable",
+          },
+        },
+      },
+    },
+    {
+      $ref: "#/components/schemas/_ExploreCatalogListEnvelope",
+    },
+  ],
+} as const;
+
+export const EmailCompetitiveExploreVolumeWritableSchema = {
+  type: "object",
+  additionalProperties: false,
+  readOnly: true,
+  description: "The domain's volume over the window, in total and as a series.",
+} as const;
+
+export const EmailCompetitiveExploreEspWritableSchema = {
+  type: "object",
+  additionalProperties: false,
+  readOnly: true,
+  description:
+    "The email service providers the domain sends through and its estimated list size, over the panel's own trailing 30 days rather than the window.\n",
+} as const;
+
+export const EmailCompetitiveExploreMeasuresWritableSchema = {
+  type: "object",
+  additionalProperties: false,
+  description:
+    "A domain's figures over the window. Each requested metric is present with its own `status`, and those not requested are absent.\n",
+} as const;
+
+export const EmailCompetitiveExploreCampaignListWritableSchema = {
+  description:
+    "One page of a domain's campaigns over a window, newest first by when the panel first saw them. Pages follow the panel's own page numbers over the window the first page pinned: `next_cursor` and `prev_cursor` name the next and previous page, `refresh_cursor` is always null, and a cursor keeps the size of the first page.\n",
+  example: {
+    data: [
+      {
+        id: "3914827265",
+        subject: "The Summer Sale: 40% off everything",
+        sent_at: "2026-11-29T14:02:00Z",
+        image_url: null,
+        reach: 1200000,
+        read_rate: 0.18,
+        has_creative: false,
+        discount_percent: 40,
+        inbox_rate: 0.92,
+        spam_rate: 0.08,
+        sending_domain: "e.jcrew.com",
+      },
+    ],
+    period: {
+      from: "2026-11-04",
+      to: "2026-12-03",
+    },
+    next_cursor: "eyJ2IjoxfQ",
+    prev_cursor: null,
+    refresh_cursor: null,
+    fetched_at: "2026-12-03T09:00:00Z",
+    replayed: true,
+    cost: {
+      amount: "0",
+      currency_code: "USD",
+    },
+  },
+  unevaluatedProperties: false,
+  readOnly: true,
+  allOf: [
+    {
+      type: "object",
+      required: ["data", "period"],
+      properties: {
+        data: {
+          type: "array",
+          maxItems: 100,
+          description:
+            "The page's campaigns. The panel's synthetic daily low-volume entries and campaigns it recorded without a subject are left out, so a page can hold fewer than its size.\n",
+        },
+        period: {
+          $ref: "#/components/schemas/EmailCompetitiveExplorePeriod",
+          description:
+            "The window every page of this list covers, pinned by the first page. A campaign is in it when the panel saw it at any time in the window.\n",
+        },
+      },
+    },
+    {
+      $ref: "#/components/schemas/_ListEnvelope",
+    },
+  ],
+} as const;
+
+export const EmailCompetitiveExploreCampaignSearchListWritableSchema = {
+  description:
+    "One page of the campaigns a search found across every sender the panel observed, newest first by when the panel first saw them. Pages follow the panel's own page numbers over the window and filters the first page pinned: `next_cursor` and `prev_cursor` name the next and previous page, `refresh_cursor` is always null, and a cursor keeps the size of the first page.\n",
+  example: {
+    data: [
+      {
+        id: "3914827265",
+        subject: "The Winter Sale: 40% off everything",
+        sent_at: "2026-11-29T14:02:00Z",
+        image_url: null,
+        reach: 1200000,
+        read_rate: 0.18,
+        has_creative: false,
+        discount_percent: 40,
+        inbox_rate: 0.92,
+        spam_rate: 0.08,
+        sending_domain: "e.jcrew.com",
+      },
+    ],
+    period: {
+      from: "2026-11-04",
+      to: "2026-12-03",
+    },
+    own_results_excluded: false,
+    next_cursor: "eyJ2IjoxfQ",
+    prev_cursor: null,
+    refresh_cursor: null,
+    fetched_at: "2026-12-03T09:00:00Z",
+    replayed: true,
+    cost: {
+      amount: "0",
+      currency_code: "USD",
+    },
+  },
+  unevaluatedProperties: false,
+  readOnly: true,
+  allOf: [
+    {
+      type: "object",
+      required: ["data", "period", "own_results_excluded"],
+      properties: {
+        data: {
+          type: "array",
+          maxItems: 100,
+          description:
+            "The page's campaigns. Campaigns sent from the workspace's own domains, the panel's synthetic daily low-volume entries and campaigns it recorded without a subject are left out, so a page can hold fewer than its size, or none. A campaign whose from address names no domain is credited to the search's `sending_domain` filter, then to its `from_address` filter's domain, and is left out when the search named neither. Such a campaign cannot be opened on its own (`E24004`), so use its figures here rather than searching again.\n",
+        },
+        period: {
+          $ref: "#/components/schemas/EmailCompetitiveExplorePeriod",
+          description:
+            "The window every page of this search covers, pinned by the first page. A campaign is in it when the panel saw it at any time in the window.\n",
+        },
+        own_results_excluded: {
+          type: "boolean",
+          description:
+            "Whether campaigns sent from the workspace's own domains were left out of this page. The page is charged either way. Own sending is outside Competitive Insights; Inbox Insights covers the workspace's verified sending domains.",
+          example: false,
+        },
+      },
+    },
+    {
+      $ref: "#/components/schemas/_ListEnvelope",
+    },
+  ],
+} as const;
+
+export const EmailCompetitiveExplorationWritableSchema = {
+  type: "object",
+  additionalProperties: false,
+  readOnly: true,
+  description:
+    "The organization's Explore plan limits and the days the run would use.",
+  required: ["days_limit", "history_days_max", "targets"],
+  properties: {
+    days_limit: {
+      type: ["integer", "null"],
+      format: "int64",
+      minimum: 0,
+      description:
+        "Distinct UTC days per calendar month the organization may explore one registrable domain; null when unlimited. A limit of 31 never refuses.\n",
+      example: 3,
+    },
+    history_days_max: {
+      type: "integer",
+      format: "int64",
+      minimum: 0,
+      description: "How many days back from today a window may start.",
+      example: 90,
+    },
+    targets: {
+      type: "array",
+      description:
+        "One entry per registrable domain the run counts a day for; empty for reads that count none.\n",
+      items: {
+        $ref: "#/components/schemas/EmailCompetitiveExplorationTarget",
+      },
+    },
+  },
+} as const;
+
+export const EmailCompetitiveExploreEstimateWritableSchema = {
+  type: "object",
+  additionalProperties: false,
+  description:
+    "Advisory cost of one fresh Explore read, and whether anything would refuse it now. It reserves nothing and does not authorize the read: the wallet, spend caps and day usage can change before it runs. Repeating a read within 24 hours returns the saved answer for free, which this estimate does not consider.",
+} as const;
+
+export const EmailCompetitiveExploreIpLookupWritableSchema = {
+  type: "object",
+  description:
+    "The window a single-address answer covers, its sample campaigns and what was left out.",
+} as const;
+
+export const EmailCompetitiveExploreIpWritableSchema = {
+  description:
+    "What the panel saw sent from one IPv4 address over the window, with when it was read.",
+  unevaluatedProperties: false,
+  allOf: [
+    {
+      $ref: "#/components/schemas/EmailCompetitiveExploreIpLookupWritable",
+    },
+  ],
+} as const;
+
+export const EmailCompetitiveExploreIpRangeTotalWritableSchema = {
+  type: "object",
+  additionalProperties: false,
+  description:
+    "The panel's volume across an IPv4 range over the window. These are whole-range figures: they cover every sender on the addresses, so they can include the workspace's own sending through a shared address. They are not the sum of a range scan's per-address `volume`, which the panel counts differently.\n",
+} as const;
+
+export const EmailCompetitiveExploreIpRangeScanWritableSchema = {
+  type: "object",
+  additionalProperties: false,
+  description:
+    "The addresses in an IPv4 range the panel saw mail from over the window, one row each. Addresses with no traffic are left out, so `data` can be short or empty.\n",
+} as const;
+
 export const EmailBlockWritableSchema = {
   readOnly: true,
   description:
@@ -81525,6 +83461,14 @@ export const VoiceTrunkGatewayWritableSchema = {
           description:
             "How this gateway formats the dialed number. In the template,\n`{number}` represents the number without its leading `+`. The result\nis placed before the `sip_uri` host. For example, `1234#{number}`\nformats `+31201234567` as\n`sip:1234#31201234567@pbx.example.com:5060`.\n\nA gateway that has not asked for anything else reports `+{number}`,\nwhich is E.164. A format with no `{number}` is dialed as it stands, so\nevery number the trunk answers reaches that one number.\n",
           example: "+{number}",
+        },
+        name: {
+          type: ["string", "null"],
+          minLength: 1,
+          maxLength: 64,
+          description:
+            "A label for this gateway, shown wherever the trunk's inbound routing refers to it. `null` when none was given.\n",
+          example: "Amsterdam PBX",
         },
       },
     },

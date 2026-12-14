@@ -1,7 +1,7 @@
-import { recordFetch as fakeFetch, optionalJsonResponse as jsonRes } from "./transport.js";
+import { recordFetch as fakeFetch, optionalJsonResponse as jsonRes, jsonResponse } from "./transport.js";
 import { describe, it, expect } from "vitest";
 import { BirdClient } from "../src/client.js";
-import { BirdError, BirdPermissionError } from "../src/index.js";
+import { BirdError, BirdPermissionError, BirdRateLimitError, BirdServiceUnavailableError } from "../src/index.js";
 
 const client = (fn: typeof fetch) => new BirdClient({ apiKey: "bk_eu1_x", fetch: fn });
 
@@ -16,6 +16,38 @@ describe(".safe()", () => {
       .catch((e: unknown) => e);
     expect(err).not.toBeInstanceOf(BirdError);
     expect((err as Error).name).toBe("AbortError");
+  });
+
+  it("rejects with the caller's reason when a long-delay error body is aborted", async () => {
+    const ac = new AbortController();
+    const reason = new DOMException("Caller cancelled the request", "AbortError");
+    const { fn, calls } = fakeFetch(() => {
+      const body = new ReadableStream<Uint8Array>({
+        pull(controller) {
+          ac.abort(reason);
+          controller.error(reason);
+        },
+      }, { highWaterMark: 0 });
+      return new Response(body, { status: 429, headers: { "Retry-After": "120" } });
+    });
+
+    await expect(client(fn).request({ method: "GET", path: "/v1/things" }, { signal: ac.signal }).safe())
+      .rejects.toBe(reason);
+    expect(calls).toHaveLength(1);
+  });
+
+  it.each([
+    [429, BirdRateLimitError],
+    [503, BirdServiceUnavailableError],
+  ] as const)("returns the original %i refusal and advice when the caller can retry later", async (status, errorType) => {
+    const { fn, calls } = fakeFetch(() => jsonResponse(status, {}, {
+      "Retry-After": "120", "X-Request-Id": "req_outage",
+    }));
+    const result = await client(fn).request({ method: "GET", path: "/v1/things" }).safe();
+    expect(result.error).toBeInstanceOf(errorType);
+    expect(result.error).toMatchObject({ statusCode: status, retryAfter: 120, requestId: "req_outage" });
+    expect(result.response).toBeNull();
+    expect(calls).toHaveLength(1);
   });
 
   it("list().safe() resolves the first page as a result with its response", async () => {

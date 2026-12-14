@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import {
   BirdHTTPClient,
   type AttemptContext,
@@ -37,14 +37,82 @@ function scripted(outcomes: FetchOutcome<unknown>[]) {
 const core = new BirdHTTPClient({ timeout: 1_000, maxRetries: 2 });
 
 describe("BirdHTTPClient.request — retry matrix", () => {
-  it("retries a 429 then returns on success", async () => {
-    const s = scripted([
-      fail(429, { type: "rate_limit_error" }, { "Retry-After": "0" }),
-      ok({ id: "em_1" }),
-    ]);
-    const { data } = await core.request(s.thunk, { method: "POST" });
-    expect(s.calls()).toBe(2);
-    expect(data).toEqual({ id: "em_1" });
+  it("honors the full automatic wait and retries a mutation with the same key", async () => {
+    vi.useFakeTimers();
+    try {
+      const s = scripted([
+        fail(429, { type: "rate_limit_error" }, { "Retry-After": "60" }),
+        ok({ id: "em_1" }),
+      ]);
+      const pending = core.request(s.thunk, { method: "POST" });
+      await vi.advanceTimersByTimeAsync(59_999);
+      expect(s.calls()).toBe(1);
+      await vi.advanceTimersByTimeAsync(1);
+      await expect(pending).resolves.toMatchObject({ data: { id: "em_1" } });
+      expect(s.calls()).toBe(2);
+      expect(s.contexts[0].idempotencyKey).toBeTruthy();
+      expect(s.contexts[1].idempotencyKey).toBe(s.contexts[0].idempotencyKey);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("returns the original rate limit when Retry-After exceeds the automatic wait", async () => {
+    vi.useFakeTimers();
+    try {
+      const s = scripted([
+        fail(
+          429,
+          { error: { type: "rate_limit_error", code: "E01003", message: "Too many requests" } },
+          { "Retry-After": "61", "X-Request-Id": "req_1" },
+        ),
+        ok({ id: "em_1" }),
+      ]);
+      const result = core.request(s.thunk, { method: "POST" }).catch((error: unknown) => error);
+      await vi.advanceTimersByTimeAsync(0);
+      expect(vi.getTimerCount()).toBe(0);
+      const error = await result;
+      expect(error).toBeInstanceOf(BirdRateLimitError);
+      expect(error).toMatchObject({
+        statusCode: 429,
+        code: "E01003",
+        message: "Too many requests",
+        retryAfter: 61,
+        requestId: "req_1",
+      });
+      expect(s.calls()).toBe(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it.each(["+61", "1e2"])("uses fallback backoff for malformed Retry-After %s", async (header) => {
+    vi.useFakeTimers();
+    try {
+      const s = scripted([fail(429, {}, { "Retry-After": header }), ok({ id: "em_1" })]);
+      const result = core.request(s.thunk, { method: "GET" }).catch((error: unknown) => error);
+      await vi.advanceTimersByTimeAsync(500);
+      expect(await result).toMatchObject({ data: { id: "em_1" } });
+      expect(s.calls()).toBe(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("returns a 503 whose HTTP-date exceeds the wait limit by a fraction of a second", async () => {
+    vi.useFakeTimers();
+    try {
+      vi.setSystemTime(new Date("2040-01-01T00:00:00.750Z"));
+      const retryDate = new Date(Date.now() + 60_250).toUTCString();
+      const s = scripted([fail(503, {}, { "Retry-After": retryDate })]);
+      const result = core.request(s.thunk, { method: "GET" }).catch((error: unknown) => error);
+      await vi.advanceTimersByTimeAsync(0);
+      expect(vi.getTimerCount()).toBe(0);
+      expect(await result).toBeInstanceOf(BirdServiceUnavailableError);
+      expect(s.calls()).toBe(1);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("retries a BirdConnectionError the transport throws", async () => {
