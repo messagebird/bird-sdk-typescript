@@ -6648,6 +6648,7 @@ export type ContactUpsertError = {
    * Per-field problems with this entry, in the same shape as the top-level error `details`. A contact property failure names the property as `data.<key>`, such as `data.plan`. Omitted when the failure has no per-field problems.
    */
   details?: Array<ErrorDetail>;
+  quota?: QuotaErrorContext;
 };
 
 export type ContactUpsertResultItem = {
@@ -8796,6 +8797,32 @@ export type TcrEntityType =
   | "non_profit"
   | "government";
 
+export type ComplianceSubmissionId = string;
+
+export type AttachmentId = string;
+
+/**
+ * Documents previously supplied for this business that can be offered for this requirement. Selecting them supplies an answer when you submit; it does not approve the new registration. Attachment availability is checked when you submit or replace an answer. Creating a submission also checks whether approval can be inherited; replacing an answer sends it back for review.
+ */
+export type ComplianceReusableDocument = {
+  /**
+   * The submission where these documents were supplied.
+   */
+  submission_id: ComplianceSubmissionId;
+  /**
+   * The existing documents in their original order. Use the one ID as attachment_id for a single-document requirement, or this list as attachment_ids for a requirement that takes several documents.
+   */
+  attachment_ids: Array<AttachmentId>;
+  /**
+   * When the source submission was created.
+   */
+  submitted_at: string;
+  /**
+   * When the source answer expires, or null when it has no expiry.
+   */
+  expires_at: string | null;
+};
+
 /**
  * The kind of value a requirement takes. The `string` value is a single line, while `text` runs to several. The `enum` value accepts only the values listed with the requirement. The `number`, `boolean`, and `date` values take their corresponding data types. The `url` value takes a link. The `country` value takes an uppercase ISO 3166-1 alpha-2 code, such as `NL`. The `document` value means a file you upload first and then reference. All other values are supplied inline.
  *
@@ -8868,8 +8895,6 @@ export type ComplianceFieldValidation = {
   maximum?: number | null;
 };
 
-export type AttachmentId = string;
-
 /**
  * Where one requirement stands. The `not_supplied` state means nothing has been
  * given for it yet. The `supplied` state means we have your answer and review
@@ -8898,6 +8923,10 @@ export type ComplianceItemState =
   | (string & {});
 
 export type ComplianceRequirementField = {
+  /**
+   * Previously approved, unexpired documents available for this business and requirement. Returned for eligible unanswered document requirements when the business identity is known. Choose one set and submit its attachment IDs through the existing answer fields. An absent or empty list means no reusable documents were found. These suggestions do not change this requirement's state or establish approval for this registration.
+   */
+  readonly reusable_documents?: Array<ComplianceReusableDocument>;
   /**
    * Parent field grouping this named document. Absent for an ordinary field.
    */
@@ -9649,8 +9678,6 @@ export type ComplianceProgram =
   | "business"
   | (string & {});
 
-export type ComplianceSubmissionId = string;
-
 /**
  * Why a registration that is already authorised has been asked for something
  * more.
@@ -9780,6 +9807,11 @@ export type ComplianceRequirement = {
    */
   readonly submission_id: ComplianceSubmissionId | null;
   /**
+   * The business whose saved details or filed answers this form uses. If `submission_id` is set, that submission's business takes precedence over the requested `identity_id`. For a replacement form without `submission_id`, the requested live business is used; omitting it keeps the closed submission's business if it is still available. An emergency form uses the current ownership business when one exists. Without one, an unfiled emergency form does not default to a historical business. Submit these answers with the returned business identity. A deleted business remains identified on its existing filing, but cannot be used for a new submission. `null` when no business has been resolved for this form. For `subject_kind=identity`, this is the business named by `subject_id`; omit `identity_id` when creating that submission.
+   *
+   */
+  readonly identity_id?: ComplianceIdentityId | null;
+  /**
    * What this registration has to do to keep sending, and by when. Null when nothing is outstanding. An obligation does not stop you sending: the registration stays authorised until the date passes, and supplying what is asked for before then closes it with no interruption.
    *
    */
@@ -9826,7 +9858,7 @@ export type ComplianceAnswer = unknown & {
    */
   value?: string;
   /**
-   * The uploaded document, for a requirement that takes one. Upload the file as an attachment first, then send the id it returns.
+   * The document for a requirement answered once. Select the ID from one `reusable_documents` set on the requirements response, or upload a new file with the attachments endpoint and send its ID. Selecting an existing document does not establish approval for this registration.
    *
    */
   attachment_id?: AttachmentId;
@@ -9836,7 +9868,7 @@ export type ComplianceAnswer = unknown & {
    */
   values?: Array<string>;
   /**
-   * The uploaded documents, for a requirement whose `max_items` is set and which takes documents. Upload each file first and send the ids it returns, in order. At most `max_items` of them.
+   * The documents for a requirement whose `max_items` is set. Select one `reusable_documents` set on the requirements response and preserve its ID order, or upload new files and send their IDs in the intended order. At most `max_items` of them. Selecting existing documents does not establish approval for this registration.
    *
    */
   attachment_ids?: Array<AttachmentId>;
@@ -9848,7 +9880,7 @@ export type ComplianceSubmissionCreate = {
   program: ComplianceProgram;
   country_code: CountryCode;
   /**
-   * An existing party this registration is for. It fills in the business details you left out from what that party already holds (except `business_website` on a business verification), and each single-value answer you file about the party is written back onto it for next time, whatever the verdict. Documents and multi-value answers are asked fresh each time. Send this or `identity`, never both. An id belonging to another organization is rejected; nothing is created here. When `subject_kind` is `identity`, send neither: `subject_id` already names the party.
+   * An existing party this registration is for. It fills in the business details you left out from what that party already holds (except `business_website` on a business verification), and each single-value answer you file about the party is written back onto it for next time, whatever the verdict. Select documents explicitly from reusable_documents on the requirements response or upload new documents. Multi-value answers are supplied explicitly. Send this or `identity`, never both. An id belonging to another workspace is rejected; nothing is created here. When `subject_kind` is `identity`, send neither: `subject_id` already names the party.
    */
   identity_id?: ComplianceIdentityId;
   identity?: ComplianceSubmissionIdentity;
@@ -32684,6 +32716,8 @@ export type VoiceLegInboundRoute =
       type: "ring_group";
     } & VoiceLegInboundRouteRingGroup);
 
+export type VoiceTrunkGatewayId = string;
+
 /**
  * Which kind of registration answered.
  *
@@ -32906,6 +32940,8 @@ export type VoiceLeg = {
 };
 
 export type InvoiceId = string;
+
+export type PaymentIntentId = string;
 
 export type WalletId = string;
 
@@ -33382,7 +33418,7 @@ export type NumbersOrderCompliance = {
    */
   answers: Array<ComplianceAnswer>;
   /**
-   * An existing party this number is held for. It fills in the business details you left out from what that party already holds, and each single-value answer you file about the party is written back onto it for next time, whatever the verdict. Documents and multi-value answers are asked fresh each time. An id belonging to another organization is rejected.
+   * An existing party this number is held for. It fills in the business details you left out from what that party already holds, and each single-value answer you file about the party is written back onto it for next time, whatever the verdict. Select documents explicitly from reusable_documents on the requirements response or upload new documents. Multi-value answers are supplied explicitly. The party must belong to this workspace.
    */
   identity_id?: ComplianceIdentityId;
 };
@@ -33451,8 +33487,6 @@ export type NumberUpdate = {
  * Stable named input or output declared by a node-type version.
  */
 export type AutomationPortKey = string;
-
-export type VoiceTrunkGatewayId = string;
 
 /**
  * Field that orders a rate card listed by item.
@@ -34184,6 +34218,30 @@ export type BillingOperatorNetworkList = {
 export type BillingWalletCollectionStatus =
   "none" | "in_progress" | "exhausted";
 
+/**
+ * A payment Bird is reviewing before adding it to the wallet balance.
+ */
+export type BillingWalletPaymentUnderReview = {
+  payment_intent_id: PaymentIntentId;
+  /**
+   * Amount paid, as a decimal string.
+   */
+  amount: string;
+  currency_code: CurrencyCode;
+  /**
+   * Brand of the saved card that paid. Absent when the payment used no saved card.
+   */
+  card_brand?: string;
+  /**
+   * Last four digits of the saved card that paid. Absent when the payment used no saved card.
+   */
+  card_last_four?: string;
+  /**
+   * The latest time Bird finishes reviewing the payment.
+   */
+  decides_by: string;
+};
+
 export type BillingWallet = {
   id: WalletId;
   /**
@@ -34237,6 +34295,10 @@ export type BillingWallet = {
   provisional: boolean;
   created_at: string;
   updated_at: string;
+  /**
+   * Payments Bird is reviewing. Bird adds a payment to the balance only if the review approves it. Empty when there are none.
+   */
+  payments_under_review: Array<BillingWalletPaymentUnderReview>;
 };
 
 export type BillingWalletList = {
@@ -35448,23 +35510,27 @@ export type EsimPackageStatus =
   | "failed";
 
 /**
- * Package allowance and reported consumption. `total_bytes` is the purchased allowance. `used_bytes`, `remaining_bytes`, and `used_percent` are null until usage is reported. Reports can lag device usage; use `as_of` to show when the balance was updated.
+ * Package allowance and reported consumption. `total_bytes` is the purchased allowance. `used_bytes`, `remaining_bytes`, and `used_percent` are null until usage is reported, or while a complete supplier inventory confirms the package is absent. A missing coverage in a partial inventory may retain its previous figures. Reports can lag device usage; use `as_of` to show when the balance was updated.
  */
 export type EsimPackageBalance = {
+  /**
+   * Whether a supplier read has confirmed the package is currently absent. Consumption is null while true. False also covers packages with no measurement yet; it does not promise a recent measurement.
+   */
+  readonly unavailable?: boolean;
   /**
    * Total data in bytes, as purchased. Known from the order, so never null.
    */
   readonly total_bytes: number;
   /**
-   * Data used in bytes, or null while no network has reported on this package.
+   * Data used in bytes, or null when no current measurement is available.
    */
   readonly used_bytes: number | null;
   /**
-   * Data remaining in bytes, or null while no network has reported on this package.
+   * Data remaining in bytes, or null when no current measurement is available.
    */
   readonly remaining_bytes: number | null;
   /**
-   * Share of the total data already used, as a percentage. Null while no network has reported on this package.
+   * Share of the total data already used, as a percentage. Null when no current measurement is available.
    */
   readonly used_percent: number | null;
   /**
@@ -35475,6 +35541,10 @@ export type EsimPackageBalance = {
    * Measurement time supplied by the mobile network. Null when no measurement or measurement time is available. Use `as_of` for the balance update time.
    */
   readonly observed_at: string | null;
+  /**
+   * When Bird last checked for a balance, including a response with no usable measurement. Null before the first check. This does not change the last measured balance time in `as_of`.
+   */
+  readonly checked_at?: string | null;
 };
 
 /**
@@ -39215,6 +39285,28 @@ export type SmsKeywordRuleListWritable = {
    *
    */
   data: Array<SmsKeywordRuleWritable>;
+};
+
+/**
+ * Documents previously supplied for this business that can be offered for this requirement. Selecting them supplies an answer when you submit; it does not approve the new registration. Attachment availability is checked when you submit or replace an answer. Creating a submission also checks whether approval can be inherited; replacing an answer sends it back for review.
+ */
+export type ComplianceReusableDocumentWritable = {
+  /**
+   * The submission where these documents were supplied.
+   */
+  submission_id: ComplianceSubmissionId;
+  /**
+   * The existing documents in their original order. Use the one ID as attachment_id for a single-document requirement, or this list as attachment_ids for a requirement that takes several documents.
+   */
+  attachment_ids: Array<AttachmentId>;
+  /**
+   * When the source submission was created.
+   */
+  submitted_at: string;
+  /**
+   * When the source answer expires, or null when it has no expiry.
+   */
+  expires_at: string | null;
 };
 
 export type ComplianceRequirementFieldOptionWritable = {
@@ -44960,6 +45052,30 @@ export type NumbersOrderListWritable = {
   data: Array<NumbersOrderWritable>;
 } & ListEnvelope;
 
+/**
+ * A payment Bird is reviewing before adding it to the wallet balance.
+ */
+export type BillingWalletPaymentUnderReviewWritable = {
+  payment_intent_id: PaymentIntentId;
+  /**
+   * Amount paid, as a decimal string.
+   */
+  amount: string;
+  currency_code: CurrencyCode;
+  /**
+   * Brand of the saved card that paid. Absent when the payment used no saved card.
+   */
+  card_brand?: string;
+  /**
+   * Last four digits of the saved card that paid. Absent when the payment used no saved card.
+   */
+  card_last_four?: string;
+  /**
+   * The latest time Bird finishes reviewing the payment.
+   */
+  decides_by: string;
+};
+
 export type BillingWalletWritable = {
   id: WalletId;
   /**
@@ -45013,6 +45129,10 @@ export type BillingWalletWritable = {
   provisional: boolean;
   created_at: string;
   updated_at: string;
+  /**
+   * Payments Bird is reviewing. Bird adds a payment to the balance only if the review approves it. Empty when there are none.
+   */
+  payments_under_review: Array<BillingWalletPaymentUnderReviewWritable>;
 };
 
 export type BillingWalletListWritable = {
@@ -56508,7 +56628,7 @@ export type GetWorkspaceComplianceRequirementsData = {
      */
     program?: ComplianceProgram;
     /**
-     * Prefill the business details from a party you have already described. Requirements that ask about the party come back carrying its answers, marked `prefilled`; requirements about this sender never prefill because you write the sender's intended use fresh each time. Anything you have already filed for this registration wins over the party's answer.
+     * Prefill the business details from a party you have already described. Requirements that ask about the party come back carrying its answers, marked `prefilled`; requirements about this sender never prefill because you write the sender's intended use fresh each time. Anything you have already filed for this registration wins over the party's answer. Eligible document requirements offer reusable_documents separately; documents are not selected automatically. An existing submission keeps its own business identity. A replacement form without submission_id uses the requested live business, or the closed submission's business when omitted and still available. An unfiled emergency form uses the current ownership business when one exists and does not default to a historical business otherwise. Use the returned identity_id with these answers. For subject_kind=identity with a subject_id, the subject's business is always used. That submission names the business through subject_id, so omit identity_id when creating it.
      */
     identity_id?: ComplianceIdentityId;
   };

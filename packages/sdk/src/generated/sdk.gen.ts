@@ -3339,6 +3339,8 @@ export const listContacts = <ThrowOnError extends boolean = false>(
  *
  * Creates a contact in the workspace, identified by an email address, a phone number, or both; at least one is required. Email is stored trimmed and lowercased, and phone in its canonical international form. Creating a second contact with the same email or phone number, or reusing another contact's `external_id`, returns a conflict error.
  *
+ * Each new contact counts toward your contacts quota. When the quota is reached, the request fails with error `E10034`: delete contacts you no longer need, or contact Bird to raise the quota. When the error's `quota.scope` is `workspace`, the workspace's own contacts limit refused it instead, and an organization administrator can raise that limit. Updating existing contacts is never limited.
+ *
  * To create or update many contacts in one request, or to write a contact without knowing whether the address already exists, use [Create or update contacts in bulk](/docs/api/reference/create-contact-batch) instead.
  *
  */
@@ -3371,7 +3373,7 @@ export const createContact = <ThrowOnError extends boolean = false>(
  *
  * Creates or updates up to 1,000 contacts in one request. Each entry is matched automatically against every identifier it supplies: its email address (trimmed and lowercased), its phone number (normalized to international form), and your own `external_id`. An entry with no match creates a contact. An entry whose identifiers all match one contact updates the supplied fields and preserves omitted fields. This lets an email address change under a stable `external_id` without creating a second contact. An entry whose identifiers belong to several contacts fails with an error naming each match; contacts are never merged automatically. Supplying `match_on` makes that field the only matching key, and every entry must include it. You can also add every contact in the request to up to 10 audiences.
  *
- * Each entry succeeds or fails on its own: the response lists one result per contact in submission order (`created`, `updated`, or `failed` with the reason), and a failed entry does not abort the rest. If the request itself is invalid, for example when an entry in `audience_ids` does not exist, the whole request fails with a validation error and no contacts are written.
+ * Each entry succeeds or fails on its own: the response lists one result per contact in submission order (`created`, `updated`, or `failed` with the reason), and a failed entry does not abort the rest. Each new contact counts toward your contacts quota: once it is reached, every further entry that would create a contact fails with error `E10034`, while entries that update existing contacts still succeed. If the request itself is invalid, for example when an entry in `audience_ids` does not exist, the whole request fails with a validation error and no contacts are written.
  *
  * The JSON request body can contain up to 24 MiB (25,165,824 bytes), including escaped characters. Larger requests return HTTP `413` before any contacts are written. Split an oversized request into smaller batches.
  *
@@ -5736,8 +5738,17 @@ export const updateAssetFolder = <ThrowOnError extends boolean = false>(
  * a good answer looks like. Items that take a document say so, and some offer a blank form to download and
  * complete. An unsupported country returns `422` rather than an empty result.
  *
+ * Supply `identity_id` to reuse information from a business in this workspace.
+ * Scalar suggestions are marked `prefilled`; eligible document requirements include
+ * `reusable_documents` with existing attachment IDs you can select when submitting.
+ * These suggestions do not establish approval for this registration. The response's
+ * `identity_id` identifies the business these answers belong to. Previously filed answers
+ * keep their business identity. A replacement form without `submission_id` can use a
+ * different business when you request it explicitly, unless the current ownership
+ * registration fixes the business for an emergency form.
+ *
  * This answers one country for one registration you already hold. Omit `subject_id` and it
- * answers the form alone, unanswered: every requirement reads `not_supplied`, nothing is
+ * answers the form alone: every requirement reads `not_supplied`, nothing is
  * satisfied, and there is no submission behind it, which is the state a registration you
  * have not started is in anyway. Reading it that way needs `program`, since the coordinate
  * is otherwise resolved from the registration.

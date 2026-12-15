@@ -39,7 +39,7 @@ export class ContactsResourceBase extends Resource {
   }
 
   /**
-   * Create a contact identified by an email address, an E.164 phone number, or both. Fails with a conflict if the email, phone_number, or external_id is already used by another contact. For bulk import or create-or-update semantics use `contacts.batch`.
+   * Create a contact identified by an email address, an E.164 phone number, or both. Fails with a conflict if the email, phone_number, or external_id is already used by another contact, and with error E10034 when the contacts quota is reached. For bulk import or create-or-update semantics use `contacts.batch`.
    *
    * @example Create a contact
    * const contact = await bird.contacts.create({
@@ -79,7 +79,7 @@ export class ContactsResourceBase extends Resource {
   }
 
   /**
-   * Create or update up to 1,000 contacts in one request. Match each entry against every supplied identifier (`email`, `phone_number`, and `external_id`), or set `match_on` to use one identifier. Optionally add all successful contacts to up to 10 audiences. Results follow submission order.
+   * Create or update up to 1,000 contacts in one request. Match each entry against every supplied identifier (`email`, `phone_number`, and `external_id`), or set `match_on` to use one identifier. Optionally add all successful contacts to up to 10 audiences. Results follow submission order. An entry that would create a contact beyond the contacts quota fails with error E10034 while updates still succeed.
    *
    * @example Create or update many contacts at once, matched by the identifiers each entry carries
    * const result = await bird.contacts.batch({

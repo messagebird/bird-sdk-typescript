@@ -11608,6 +11608,9 @@ export const ContactUpsertErrorSchema = {
         $ref: "#/components/schemas/ErrorDetail",
       },
     },
+    quota: {
+      $ref: "#/components/schemas/QuotaErrorContext",
+    },
   },
 } as const;
 
@@ -11640,6 +11643,16 @@ export const ContactUpsertResultItemSchema = {
       $ref: "#/components/schemas/ContactUpsertError",
       description: "Why this entry failed. Absent for successful entries.",
     },
+  },
+  example: {
+    entry: {
+      email: "alice@acme.com",
+      phone_number: null,
+      external_id: null,
+    },
+    matched_on: "email",
+    status: "updated",
+    contact_id: "con_01krdgeqcxet5s7t44vh8rt9mg",
   },
 } as const;
 
@@ -15718,6 +15731,60 @@ export const TCREntityTypeSchema = {
     "The legal-entity classification of the brand. This determines which other fields are required. Sole proprietors must supply `contact_first_name`, `contact_last_name`, and `contact_mobile_phone`. Publicly traded companies must supply `stock_symbol`, `stock_exchange`, and `business_verification_email`. All other types must supply `legal_entity_name` and `business_registration_number`.\n",
 } as const;
 
+export const ComplianceSubmissionIDSchema = {
+  type: "string",
+  minLength: 1,
+  pattern: "^csb_[0-9a-hjkmnp-tv-z]{26}$",
+  example: "csb_01krdgeqcxet5s7t44vh8rt9mg",
+} as const;
+
+export const AttachmentIDSchema = {
+  type: "string",
+  minLength: 1,
+  pattern: "^tca_[0-9a-hjkmnp-tv-z]{26}$",
+  example: "tca_01krdgeqcxet5s7t44vh8rt9mg",
+} as const;
+
+export const ComplianceReusableDocumentSchema = {
+  type: "object",
+  additionalProperties: false,
+  readOnly: true,
+  required: ["submission_id", "attachment_ids", "submitted_at", "expires_at"],
+  description:
+    "Documents previously supplied for this business that can be offered for this requirement. Selecting them supplies an answer when you submit; it does not approve the new registration. Attachment availability is checked when you submit or replace an answer. Creating a submission also checks whether approval can be inherited; replacing an answer sends it back for review.",
+  properties: {
+    submission_id: {
+      allOf: [
+        {
+          $ref: "#/components/schemas/ComplianceSubmissionID",
+        },
+      ],
+      description: "The submission where these documents were supplied.",
+    },
+    attachment_ids: {
+      type: "array",
+      minItems: 1,
+      description:
+        "The existing documents in their original order. Use the one ID as attachment_id for a single-document requirement, or this list as attachment_ids for a requirement that takes several documents.",
+      items: {
+        $ref: "#/components/schemas/AttachmentID",
+      },
+    },
+    submitted_at: {
+      type: "string",
+      minLength: 1,
+      format: "date-time",
+      description: "When the source submission was created.",
+    },
+    expires_at: {
+      type: ["string", "null"],
+      format: "date-time",
+      description:
+        "When the source answer expires, or null when it has no expiry.",
+    },
+  },
+} as const;
+
 export const ComplianceDataTypeSchema = {
   type: "string",
   minLength: 1,
@@ -15822,13 +15889,6 @@ export const ComplianceFieldValidationSchema = {
   },
 } as const;
 
-export const AttachmentIDSchema = {
-  type: "string",
-  minLength: 1,
-  pattern: "^tca_[0-9a-hjkmnp-tv-z]{26}$",
-  example: "tca_01krdgeqcxet5s7t44vh8rt9mg",
-} as const;
-
 export const ComplianceItemStateSchema = {
   type: "string",
   minLength: 1,
@@ -15873,6 +15933,16 @@ export const ComplianceRequirementFieldSchema = {
     "editable_for_verifier_repair",
   ],
   properties: {
+    reusable_documents: {
+      type: "array",
+      maxItems: 3,
+      readOnly: true,
+      description:
+        "Previously approved, unexpired documents available for this business and requirement. Returned for eligible unanswered document requirements when the business identity is known. Choose one set and submit its attachment IDs through the existing answer fields. An absent or empty list means no reusable documents were found. These suggestions do not change this requirement's state or establish approval for this registration.",
+      items: {
+        $ref: "#/components/schemas/ComplianceReusableDocument",
+      },
+    },
     parent_key: {
       type: "string",
       readOnly: true,
@@ -17328,13 +17398,6 @@ export const ComplianceProgramSchema = {
     "The registration program a country runs. Available programs depend on the registered resource. An SMS sender registers under an authority regime (`alpha` or `numeric`). A phone number proves ownership under its number type (`mobile`, `local`, `national`, `short_code`, `short_code_fteu`, `toll_free`, or `uifn`), matching the values of `NumberType`. A `uifn` number belongs to no country, so its coordinate's country is always `XX`. An identity registers your business itself under `business`, internationally: its coordinate's country is always `ZZ`. A value is therefore only meaningful alongside the subject it describes. More are added as coverage grows, so treat this as an open set rather than a fixed list.\n",
 } as const;
 
-export const ComplianceSubmissionIDSchema = {
-  type: "string",
-  minLength: 1,
-  pattern: "^csb_[0-9a-hjkmnp-tv-z]{26}$",
-  example: "csb_01krdgeqcxet5s7t44vh8rt9mg",
-} as const;
-
 export const ComplianceObligationReasonSchema = {
   type: "string",
   minLength: 1,
@@ -17408,6 +17471,56 @@ export const ComplianceGeneralReasonsSchema = {
 export const ComplianceRequirementSchema = {
   type: "object",
   additionalProperties: false,
+  example: {
+    subject_kind: "number",
+    subject_id: "nda_01krdgeqcxet5s7t44vh8rt9mg",
+    program: "local",
+    country_code: "NL",
+    satisfied: false,
+    needs_input: true,
+    review_pending: false,
+    answers_editable: false,
+    resubmission_allowed: false,
+    submission_id: null,
+    identity_id: "cid_01krdgeqcxet5s7t44vh8rt9mg",
+    obligation: null,
+    general_reasons: [],
+    reason: null,
+    guidance: null,
+    fields: [
+      {
+        key: "business_registration_certificate",
+        label: "Business registration certificate",
+        help_text: null,
+        data_type: "document",
+        required: true,
+        section: "business",
+        section_label: "Business details",
+        options: [],
+        validation: {},
+        template_url: null,
+        max_items: null,
+        value: null,
+        prefilled: false,
+        attachment_id: null,
+        values: null,
+        attachment_ids: null,
+        state: "not_supplied",
+        decided_at: null,
+        expires_at: null,
+        reason: null,
+        editable_for_verifier_repair: false,
+        reusable_documents: [
+          {
+            submission_id: "csb_01krdgeqcxet5s7t44vh8rt9mg",
+            attachment_ids: ["tca_01krdgeqcxet5s7t44vh8rt9mg"],
+            submitted_at: "2026-11-12T10:00:00Z",
+            expires_at: "2027-11-12T10:00:00Z",
+          },
+        ],
+      },
+    ],
+  },
   required: [
     "subject_kind",
     "subject_id",
@@ -17532,6 +17645,19 @@ export const ComplianceRequirementSchema = {
         },
       ],
     },
+    identity_id: {
+      readOnly: true,
+      description:
+        "The business whose saved details or filed answers this form uses. If `submission_id` is set, that submission's business takes precedence over the requested `identity_id`. For a replacement form without `submission_id`, the requested live business is used; omitting it keeps the closed submission's business if it is still available. An emergency form uses the current ownership business when one exists. Without one, an unfiled emergency form does not default to a historical business. Submit these answers with the returned business identity. A deleted business remains identified on its existing filing, but cannot be used for a new submission. `null` when no business has been resolved for this form. For `subject_kind=identity`, this is the business named by `subject_id`; omit `identity_id` when creating that submission.\n",
+      oneOf: [
+        {
+          $ref: "#/components/schemas/ComplianceIdentityID",
+        },
+        {
+          type: "null",
+        },
+      ],
+    },
     obligation: {
       readOnly: true,
       description:
@@ -17624,7 +17750,7 @@ export const ComplianceAnswerSchema = {
         },
       ],
       description:
-        "The uploaded document, for a requirement that takes one. Upload the file as an attachment first, then send the id it returns.\n",
+        "The document for a requirement answered once. Select the ID from one `reusable_documents` set on the requirements response, or upload a new file with the attachments endpoint and send its ID. Selecting an existing document does not establish approval for this registration.\n",
     },
     values: {
       type: "array",
@@ -17643,7 +17769,7 @@ export const ComplianceAnswerSchema = {
       maxItems: 50,
       uniqueItems: true,
       description:
-        "The uploaded documents, for a requirement whose `max_items` is set and which takes documents. Upload each file first and send the ids it returns, in order. At most `max_items` of them.\n",
+        "The documents for a requirement whose `max_items` is set. Select one `reusable_documents` set on the requirements response and preserve its ID order, or upload new files and send their IDs in the intended order. At most `max_items` of them. Selecting existing documents does not establish approval for this registration.\n",
       items: {
         $ref: "#/components/schemas/AttachmentID",
       },
@@ -17695,7 +17821,7 @@ export const ComplianceSubmissionCreateSchema = {
         },
       ],
       description:
-        "An existing party this registration is for. It fills in the business details you left out from what that party already holds (except `business_website` on a business verification), and each single-value answer you file about the party is written back onto it for next time, whatever the verdict. Documents and multi-value answers are asked fresh each time. Send this or `identity`, never both. An id belonging to another organization is rejected; nothing is created here. When `subject_kind` is `identity`, send neither: `subject_id` already names the party.",
+        "An existing party this registration is for. It fills in the business details you left out from what that party already holds (except `business_website` on a business verification), and each single-value answer you file about the party is written back onto it for next time, whatever the verdict. Select documents explicitly from reusable_documents on the requirements response or upload new documents. Multi-value answers are supplied explicitly. Send this or `identity`, never both. An id belonging to another workspace is rejected; nothing is created here. When `subject_kind` is `identity`, send neither: `subject_id` already names the party.",
     },
     identity: {
       $ref: "#/components/schemas/ComplianceSubmissionIdentity",
@@ -59511,6 +59637,13 @@ export const VoiceLegInboundRouteSchema = {
   },
 } as const;
 
+export const VoiceTrunkGatewayIDSchema = {
+  type: "string",
+  minLength: 1,
+  pattern: "^vtg_[0-9a-hjkmnp-tv-z]{26}$",
+  example: "vtg_01krdgeqcxet5s7t44vh8rt9mg",
+} as const;
+
 export const VoiceLegAnsweredByTypeSchema = {
   type: "string",
   minLength: 1,
@@ -59965,6 +60098,13 @@ export const InvoiceIDSchema = {
   minLength: 1,
   pattern: "^inv_[0-9a-hjkmnp-tv-z]{26}$",
   example: "inv_01krdgeqcxet5s7t44vh8rt9mg",
+} as const;
+
+export const PaymentIntentIDSchema = {
+  type: "string",
+  minLength: 1,
+  pattern: "^pyi_[0-9a-hjkmnp-tv-z]{26}$",
+  example: "pyi_01krdgeqcxet5s7t44vh8rt9mg",
 } as const;
 
 export const WalletIDSchema = {
@@ -61057,7 +61197,7 @@ export const NumbersOrderComplianceSchema = {
         },
       ],
       description:
-        "An existing party this number is held for. It fills in the business details you left out from what that party already holds, and each single-value answer you file about the party is written back onto it for next time, whatever the verdict. Documents and multi-value answers are asked fresh each time. An id belonging to another organization is rejected.",
+        "An existing party this number is held for. It fills in the business details you left out from what that party already holds, and each single-value answer you file about the party is written back onto it for next time, whatever the verdict. Select documents explicitly from reusable_documents on the requirements response or upload new documents. Multi-value answers are supplied explicitly. The party must belong to this workspace.",
     },
   },
 } as const;
@@ -61197,13 +61337,6 @@ export const AutomationPortKeySchema = {
   pattern: "^[a-z][a-z0-9_]{0,63}$",
   description: "Stable named input or output declared by a node-type version.",
   example: "success",
-} as const;
-
-export const VoiceTrunkGatewayIDSchema = {
-  type: "string",
-  minLength: 1,
-  pattern: "^vtg_[0-9a-hjkmnp-tv-z]{26}$",
-  example: "vtg_01krdgeqcxet5s7t44vh8rt9mg",
 } as const;
 
 export const BillingRateItemSortFieldSchema = {
@@ -62692,6 +62825,48 @@ export const BillingWalletCollectionStatusSchema = {
   enum: ["none", "in_progress", "exhausted"],
 } as const;
 
+export const BillingWalletPaymentUnderReviewSchema = {
+  type: "object",
+  readOnly: true,
+  additionalProperties: false,
+  description:
+    "A payment Bird is reviewing before adding it to the wallet balance.",
+  required: ["payment_intent_id", "amount", "currency_code", "decides_by"],
+  properties: {
+    payment_intent_id: {
+      $ref: "#/components/schemas/PaymentIntentID",
+    },
+    amount: {
+      type: "string",
+      minLength: 1,
+      description: "Amount paid, as a decimal string.",
+      example: "100.00",
+    },
+    currency_code: {
+      $ref: "#/components/schemas/CurrencyCode",
+    },
+    card_brand: {
+      type: "string",
+      description:
+        "Brand of the saved card that paid. Absent when the payment used no saved card.",
+      example: "visa",
+    },
+    card_last_four: {
+      type: "string",
+      description:
+        "Last four digits of the saved card that paid. Absent when the payment used no saved card.",
+      example: "4242",
+    },
+    decides_by: {
+      type: "string",
+      minLength: 1,
+      format: "date-time",
+      description: "The latest time Bird finishes reviewing the payment.",
+      example: "2026-12-11T10:00:00Z",
+    },
+  },
+} as const;
+
 export const BillingWalletSchema = {
   type: "object",
   readOnly: true,
@@ -62710,6 +62885,7 @@ export const BillingWalletSchema = {
     "collection_deficit",
     "credit_limit",
     "provisional",
+    "payments_under_review",
     "created_at",
     "updated_at",
   ],
@@ -62809,6 +62985,14 @@ export const BillingWalletSchema = {
       type: "string",
       minLength: 1,
       format: "date-time",
+    },
+    payments_under_review: {
+      type: "array",
+      description:
+        "Payments Bird is reviewing. Bird adds a payment to the balance only if the review approves it. Empty when there are none.",
+      items: {
+        $ref: "#/components/schemas/BillingWalletPaymentUnderReview",
+      },
     },
   },
 } as const;
@@ -64759,7 +64943,7 @@ export const EsimPackageBalanceSchema = {
   type: "object",
   additionalProperties: false,
   description:
-    "Package allowance and reported consumption. `total_bytes` is the purchased allowance. `used_bytes`, `remaining_bytes`, and `used_percent` are null until usage is reported. Reports can lag device usage; use `as_of` to show when the balance was updated.",
+    "Package allowance and reported consumption. `total_bytes` is the purchased allowance. `used_bytes`, `remaining_bytes`, and `used_percent` are null until usage is reported, or while a complete supplier inventory confirms the package is absent. A missing coverage in a partial inventory may retain its previous figures. Reports can lag device usage; use `as_of` to show when the balance was updated.",
   required: [
     "total_bytes",
     "used_bytes",
@@ -64769,6 +64953,12 @@ export const EsimPackageBalanceSchema = {
     "observed_at",
   ],
   properties: {
+    unavailable: {
+      type: "boolean",
+      readOnly: true,
+      description:
+        "Whether a supplier read has confirmed the package is currently absent. Consumption is null while true. False also covers packages with no measurement yet; it does not promise a recent measurement.",
+    },
     total_bytes: {
       type: "integer",
       minimum: 0,
@@ -64781,14 +64971,14 @@ export const EsimPackageBalanceSchema = {
       minimum: 0,
       readOnly: true,
       description:
-        "Data used in bytes, or null while no network has reported on this package.",
+        "Data used in bytes, or null when no current measurement is available.",
     },
     remaining_bytes: {
       type: ["integer", "null"],
       minimum: 0,
       readOnly: true,
       description:
-        "Data remaining in bytes, or null while no network has reported on this package.",
+        "Data remaining in bytes, or null when no current measurement is available.",
     },
     used_percent: {
       type: ["number", "null"],
@@ -64796,7 +64986,7 @@ export const EsimPackageBalanceSchema = {
       maximum: 100,
       readOnly: true,
       description:
-        "Share of the total data already used, as a percentage. Null while no network has reported on this package.",
+        "Share of the total data already used, as a percentage. Null when no current measurement is available.",
     },
     as_of: {
       type: "string",
@@ -64812,6 +65002,13 @@ export const EsimPackageBalanceSchema = {
       readOnly: true,
       description:
         "Measurement time supplied by the mobile network. Null when no measurement or measurement time is available. Use `as_of` for the balance update time.",
+    },
+    checked_at: {
+      type: ["string", "null"],
+      format: "date-time",
+      readOnly: true,
+      description:
+        "When Bird last checked for a balance, including a response with no usable measurement. Null before the first check. This does not change the last measured balance time in `as_of`.",
     },
   },
 } as const;
@@ -71865,6 +72062,46 @@ export const SMSKeywordRuleListWritableSchema = {
   },
 } as const;
 
+export const ComplianceReusableDocumentWritableSchema = {
+  type: "object",
+  additionalProperties: false,
+  readOnly: true,
+  required: ["submission_id", "attachment_ids", "submitted_at", "expires_at"],
+  description:
+    "Documents previously supplied for this business that can be offered for this requirement. Selecting them supplies an answer when you submit; it does not approve the new registration. Attachment availability is checked when you submit or replace an answer. Creating a submission also checks whether approval can be inherited; replacing an answer sends it back for review.",
+  properties: {
+    submission_id: {
+      allOf: [
+        {
+          $ref: "#/components/schemas/ComplianceSubmissionID",
+        },
+      ],
+      description: "The submission where these documents were supplied.",
+    },
+    attachment_ids: {
+      type: "array",
+      minItems: 1,
+      description:
+        "The existing documents in their original order. Use the one ID as attachment_id for a single-document requirement, or this list as attachment_ids for a requirement that takes several documents.",
+      items: {
+        $ref: "#/components/schemas/AttachmentID",
+      },
+    },
+    submitted_at: {
+      type: "string",
+      minLength: 1,
+      format: "date-time",
+      description: "When the source submission was created.",
+    },
+    expires_at: {
+      type: ["string", "null"],
+      format: "date-time",
+      description:
+        "When the source answer expires, or null when it has no expiry.",
+    },
+  },
+} as const;
+
 export const ComplianceRequirementFieldOptionWritableSchema = {
   type: "object",
   additionalProperties: false,
@@ -72315,6 +72552,56 @@ export const AssetFolderListWritableSchema = {
 export const ComplianceRequirementWritableSchema = {
   type: "object",
   additionalProperties: false,
+  example: {
+    subject_kind: "number",
+    subject_id: "nda_01krdgeqcxet5s7t44vh8rt9mg",
+    program: "local",
+    country_code: "NL",
+    satisfied: false,
+    needs_input: true,
+    review_pending: false,
+    answers_editable: false,
+    resubmission_allowed: false,
+    submission_id: null,
+    identity_id: "cid_01krdgeqcxet5s7t44vh8rt9mg",
+    obligation: null,
+    general_reasons: [],
+    reason: null,
+    guidance: null,
+    fields: [
+      {
+        key: "business_registration_certificate",
+        label: "Business registration certificate",
+        help_text: null,
+        data_type: "document",
+        required: true,
+        section: "business",
+        section_label: "Business details",
+        options: [],
+        validation: {},
+        template_url: null,
+        max_items: null,
+        value: null,
+        prefilled: false,
+        attachment_id: null,
+        values: null,
+        attachment_ids: null,
+        state: "not_supplied",
+        decided_at: null,
+        expires_at: null,
+        reason: null,
+        editable_for_verifier_repair: false,
+        reusable_documents: [
+          {
+            submission_id: "csb_01krdgeqcxet5s7t44vh8rt9mg",
+            attachment_ids: ["tca_01krdgeqcxet5s7t44vh8rt9mg"],
+            submitted_at: "2026-11-12T10:00:00Z",
+            expires_at: "2027-11-12T10:00:00Z",
+          },
+        ],
+      },
+    ],
+  },
 } as const;
 
 export const ComplianceDomainProofWritableSchema = {
@@ -83227,6 +83514,48 @@ export const NumbersOrderListWritableSchema = {
   ],
 } as const;
 
+export const BillingWalletPaymentUnderReviewWritableSchema = {
+  type: "object",
+  readOnly: true,
+  additionalProperties: false,
+  description:
+    "A payment Bird is reviewing before adding it to the wallet balance.",
+  required: ["payment_intent_id", "amount", "currency_code", "decides_by"],
+  properties: {
+    payment_intent_id: {
+      $ref: "#/components/schemas/PaymentIntentID",
+    },
+    amount: {
+      type: "string",
+      minLength: 1,
+      description: "Amount paid, as a decimal string.",
+      example: "100.00",
+    },
+    currency_code: {
+      $ref: "#/components/schemas/CurrencyCode",
+    },
+    card_brand: {
+      type: "string",
+      description:
+        "Brand of the saved card that paid. Absent when the payment used no saved card.",
+      example: "visa",
+    },
+    card_last_four: {
+      type: "string",
+      description:
+        "Last four digits of the saved card that paid. Absent when the payment used no saved card.",
+      example: "4242",
+    },
+    decides_by: {
+      type: "string",
+      minLength: 1,
+      format: "date-time",
+      description: "The latest time Bird finishes reviewing the payment.",
+      example: "2026-12-11T10:00:00Z",
+    },
+  },
+} as const;
+
 export const BillingWalletWritableSchema = {
   type: "object",
   readOnly: true,
@@ -83245,6 +83574,7 @@ export const BillingWalletWritableSchema = {
     "collection_deficit",
     "credit_limit",
     "provisional",
+    "payments_under_review",
     "created_at",
     "updated_at",
   ],
@@ -83344,6 +83674,14 @@ export const BillingWalletWritableSchema = {
       type: "string",
       minLength: 1,
       format: "date-time",
+    },
+    payments_under_review: {
+      type: "array",
+      description:
+        "Payments Bird is reviewing. Bird adds a payment to the balance only if the review approves it. Empty when there are none.",
+      items: {
+        $ref: "#/components/schemas/BillingWalletPaymentUnderReviewWritable",
+      },
     },
   },
 } as const;
