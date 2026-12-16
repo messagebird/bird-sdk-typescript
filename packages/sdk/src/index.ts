@@ -414,7 +414,16 @@ export type {
   VerifyVerificationsCreateParams,
   VerifyVerificationsCheckParams,
   VerifyVerificationsNextChannelParams,
+  VerifyVerificationsListQuery,
 } from "./resources/verifyVerifications.gen.js";
+export type {
+  VerifyFlashCallsCreateParams,
+  VerifyFlashCallsCheckParams,
+} from "./resources/verifyFlashCalls.gen.js";
+export type {
+  VerificationFlashCallSetup,
+  VerifyFlashCallsSettingsUpdateParams,
+} from "./resources/verifyFlashCallsSettings.gen.js";
 export type {
   Preference,
   PreferencesListQuery,
@@ -625,6 +634,7 @@ export {
   VoiceVerifiedNumberStatus,
   VerificationAttemptFailureReason,
   VerificationChannel,
+  VerificationPasscodeChannel,
   VerificationTerminalReason,
   VoiceLegMediaEncryption,
   VoiceLegNoRouteCause,
@@ -751,6 +761,7 @@ export type {
   VoiceVerifiedNumberStatusValue,
   VerificationAttemptFailureReasonValue,
   VerificationChannelValue,
+  VerificationPasscodeChannelValue,
   VerificationTerminalReasonValue,
   VoiceLegMediaEncryptionValue,
   VoiceLegNoRouteCauseValue,
@@ -897,9 +908,13 @@ export type {
 } from "./resources/emailCompetitiveDeclaration.gen.js";
 
 export type {
+  EmailCompetitiveExploreDomainResearch,
   EmailCompetitiveExploreEntities,
   EmailCompetitiveExploreEstimate,
   EmailCompetitiveExploreEstimateQuery,
+  EmailCompetitiveExploreEstimateReadParams,
+  EmailCompetitiveExploreResearchParams,
+  EmailCompetitiveExploreResearchParams as EmailCompetitiveExploreResearchQuery,
   EmailCompetitiveExploreSearchQuery,
 } from "./resources/emailCompetitiveExplore.gen.js";
 
@@ -907,6 +922,16 @@ export type {
   EmailCompetitiveExploreMeasures,
   EmailCompetitiveExploreDomainsMeasuresGetQuery,
 } from "./resources/emailCompetitiveExploreDomainsMeasures.gen.js";
+
+export type {
+  EmailCompetitiveExploreOverlap,
+  EmailCompetitiveExploreDomainsOverlapGetQuery,
+} from "./resources/emailCompetitiveExploreDomainsOverlap.gen.js";
+
+export type {
+  EmailCompetitiveExploreCompetingAudiences,
+  EmailCompetitiveExploreDomainsCompetingAudiencesGetQuery,
+} from "./resources/emailCompetitiveExploreDomainsCompetingAudiences.gen.js";
 
 export type {
   EmailCompetitiveExploreCampaign,
@@ -1130,10 +1155,19 @@ export type {
   EmailInboxInsightsSeedTestConfiguration,
   EmailInboxInsightsSeedTestsConfigurationGetQuery,
 } from "./resources/emailInboxInsightsSeedTestsConfiguration.gen.js";
-export type { AutomaticSeedingSettings, EmailSeedingSettingsUpdateParams } from "./resources/emailSeedingSettings.gen.js";
+export type {
+  AutomaticSeedingSettings,
+  EmailSeedingSettingsUpdateParams,
+} from "./resources/emailSeedingSettings.gen.js";
 export type { EmailSeedingAddressRotateParams } from "./resources/emailSeedingAddress.gen.js";
-export type { AutomaticSeedingRun, EmailSeedingRunsListQuery } from "./resources/emailSeedingRuns.gen.js";
-export type { AutomaticSeedingSourceObservation, EmailSeedingSourcesListQuery } from "./resources/emailSeedingSources.gen.js";
+export type {
+  AutomaticSeedingRun,
+  EmailSeedingRunsListQuery,
+} from "./resources/emailSeedingRuns.gen.js";
+export type {
+  AutomaticSeedingSourceObservation,
+  EmailSeedingSourcesListQuery,
+} from "./resources/emailSeedingSources.gen.js";
 export type {
   EsimSummary,
   Esim,

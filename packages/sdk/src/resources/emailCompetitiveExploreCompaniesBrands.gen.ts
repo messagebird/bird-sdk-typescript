@@ -18,7 +18,10 @@ exists.
    *
    * @example Iterate a company's brands across cursor pages
    * // Requires competitive:read permission in the target workspace.
-   * for await (const brand of bird.email.competitive.explore.companies.brands.list("5048", { limit: 25 })) {
+   * for await (const brand of bird.email.competitive.explore.companies.brands.list(
+   *   "5048",
+   *   { limit: 25 },
+   * )) {
    *   console.log(brand.brand_id, brand.name);
    * }
    */

@@ -148,6 +148,12 @@ import type {
   CreateEsimSubscriberData,
   CreateEsimSubscriberErrors,
   CreateEsimSubscriberResponses,
+  CreateFlashCallVerificationCheckData,
+  CreateFlashCallVerificationCheckErrors,
+  CreateFlashCallVerificationCheckResponses,
+  CreateFlashCallVerificationData,
+  CreateFlashCallVerificationErrors,
+  CreateFlashCallVerificationResponses,
   CreateLabelData,
   CreateLabelErrors,
   CreateLabelResponses,
@@ -601,9 +607,15 @@ import type {
   GetEmailCompetitiveExploreCampaignData,
   GetEmailCompetitiveExploreCampaignErrors,
   GetEmailCompetitiveExploreCampaignResponses,
+  GetEmailCompetitiveExploreDomainCompetingAudiencesData,
+  GetEmailCompetitiveExploreDomainCompetingAudiencesErrors,
+  GetEmailCompetitiveExploreDomainCompetingAudiencesResponses,
   GetEmailCompetitiveExploreDomainMeasuresData,
   GetEmailCompetitiveExploreDomainMeasuresErrors,
   GetEmailCompetitiveExploreDomainMeasuresResponses,
+  GetEmailCompetitiveExploreDomainOverlapData,
+  GetEmailCompetitiveExploreDomainOverlapErrors,
+  GetEmailCompetitiveExploreDomainOverlapResponses,
   GetEmailCompetitiveExploreEstimateData,
   GetEmailCompetitiveExploreEstimateErrors,
   GetEmailCompetitiveExploreEstimateResponses,
@@ -613,6 +625,12 @@ import type {
   GetEmailCompetitiveExploreIpRangeTotalErrors,
   GetEmailCompetitiveExploreIpRangeTotalResponses,
   GetEmailCompetitiveExploreIpResponses,
+  GetEmailCompetitiveExploreReadEstimateData,
+  GetEmailCompetitiveExploreReadEstimateErrors,
+  GetEmailCompetitiveExploreReadEstimateResponses,
+  GetEmailCompetitiveExploreResearchData,
+  GetEmailCompetitiveExploreResearchErrors,
+  GetEmailCompetitiveExploreResearchResponses,
   GetEmailCompetitiveNotableCampaignsData,
   GetEmailCompetitiveNotableCampaignsErrors,
   GetEmailCompetitiveNotableCampaignsResponses,
@@ -885,6 +903,12 @@ import type {
   GetSuppressionData,
   GetSuppressionErrors,
   GetSuppressionResponses,
+  GetVerificationData,
+  GetVerificationErrors,
+  GetVerificationFlashCallSetupData,
+  GetVerificationFlashCallSetupErrors,
+  GetVerificationFlashCallSetupResponses,
+  GetVerificationResponses,
   GetVoiceCallTranscriptData,
   GetVoiceCallTranscriptErrors,
   GetVoiceCallTranscriptResponses,
@@ -1303,6 +1327,9 @@ import type {
   ListSuppressionsData,
   ListSuppressionsErrors,
   ListSuppressionsResponses,
+  ListVerificationsData,
+  ListVerificationsErrors,
+  ListVerificationsResponses,
   ListVoiceCallRecordingsData,
   ListVoiceCallRecordingsErrors,
   ListVoiceCallRecordingsResponses,
@@ -1597,6 +1624,9 @@ import type {
   UpdateSmsKeywordRuleData,
   UpdateSmsKeywordRuleErrors,
   UpdateSmsKeywordRuleResponses,
+  UpdateVerificationFlashCallSetupData,
+  UpdateVerificationFlashCallSetupErrors,
+  UpdateVerificationFlashCallSetupResponses,
   UpdateVoiceDestinationsData,
   UpdateVoiceDestinationsErrors,
   UpdateVoiceDestinationsResponses,
@@ -6961,6 +6991,190 @@ export const createEmailLookupBatch = <ThrowOnError extends boolean = false>(
   });
 
 /**
+ * Create a Flash Call verification
+ *
+ * Places one call to the phone number in `to`. The caller number is the code: your app reads the incoming caller number, or the recipient types its last digits, and you submit it with [Check a Flash Call verification](/docs/api/reference/create-flash-call-verification-check) before `expires_at`. `flash_call` appears on the verification once the call is accepted for placement.
+ *
+ * A Flash Call verification can place at most one call and never moves to another channel. It expires 120 seconds after it is created, whatever `ttl_seconds` your Verify configuration sets. It ends `verified`, `failed` (too many incorrect codes, or the call could not be placed), or `expired`.
+ *
+ * Create waits briefly for a placement decision. If the decision is still pending, create returns `200` with the pending verification and no `flash_call` prompt. Read the verification or subscribe to its events for the outcome. The phone can ring before the create response arrives. You can submit the received caller number as soon as it arrives.
+ *
+ * Send an `Idempotency-Key` on the initial request. Within three hours of the first creation request, repeating the same request returns the original verification's current state or confirmed refusal. Retries and lost responses do not restart the window. After the window elapses, even reusing that key can place another billable call. If the key is missing or expired, list verifications for the recipient starting at least 120 seconds before the uncertain create, and paginate all results. Create can reuse an earlier live session with its original ID, creation time and metadata. Correlate using that original metadata, a known ID or events; ambiguous matches remain unresolved. Reads can lag recent writes: use bounded backoff for a first empty list, 404 or stale state, and reconcile before deciding on another call. Adding a key after losing a response can open a new verification if the original has settled.
+ *
+ * A delivery timeout alone does not confirm that no call arrived. A confirmed undelivered outcome can leave the verification pending with a `verify.attempt.undelivered` event. To replace that call deliberately, send a new create with a fresh key. While placement or delivery is still uncertain and the verification is pending and unexpired, a new create can return that verification without placing another call. To reach the recipient on another channel, start a separate passcode verification.
+ *
+ * A confirmed refusal before placement returns `422 E13045`, a committed spend-limit refusal returns `429 E13041`, and a confirmed insufficient wallet balance returns `402 E07001`. These confirmed refusals place no call. They fail a still-pending verification. If a read or check has already persisted expiry, the session stays expired: its attempt event and retained-key refusal replay carry the later placement outcome, while GET and list keep the terminal session status. Reads can lag the event. A retained key replays the original refusal. `429 E13041` covers the Flash rolling spending cap. An explicit Voice daily limit instead returns `422 E13045`; inspect Voice settings and call logs, then wait for the UTC-day reset or have an authorized administrator change that limit. Flash usage shares the Voice daily counter and can also consume the allowance used by ordinary Voice calls. For `429 E13041`, wait until earlier Flash calls leave the rolling 24-hour window and free enough capacity, or raise the workspace limit in Flash Call settings, up to Bird's maximum. Contact Bird to request a higher maximum. A zero limit must be raised. For `402 E07001`, top up your wallet. An organization whose billing setup cannot be charged yet is refused as `422 E13045` rather than `402 E07012`; contact Bird support to complete its billing setup. Once you can try another call, send a new create with a fresh key.
+ *
+ * Flash Call must be enabled for the organization (`403`). A destination with no Flash Call coverage, a country without Bird approval, a country turned off in your effective Verify configuration, or a destination excluded by your workspace's Flash Call settings returns `422`. An operational pause or temporary unavailability returns `503`. Send rate limits, fraud protection and the recipient's hourly send cap apply exactly as for a verification. The hourly cap counts both kinds of verification together, and each new call counts once.
+ *
+ */
+export const createFlashCallVerification = <
+  ThrowOnError extends boolean = false,
+>(
+  options: Options<CreateFlashCallVerificationData, ThrowOnError>,
+): RequestResult<
+  CreateFlashCallVerificationResponses,
+  CreateFlashCallVerificationErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    CreateFlashCallVerificationResponses,
+    CreateFlashCallVerificationErrors,
+    ThrowOnError
+  >({
+    security: [
+      { scheme: "bearer", type: "http" },
+      {
+        in: "cookie",
+        name: "bird_session",
+        type: "apiKey",
+      },
+    ],
+    url: "/v1/verify/flash-calls",
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...options.headers,
+    },
+  });
+
+/**
+ * Get Flash Call setup
+ *
+ * Returns whether the organization has access to Flash Call, the destination countries currently available to this workspace, and its spending limit. A saved setting can take about one minute to reach call routing. This response does not confirm that propagation has completed. Availability can change before a call is placed. This response contains no caller numbers or prefixes. Requires `verify:read`. An accepted verification exposes only its caller prefix and suffix length in the create response, reads, and attempt-sent event.
+ *
+ */
+export const getVerificationFlashCallSetup = <
+  ThrowOnError extends boolean = false,
+>(
+  options?: Options<GetVerificationFlashCallSetupData, ThrowOnError>,
+): RequestResult<
+  GetVerificationFlashCallSetupResponses,
+  GetVerificationFlashCallSetupErrors,
+  ThrowOnError
+> =>
+  (options?.client ?? client).get<
+    GetVerificationFlashCallSetupResponses,
+    GetVerificationFlashCallSetupErrors,
+    ThrowOnError
+  >({
+    security: [
+      { scheme: "bearer", type: "http" },
+      {
+        in: "cookie",
+        name: "bird_session",
+        type: "apiKey",
+      },
+    ],
+    url: "/v1/verify/flash-calls/setup",
+    ...options,
+  });
+
+/**
+ * Update Flash Call setup
+ *
+ * Changes this workspace's Flash-only destinations and rolling 24-hour spending limit. Spending is unlimited by default. A saved limit must respect any finite max_spend_limit, in the organization's wallet currency. Omit a field to keep it or set it to null to inherit Bird's settings. An empty country list or a zero limit prevents new calls after settings propagate. Allow about one minute for changes to reach call routing. New calls can still be admitted and billed during that window, even after a successful save or GET. For an immediate pause, stop new call submissions from your application first. Other Verify channel settings are unchanged, and calls in progress continue. Flash usage shares the Voice daily counter, so it can consume the allowance available to ordinary Voice calls. Inspect Voice settings and call logs for daily limits; that counter resets at the start of each UTC day. Changes do not reset accumulated usage. Bird's country availability always applies. Requires `verify_management:write` and follows the standard workspace IP rules. A key with only `verify:write` cannot change settings. Bird controls organization approval, country eligibility, and any maximum spending limit. The example selects US destinations and keeps the saved spending limit. To clear a saved spending limit, send `workspace_spend_limit: null`; this inherits Bird's default and can restore unlimited spending.
+ *
+ */
+export const updateVerificationFlashCallSetup = <
+  ThrowOnError extends boolean = false,
+>(
+  options: Options<UpdateVerificationFlashCallSetupData, ThrowOnError>,
+): RequestResult<
+  UpdateVerificationFlashCallSetupResponses,
+  UpdateVerificationFlashCallSetupErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).patch<
+    UpdateVerificationFlashCallSetupResponses,
+    UpdateVerificationFlashCallSetupErrors,
+    ThrowOnError
+  >({
+    security: [
+      { scheme: "bearer", type: "http" },
+      {
+        in: "cookie",
+        name: "bird_session",
+        type: "apiKey",
+      },
+    ],
+    url: "/v1/verify/flash-calls/setup",
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...options.headers,
+    },
+  });
+
+/**
+ * Create a Flash Call verification check
+ *
+ * Checks the incoming caller number your app read, or the digits the recipient typed, and returns the outcome together with the verification's current state. Bird compares the last `flash_call.code_length` digits, so send the number in whatever format the handset reports it. Identify the Flash Call verification by the same `to` used to create it.
+ *
+ * A value with fewer digits than `flash_call.code_length` returns `422` and uses no attempt. A wrong code returns `200 OK` with `success: false` and a `reason` such as `incorrect_code` or `expired`; `success: true` means the verification is complete. A `404 E13000` means no pending Flash Call verification matched the number: none exists, or the most recent one is already resolved. A passcode verification to the same number is never checked here, and a Flash Call verification is never checked by [Check a verification](/docs/api/reference/create-verification-check).
+ *
+ */
+export const createFlashCallVerificationCheck = <
+  ThrowOnError extends boolean = false,
+>(
+  options: Options<CreateFlashCallVerificationCheckData, ThrowOnError>,
+): RequestResult<
+  CreateFlashCallVerificationCheckResponses,
+  CreateFlashCallVerificationCheckErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    CreateFlashCallVerificationCheckResponses,
+    CreateFlashCallVerificationCheckErrors,
+    ThrowOnError
+  >({
+    security: [
+      { scheme: "bearer", type: "http" },
+      {
+        in: "cookie",
+        name: "bird_session",
+        type: "apiKey",
+      },
+    ],
+    url: "/v1/verify/flash-calls/check",
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...options.headers,
+    },
+  });
+
+/**
+ * List verifications
+ *
+ * Returns a paginated list of the workspace's verifications, newest first. A pending verification whose `expires_at` has passed is listed as `expired`. Reads can lag recent creates, checks or events. Retry missing or stale results with bounded backoff; an empty page does not establish that no call occurred. The creation-time filters use the stored `created_at`, with an inclusive lower and exclusive upper bound. Paginate the complete recovery window.
+ *
+ */
+export const listVerifications = <ThrowOnError extends boolean = false>(
+  options?: Options<ListVerificationsData, ThrowOnError>,
+): RequestResult<
+  ListVerificationsResponses,
+  ListVerificationsErrors,
+  ThrowOnError
+> =>
+  (options?.client ?? client).get<
+    ListVerificationsResponses,
+    ListVerificationsErrors,
+    ThrowOnError
+  >({
+    security: [
+      { scheme: "bearer", type: "http" },
+      {
+        in: "cookie",
+        name: "bird_session",
+        type: "apiKey",
+      },
+    ],
+    url: "/v1/verify/verifications",
+    ...options,
+  });
+
+/**
  * Create a verification
  *
  * Creates a verification and sends the recipient a one-time passcode. Provide an email address, a phone number, or both in `to`. The service sends over one channel at a time and moves to the next planned channel if delivery fails.
@@ -7083,6 +7297,40 @@ export const createVerificationNextChannel = <
       "Content-Type": "application/json",
       ...options.headers,
     },
+  });
+
+/**
+ * Get a verification
+ *
+ * Retrieves a verification by its ID, including its current status, the channel plan, and the most recently used channel. A Flash Call includes `flash_call.caller_prefix` and `flash_call.code_length` once placement is accepted. This operation does not send or return a passcode. The create and check flow uses the recipient, so you need this operation only if you kept the ID returned at creation.
+ *
+ * Reads can lag a recent create, check or event because they use a regional replica. A first `404 E13000`, stale `pending` status or missing caller prompt does not prove that no call was placed. Retry reads with bounded backoff and reconcile with the saved create key or events; an ambiguous result is not permission to redial. A wrong ID or workspace also returns `404`. Resolved verifications are returned normally once visible.
+ *
+ * Reading a lapsed pending verification persists its expired state. A later recipient-addressed check can therefore return not found instead of the first-check expired result. Reading never places another call or sends a passcode.
+ *
+ */
+export const getVerification = <ThrowOnError extends boolean = false>(
+  options: Options<GetVerificationData, ThrowOnError>,
+): RequestResult<
+  GetVerificationResponses,
+  GetVerificationErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    GetVerificationResponses,
+    GetVerificationErrors,
+    ThrowOnError
+  >({
+    security: [
+      { scheme: "bearer", type: "http" },
+      {
+        in: "cookie",
+        name: "bird_session",
+        type: "apiKey",
+      },
+    ],
+    url: "/v1/verify/verifications/{verification_id}",
+    ...options,
   });
 
 /**
@@ -15374,6 +15622,213 @@ export const listEmailCompetitiveExploreDomainCampaigns = <
   });
 
 /**
+ * Compare a domain's audience with named domains
+ *
+ * Returns how much of a domain's audience also receives email from each of up to 20
+ * named domains, for domains the workspace does not watch. Each row gives the
+ * fraction of the subject's panel recipients who receive both domains' email, how
+ * many panel members that is, and the compared domain's read rate. The overlap has
+ * no time window and no history limit: the panel computes it over its own recent
+ * observations.
+ *
+ * Each named domain the panel answers for is charged as one unit from the
+ * organization's wallet, including in the dashboard. In a successful response,
+ * unanswered domains are listed in `missing` and are not charged. An unknown named
+ * domain can instead cause a free `E24016` refusal of the whole request. Price a request first
+ * with the Explore estimate, which quotes every named domain.
+ *
+ * For fresh results, set CLI/SDK automatic retries to zero before using
+ * `refresh=true`. Repeated refreshes can charge again even with the same
+ * idempotency key. Hosted MCP can retry within one tool call and has no caller
+ * control to disable those retries; leave `refresh` off there.
+ * After an uncertain response, repeat without `refresh` only if another charge
+ * is authorized. A matching paid answer retained for 24 hours replays free
+ * (`replayed=true`, zero `cost` when available). If none is retained, the request
+ * can buy another answer while the original request finishes; this does not
+ * query purchase status. A new purchase has `replayed=false` and reports its
+ * cost; a null `cost` means the amount is unavailable. Use `fetched_at` to judge
+ * the answer's age.
+ *
+ * Below the Scale plans, an organization can explore one registrable domain on at
+ * most 3 UTC days per calendar month. Before the read, the subject and every named
+ * domain must each have a day available, and the wallet and spend cap must cover a
+ * unit for every named domain; otherwise the request is refused whole (`E24012`, or
+ * HTTP 402). Only the subject and the named domains the panel answers for then count
+ * a day, and only those named domains are charged.
+ *
+ * The request is refused, and nothing charged, when the workspace has not declared
+ * its company (`E24011`), the subject or a named domain is the workspace's own
+ * (`E24014`) or one a watched brand tracks (`E24015`), the panel does not know the
+ * subject or a named domain, or answers for none of the named domains (`E24016`), the wallet cannot pay
+ * (`E03000`) or the caller's monthly spend cap would be passed (`E24007`); both of the
+ * last two are HTTP 402.
+ *
+ */
+export const getEmailCompetitiveExploreDomainOverlap = <
+  ThrowOnError extends boolean = false,
+>(
+  options: Options<GetEmailCompetitiveExploreDomainOverlapData, ThrowOnError>,
+): RequestResult<
+  GetEmailCompetitiveExploreDomainOverlapResponses,
+  GetEmailCompetitiveExploreDomainOverlapErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    GetEmailCompetitiveExploreDomainOverlapResponses,
+    GetEmailCompetitiveExploreDomainOverlapErrors,
+    ThrowOnError
+  >({
+    querySerializer: { parameters: { with: { array: { explode: false } } } },
+    security: [
+      { scheme: "bearer", type: "http" },
+      {
+        in: "cookie",
+        name: "bird_session",
+        type: "apiKey",
+      },
+    ],
+    url: "/v1/email/competitive/explore/domains/{domain}/overlap",
+    ...options,
+  });
+
+/**
+ * List the domains whose audiences overlap most with a domain's
+ *
+ * Returns the domains whose audiences overlap most with a domain's, for a domain the
+ * workspace does not watch: at most 100, strongest overlap first, each sharing at
+ * least 10% of the domain's panel recipients. Each row gives that fraction, how many
+ * panel members it is, and the competing domain's read rate. Domains of the
+ * workspace's own are left out, with `own_results_excluded` set; domains it watches
+ * are listed. There is no time window and no history limit: the panel computes the
+ * overlap over its own recent observations.
+ *
+ * The answer is charged as one unit from the organization's wallet, including in the
+ * dashboard and when no domain is listed. Price it first with the Explore
+ * estimate.
+ *
+ * For fresh results, set CLI/SDK automatic retries to zero before using
+ * `refresh=true`. Repeated refreshes can charge again even with the same
+ * idempotency key. Hosted MCP can retry within one tool call and has no caller
+ * control to disable those retries; leave `refresh` off there.
+ * After an uncertain response, repeat without `refresh` only if another charge
+ * is authorized. A matching paid answer retained for 24 hours replays free
+ * (`replayed=true`, zero `cost` when available). If none is retained, the request
+ * can buy another answer while the original request finishes; this does not
+ * query purchase status. A new purchase has `replayed=false` and reports its
+ * cost; a null `cost` means the amount is unavailable. Use `fetched_at` to judge
+ * the answer's age.
+ *
+ * Below the Scale plans, an organization can explore one registrable domain on at
+ * most 3 UTC days per calendar month; a further day is refused with `E24012`.
+ *
+ * The request is refused, and nothing charged, when the workspace has not declared
+ * its company (`E24011`), the domain is the workspace's own (`E24014`), a watched
+ * brand tracks it (`E24015`), the panel does not know
+ * it (`E24016`), the wallet cannot pay (`E03000`) or the caller's monthly spend cap
+ * would be passed (`E24007`); both of the last two are HTTP 402.
+ *
+ */
+export const getEmailCompetitiveExploreDomainCompetingAudiences = <
+  ThrowOnError extends boolean = false,
+>(
+  options: Options<
+    GetEmailCompetitiveExploreDomainCompetingAudiencesData,
+    ThrowOnError
+  >,
+): RequestResult<
+  GetEmailCompetitiveExploreDomainCompetingAudiencesResponses,
+  GetEmailCompetitiveExploreDomainCompetingAudiencesErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    GetEmailCompetitiveExploreDomainCompetingAudiencesResponses,
+    GetEmailCompetitiveExploreDomainCompetingAudiencesErrors,
+    ThrowOnError
+  >({
+    security: [
+      { scheme: "bearer", type: "http" },
+      {
+        in: "cookie",
+        name: "bird_session",
+        type: "apiKey",
+      },
+    ],
+    url: "/v1/email/competitive/explore/domains/{domain}/competing-audiences",
+    ...options,
+  });
+
+/**
+ * Research the brand, volume and email providers of many domains
+ *
+ * Send the inputs as JSON to support long domain lists without URL-length limits. Current access is checked on every call; an Idempotency-Key header does not replay an earlier HTTP response.
+ *
+ * Returns, for each of up to 100 domains, the panel brand it belongs to with that
+ * brand's average daily projected email volume over the last 30 days and the email
+ * service providers the panel has detected for it. Rows are sorted by domain.
+ *
+ * The volume is an average, not a total, and covers the whole brand: every domain of
+ * one brand repeats the same figure, so rows must not be added together. It is not
+ * comparable with the volume Measure reports. The provider list is often empty even
+ * for a brand that sends through one. A domain the panel does not know comes back
+ * with `in_panel` false and no brands. There is no window to choose and no history
+ * limit.
+ *
+ * The whole list is charged as one unit from the organization's wallet, including in
+ * the dashboard and when the panel knows only some of the domains, and counts no
+ * exploration day. Domains a watched brand tracks are researched like any other, at
+ * no extra cost. Domains of the workspace's own are left out, with
+ * `own_results_excluded` set. Price it first with the Explore estimate. Requests
+ * match regardless of the order of the domains.
+ *
+ * For fresh results, set CLI/SDK automatic retries to zero before using
+ * `refresh=true`. Repeated refreshes can charge again even with the same
+ * idempotency key. Hosted MCP can retry within one tool call and has no caller
+ * control to disable those retries; leave `refresh` off there.
+ * After an uncertain response, repeat without `refresh` only if another charge
+ * is authorized. A matching paid answer retained for 24 hours replays free
+ * (`replayed=true`, zero `cost` when available). If none is retained, the request
+ * can buy another answer while the original request finishes; this does not
+ * query purchase status. A new purchase has `replayed=false` and reports its
+ * cost; a null `cost` means the amount is unavailable. Use `fetched_at` to judge
+ * the answer's age.
+ *
+ * The request is refused, and nothing charged, when the workspace has not declared
+ * its company (`E24011`), every domain is the workspace's own (`E24014`), the panel
+ * knows none of them (`E24016`), the wallet cannot pay (`E03000`) or the caller's
+ * monthly spend cap would be passed (`E24007`); both of the last two are HTTP 402.
+ *
+ */
+export const getEmailCompetitiveExploreResearch = <
+  ThrowOnError extends boolean = false,
+>(
+  options: Options<GetEmailCompetitiveExploreResearchData, ThrowOnError>,
+): RequestResult<
+  GetEmailCompetitiveExploreResearchResponses,
+  GetEmailCompetitiveExploreResearchErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    GetEmailCompetitiveExploreResearchResponses,
+    GetEmailCompetitiveExploreResearchErrors,
+    ThrowOnError
+  >({
+    security: [
+      { scheme: "bearer", type: "http" },
+      {
+        in: "cookie",
+        name: "bird_session",
+        type: "apiKey",
+      },
+    ],
+    url: "/v1/email/competitive/explore/domain-research",
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...options.headers,
+    },
+  });
+
+/**
  * Search every sender's campaigns by subject, body or sender
  *
  * Returns one page of the campaigns an email panel observed across every sender,
@@ -15518,6 +15973,8 @@ export const getEmailCompetitiveExploreCampaign = <
 /**
  * Estimate the cost of an Explore read
  *
+ * For long domain lists, use POST on this path with the inputs in a JSON body.
+ *
  * Estimates what one fresh Explore read would cost right now, without making it,
  * and whether anything would refuse it. Name the read in `operation` and pass the
  * parameters it takes. Calling this endpoint is free and counts no exploration
@@ -15533,6 +15990,13 @@ export const getEmailCompetitiveExploreCampaign = <
  * later page will not count. A search with `body` is a body search: estimate it
  * as `body_search`, and any other search as `campaign_search`; a mismatch is
  * refused as invalid.
+ *
+ * An audience overlap is priced as if the panel answers for every named domain, and
+ * shows a day target for the subject and each named domain; the read charges only
+ * the named domains the panel answers for, and counts days for the subject and
+ * those domains. Domain research is
+ * one unit for the whole list and counts no day; its domains of the workspace's own
+ * are left out, and only a list of nothing else is refused.
  *
  * The estimate refuses a request the read would refuse before reading: an
  * undeclared company (`E24011`), a window beyond the plan's history (`E24013`), a
@@ -15568,7 +16032,13 @@ export const getEmailCompetitiveExploreEstimate = <
     GetEmailCompetitiveExploreEstimateErrors,
     ThrowOnError
   >({
-    querySerializer: { parameters: { metrics: { array: { explode: false } } } },
+    querySerializer: {
+      parameters: {
+        metrics: { array: { explode: false } },
+        with: { array: { explode: false } },
+        domains: { array: { explode: false } },
+      },
+    },
     security: [
       { scheme: "bearer", type: "http" },
       {
@@ -15579,6 +16049,84 @@ export const getEmailCompetitiveExploreEstimate = <
     ],
     url: "/v1/email/competitive/explore/estimate",
     ...options,
+  });
+
+/**
+ * Estimate the cost of an Explore read
+ *
+ * Send the inputs as JSON to support long domain lists without URL-length limits. Both methods compute the same current estimate and check current access on every call; an Idempotency-Key header does not replay an earlier HTTP response.
+ *
+ * Estimates what one fresh Explore read would cost right now, without making it,
+ * and whether anything would refuse it. Name the read in `operation` and pass the
+ * parameters it takes. Calling this endpoint is free and counts no exploration
+ * day. It reads nothing from the panel, except that a search narrowed by
+ * `brand_id` looks up the brand's top sending domain, as the search itself does,
+ * for free.
+ *
+ * A domain's campaign list and a campaign search are priced as their first page:
+ * every page costs the same one unit, so the estimate takes no cursor or page
+ * size. A later page can count on its first page's day, while that page's
+ * purchase is kept (24 hours from its payment) and at most until the end of the
+ * next UTC day, so after UTC midnight the estimate can show a new day that the
+ * later page will not count. A search with `body` is a body search: estimate it
+ * as `body_search`, and any other search as `campaign_search`; a mismatch is
+ * refused as invalid.
+ *
+ * An audience overlap is priced as if the panel answers for every named domain, and
+ * shows a day target for the subject and each named domain; the read charges only
+ * the named domains the panel answers for, and counts days for the subject and
+ * those domains. Domain research is
+ * one unit for the whole list and counts no day; its domains of the workspace's own
+ * are left out, and only a list of nothing else is refused.
+ *
+ * The estimate refuses a request the read would refuse before reading: an
+ * undeclared company (`E24011`), a window beyond the plan's history (`E24013`), a
+ * target that is the workspace's own or one of the organization's dedicated IP
+ * addresses (`E24014`), or one a watched brand tracks
+ * (`E24015`). Opening a campaign is checked against the history limit, own domains
+ * and watched brands only once the panel says who sent it, so the estimate cannot
+ * see those refusals. Nor can it see a target the panel does not know (`E24016`)
+ * or a campaign it has no record of (`E24004`), which only the read finds; an
+ * identifier no campaign can have, zero or too large, is refused with `E24004`
+ * here too, and a searched brand the panel knows no sending domain for with
+ * `E24016`. A read
+ * the day limit, the wallet or a spend cap would refuse is still priced, with
+ * `blocked_by` naming the first reason, and `exploration` shows each target's days
+ * this month.
+ *
+ * The estimate is advisory: it reserves nothing, and the wallet, caps and day usage
+ * can change before the read. A repeat of a read whose answer was charged returns
+ * that answer for free within 24 hours, which this estimate does not consider.
+ *
+ */
+export const getEmailCompetitiveExploreReadEstimate = <
+  ThrowOnError extends boolean = false,
+>(
+  options: Options<GetEmailCompetitiveExploreReadEstimateData, ThrowOnError>,
+): RequestResult<
+  GetEmailCompetitiveExploreReadEstimateResponses,
+  GetEmailCompetitiveExploreReadEstimateErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    GetEmailCompetitiveExploreReadEstimateResponses,
+    GetEmailCompetitiveExploreReadEstimateErrors,
+    ThrowOnError
+  >({
+    security: [
+      { scheme: "bearer", type: "http" },
+      {
+        in: "cookie",
+        name: "bird_session",
+        type: "apiKey",
+      },
+    ],
+    url: "/v1/email/competitive/explore/estimate",
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...options.headers,
+    },
   });
 
 /**

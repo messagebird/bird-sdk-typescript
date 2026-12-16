@@ -10,7 +10,7 @@ export type EmailCompetitiveExploreIpRangesIpsListQuery = NonNullable<ListEmailC
 export class EmailCompetitiveExploreIpRangesIpsResource extends Resource {
   /**
    * Charged one unit for the whole range, even when few or no addresses had traffic.
-Price it first with `email.competitive.explore.estimate`
+Price it first with `email.competitive.explore.estimate_read`
 (`operation=ip_range_scan`, the same `start_ip`, `last_block`, `from` and
 `to`) and ask the person before spending more than 1 in the wallet currency. A repeat within
 24 hours replays free (`replayed`).
@@ -34,7 +34,10 @@ passed; an organization admin must raise it.
    * @example Scan a range address by address
    * // Requires competitive:read permission in the target workspace.
    * // Charged one unit for the whole range: price it first with explore.estimate.
-   * const scan = await bird.email.competitive.explore.ipRanges.ips.list("13.110.210.0", { last_block: 255 });
+   * const scan = await bird.email.competitive.explore.ipRanges.ips.list(
+   *   "13.110.210.0",
+   *   { last_block: 255 },
+   * );
    * for (const row of scan.data ?? []) {
    *   console.log(row.ip, row.domains);
    * }

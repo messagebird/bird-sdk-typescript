@@ -26,10 +26,16 @@ caller's monthly spend cap would be passed.
    * @example Compare daily volume with a watched brand
    * // Requires competitive:read permission in the target workspace.
    * const watchlist = await bird.email.competitive.watchlist.get({ range: 30 });
-   * const entry = watchlist.data.find((row) => row.name === "Everlane" && row.watchlist_brand_id);
-   * if (!entry?.watchlist_brand_id) throw new Error("Add Everlane to the watchlist first");
+   * const entry = watchlist.data.find(
+   *   (row) => row.name === "Everlane" && row.watchlist_brand_id,
+   * );
+   * if (!entry?.watchlist_brand_id)
+   *   throw new Error("Add Everlane to the watchlist first");
    * const watchlistBrandId = entry.watchlist_brand_id;
-   * const report = await bird.email.competitive.volumeSeries({ range: 30, brand_ids: [watchlistBrandId] });
+   * const report = await bird.email.competitive.volumeSeries({
+   *   range: 30,
+   *   brand_ids: [watchlistBrandId],
+   * });
    * console.log(report);
    */
   volumeSeries(query?: EmailCompetitiveVolumeSeriesQuery, options?: RequestOptions): APIPromise<EmailCompetitiveVolumeSeries> {
@@ -50,7 +56,9 @@ more than 1 in the wallet's own currency (USD 1 or EUR 1) in total.
    *
    * @example Estimate the cost of a watchlist read
    * // Requires competitive:read permission in the target workspace.
-   * const estimate = await bird.email.competitive.pricingEstimate({ operation: "watchlist" });
+   * const estimate = await bird.email.competitive.pricingEstimate({
+   *   operation: "watchlist",
+   * });
    * console.log(estimate);
    */
   pricingEstimate(query: EmailCompetitivePricingEstimateQuery, options?: RequestOptions): APIPromise<EmailCompetitivePricingEstimate> {

@@ -460,8 +460,6 @@ export type ListEnvelopeWithTotal = ListEnvelope & {
   total?: number | null;
 };
 
-export type OrganizationId = string;
-
 export type EmailBlockId = string;
 
 export type AssetId = string;
@@ -523,6 +521,8 @@ export type Region = "us1" | "eu1";
 export type CurrencyCode = string;
 
 export type ProductId = string;
+
+export type OrganizationId = string;
 
 /**
  * IANA timezone identifier, such as `America/New_York`, `Europe/Amsterdam`, or `UTC`.
@@ -3590,10 +3590,16 @@ export type Money = {
 };
 
 /**
- * The channel a passcode is delivered over. Open enum: new channels may be added over time, so treat any unrecognized value as a future channel rather than an error.
+ * The channel used for a verification. Flash Call uses separate create and check operations. Open enum: new channels may be added over time, so treat any unrecognized value as a future channel rather than an error.
  */
 export type VerificationChannel =
-  "email" | "sms" | "whatsapp" | "telegram" | "voice" | (string & {});
+  | "email"
+  | "sms"
+  | "whatsapp"
+  | "telegram"
+  | "voice"
+  | "flash_call"
+  | (string & {});
 
 /**
  * Why a verification session reached its final state without succeeding: `attempts_exhausted` (too many incorrect passcodes), `ttl_elapsed` (the time window elapsed before a correct passcode), or `undeliverable` (no planned channel could deliver a passcode, so the recipient never had one to submit). Open enum: new reasons may be added over time, so treat any unrecognized value as a future reason rather than an error.
@@ -11107,6 +11113,26 @@ export type EmailLookupBatchResponse = {
   readonly data: Array<EmailLookupBatchItem>;
 };
 
+/**
+ * The phone number to call. It also identifies the Flash Call: a check must supply the same number.
+ */
+export type FlashCallTo = {
+  /**
+   * The recipient's phone number in E.164 format, with the leading `+` and country code (for example `+15551234567`). A number in any other format is rejected as an invalid recipient (`422`).
+   */
+  phone_number: string;
+};
+
+export type FlashCallCreateRequest = {
+  to: FlashCallTo;
+  /**
+   * Optional key/value pairs to attach to the verification, for example a correlation id. Returned on the verification. Use strings for identifiers, especially integers above 9007199254740991: JavaScript numbers and the Go SDK's default map decoding can round larger integers.
+   */
+  metadata?: {
+    [key: string]: unknown;
+  };
+};
+
 export type VerificationId = string;
 
 /**
@@ -11129,6 +11155,20 @@ export type VerificationChannelEntry = {
 };
 
 /**
+ * The prompt for the verification's accepted call. Submit the incoming caller number, or the digits after `caller_prefix`, to check the verification. It never contains the full caller number.
+ */
+export type VerificationFlashCall = {
+  /**
+   * The E.164 prefix before the code in the incoming caller number.
+   */
+  caller_prefix: string;
+  /**
+   * The number of digits after the prefix, which the check compares.
+   */
+  code_length: number;
+};
+
+/**
  * Meta's content classification for a template.
  *
  * - `authentication`: delivers one-time passcodes.
@@ -11147,12 +11187,12 @@ export type Verification = {
   /**
    * The verification's current state:
    *
-   * - `pending`: Awaiting a correct passcode.
-   * - `verified`: A correct passcode was submitted.
+   * - `pending`: Awaiting a correct passcode or Flash Call code.
+   * - `verified`: A correct code was submitted.
    * - `failed`: The verification cannot be completed. Either too many
-   *   incorrect passcodes were submitted, or no planned channel could
-   *   deliver one. Read `reason` to tell those apart.
-   * - `expired`: The validity window elapsed before a correct passcode.
+   *   incorrect codes were submitted, or no planned channel could
+   *   complete delivery. Read `reason` to tell those apart.
+   * - `expired`: The validity window elapsed before a correct code.
    * - `canceled`: The verification was canceled before completion.
    * - `blocked`: A fraud or abuse control stopped the verification.
    */
@@ -11164,11 +11204,15 @@ export type Verification = {
   readonly reason?: VerificationTerminalReason | null;
   readonly to: VerificationTo;
   /**
-   * The channels this verification uses to deliver the passcode, in attempt order: the first entry is tried first and later entries are fallbacks. An email recipient is verified over email; a phone recipient is verified over the phone channels enabled for its destination country, in the order that country's configuration sets.
+   * The channels this verification uses to deliver the passcode, in attempt order: the first entry is tried first and later entries are fallbacks. An email recipient is verified over email; a phone recipient is verified over the phone channels enabled for its destination country, in the order that country's configuration sets. Flash Call verifications contain only `flash_call` and do not use fallbacks.
    */
   readonly channels: Array<VerificationChannelEntry>;
   /**
-   * The channel the most recent passcode was sent on, or `null` before the first send. Open enum; new channels may be added over time, so treat any unrecognized value as a future channel rather than an error.
+   * Absent before the Flash Call is accepted for placement, then present for the rest of the verification, including after it completes.
+   */
+  readonly flash_call?: VerificationFlashCall;
+  /**
+   * The channel used by the most recent send, or `null` before the first send. Includes Flash Calls. Open enum; new channels may be added over time, so treat any unrecognized value as a future channel rather than an error.
    */
   readonly last_channel?: string | null;
   /**
@@ -11178,7 +11222,7 @@ export type Verification = {
     [key: string]: unknown;
   };
   /**
-   * When the verification expires if no correct passcode is submitted first. After this time its status reports `expired`.
+   * When the verification expires if no correct code is submitted first. After this time its status reports `expired`.
    */
   readonly expires_at: string;
   /**
@@ -11187,15 +11231,89 @@ export type Verification = {
   readonly verified_at?: string | null;
 } & Timestamps;
 
+/**
+ * Whether the effective spending limit is confirmed. ready includes a confirmed zero limit and unlimited spending (spend_limit is null). wallet_required means the wallet currency is unavailable. conversion_unavailable means the saved limit could not be converted to the wallet currency. Refresh setup to try again. This may be a lookup timeout and does not establish that call admission will fail. Call admission independently requires a wallet and any needed currency conversion.
+ *
+ */
+export type VerificationFlashCallSetupSpendLimitStatus =
+  "ready" | "wallet_required" | "conversion_unavailable";
+
+export type VerificationFlashCallSetup = {
+  /**
+   * Wallet currency for setting a workspace limit, including when spending is unlimited. Null until a wallet currency is available.
+   */
+  wallet_currency_code?: CurrencyCode | null;
+  /**
+   * Whether Bird has enabled Flash Call for your organization.
+   */
+  enabled: boolean;
+  /**
+   * Available destination countries, after country policy, coverage and workspace restrictions.
+   */
+  countries: Array<CountryCode>;
+  /**
+   * Gross spending limit for this workspace in its wallet currency. Null with spend_limit_status ready means unlimited. Otherwise null means the wallet currency or a required conversion is unavailable. A zero maximum confirms a zero limit without converting the saved amount. A zero limit prevents new calls.
+   */
+  spend_limit: Money | null;
+  /**
+   * Rolling period to which the spending limit applies, in seconds.
+   */
+  spend_window_seconds: 86400;
+  /**
+   * Countries currently available from Bird before applying this workspace's Flash-only selection.
+   */
+  available_countries: Array<CountryCode>;
+  /**
+   * Saved Flash-only selection. Null allows all available countries; an empty list prevents new calls. Saved countries remain listed if Bird later pauses them.
+   */
+  allowed_countries: Array<CountryCode> | null;
+  /**
+   * Bird's default rolling 24-hour workspace spending limit in the wallet currency. Unlimited by default. Null means unlimited when wallet_currency_code is available, or that the wallet currency is unavailable.
+   */
+  default_spend_limit: Money | null;
+  /**
+   * Maximum rolling 24-hour workspace spending limit permitted by Bird in the wallet currency. Unlimited by default. Null means unlimited when wallet_currency_code is available, or that the wallet currency is unavailable.
+   */
+  max_spend_limit: Money | null;
+  /**
+   * Saved workspace limit expressed in the current wallet currency. Null when no override is saved or its currency conversion is unavailable or unnecessary because the maximum is zero. Any finite max_spend_limit caps the effective spend_limit.
+   */
+  workspace_spend_limit: Money | null;
+  /**
+   * Original saved workspace limit in the currency used when it was set. Null uses Bird's default. Remains available if conversion into the current wallet currency fails.
+   */
+  saved_workspace_spend_limit: Money | null;
+  spend_limit_status: VerificationFlashCallSetupSpendLimitStatus;
+};
+
+export type VerificationFlashCallSetupUpdate = {
+  /**
+   * Flash-only destination countries. Omit to keep the selection, null allows all available countries, and an empty list prevents new calls. Bird's availability restrictions always apply.
+   */
+  allowed_countries?: Array<CountryCode> | null;
+  /**
+   * Rolling 24-hour workspace limit in the wallet currency, from zero up to any finite max_spend_limit, with at most six decimal places. Omit to keep the saved limit; null restores Bird's default, which is unlimited unless Bird has assigned a limit. Changes do not reset usage or end calls in progress.
+   */
+  workspace_spend_limit?: Money | null;
+};
+
+export type FlashCallCheckRequest = {
+  to: FlashCallTo;
+  /**
+   * The incoming caller number, or the digits after `flash_call.caller_prefix` that the recipient typed. Send the full number in any format your app reads it in, such as `+31 85 027 9551`, `0031850279551` or `850279551`: spaces, dots, dashes, brackets and a leading `+` are ignored, and the last `flash_call.code_length` digits are compared. A value with fewer digits than that returns `422`. An incorrect value is a normal `200` outcome with `success: false`. It does not return an error.
+   */
+  code: string;
+};
+
 export type VerificationCheckResult = {
   /**
-   * Whether the submitted passcode verified this verification. `true` means the passcode was correct and the verification is now complete; `false` means it did not verify, and `reason` says why. A verification that has already reached a final state is no longer checkable and returns `404`.
+   * Whether the submitted code verified this verification. `true` means the code was correct and the verification is now complete; `false` means it did not verify, and `reason` says why. A verification that has already reached a final state is no longer checkable and returns `404`.
    */
   readonly success: boolean;
   /**
    * Why the check did not succeed:
    *
-   * - `incorrect_code`: The passcode was wrong and attempts remain.
+   * - `incorrect_code`: The code was wrong and attempts remain.
    * - `expired`: The validity window elapsed.
    * - `attempts_exhausted`: Too many incorrect attempts were submitted.
    *
@@ -11211,6 +11329,25 @@ export type VerificationCheckResult = {
 };
 
 /**
+ * Filter by verification status. Pending verifications past their expiry are returned as expired.
+ */
+export type VerificationStatusFilter =
+  "pending" | "verified" | "failed" | "expired";
+
+export type VerificationList = {
+  /**
+   * Page of verification objects.
+   */
+  data: Array<Verification>;
+} & ListEnvelope;
+
+/**
+ * A passcode delivery channel. A channel not enabled for the recipient is ignored. Flash Call uses its own create and check operations and is not accepted in a passcode delivery plan.
+ */
+export type VerificationPasscodeChannel =
+  "email" | "sms" | "whatsapp" | "telegram" | "voice" | (string & {});
+
+/**
  * Per-request overrides applied to this verification only. `language` picks one of Bird's built-in translations; a custom sender that carries its own template renders the language that template stocks instead. An email template pinned to a custom email sender falls back to its own default language rather than to English (Verify only accepts templates whose language settings fall back). A WhatsApp authentication template follows its own missing-language policy: it falls back to its default or, when set to fail, refuses the send for a language it does not stock. The requested tag stays fixed for the verification.
  */
 export type VerificationOptions = {
@@ -11219,9 +11356,9 @@ export type VerificationOptions = {
    */
   code_length?: number;
   /**
-   * Reorder or narrow the delivery channels for this request. List channel names in the order to try them; a channel you omit is not used for this request, and a channel not already enabled for the recipient is ignored. A list that leaves no usable channel fails the request with `422`. Omit the field to use the configured order.
+   * Reorder or narrow the delivery channels for this request. List channel names in the order to try them; a channel you omit is not used for this request, and a channel not already enabled for the recipient is ignored. A list that leaves no usable channel fails the request with `422`. Omit the field to use the configured order. Flash Call uses separate create and check operations. Including `flash_call` here returns `422 E13044`.
    */
-  channels?: Array<VerificationChannel>;
+  channels?: Array<VerificationPasscodeChannel>;
   /**
    * Which of the built-in message translations to send. It applies to SMS, email and WhatsApp, and has no effect on a Telegram verification. A tag with no translation of its own falls back to its base language, and then to English. The attempt's `template_language` reports which translation was used. The tag is fixed for the verification, so a resend arrives in the same language as the first message.
    *
@@ -11583,6 +11720,8 @@ export type WhatsAppAddress = {
    */
   display_name?: string;
 };
+
+export type WhatsAppTemplateVersionId = string;
 
 export type WhatsAppFileId = string;
 
@@ -14191,8 +14330,6 @@ export type WhatsAppTemplateLanguageState = {
    */
   error?: WhatsAppTemplateSubmissionError;
 };
-
-export type WhatsAppTemplateVersionId = string;
 
 /**
  * A message template: one identity holding a copy of the message per language. Each language is reviewed, priced and paused by Meta on its own, so the template's own status is an aggregate and the per-language detail is in `languages`. A version contains the content.
@@ -25199,6 +25336,156 @@ export type EmailCompetitiveExploreCampaignList = {
   EmailCompetitiveAnswerReceipt;
 
 /**
+ * How much of the subject domain's audience also receives a domain's email, among the panel's members.
+ *
+ */
+export type EmailCompetitiveExploreAudienceRow = {
+  /**
+   * The compared domain, lowercased.
+   */
+  domain: string;
+  /**
+   * The fraction of the subject's panel recipients who also receive this domain's email (0.32 means 32%).
+   *
+   */
+  overlap_rate: number;
+  /**
+   * Panel members who receive email from both domains. A count of the panel's sample, not projected to the mailbox population.
+   *
+   */
+  recipient_count: number;
+  /**
+   * The fraction of this domain's panel email that was read; null when the panel reports none. A panel read rate is not an open rate.
+   *
+   */
+  read_rate: number | null;
+};
+
+/**
+ * The audience a domain shares with each named domain the panel could compare it with, strongest overlap first. Named domains the panel did not answer for are listed in `missing` and were not charged.
+ *
+ */
+export type EmailCompetitiveExploreOverlap = {
+  /**
+   * The subject domain, lowercased and without a trailing dot.
+   */
+  domain: string;
+  /**
+   * Panel members who receive the subject domain's email, the base each `overlap_rate` is a fraction of. A count of the panel's sample, not projected.
+   *
+   */
+  recipient_count: number;
+  /**
+   * One row per named domain the panel compared, strongest overlap first.
+   */
+  data: Array<EmailCompetitiveExploreAudienceRow>;
+  /**
+   * Named domains the panel did not answer for, sorted. They were not charged and counted no exploration day. The panel does not say why, so one listed here may be a domain it has never seen or one it could not compare.
+   *
+   */
+  missing: Array<string>;
+} & EmailCompetitiveAnswerReceipt;
+
+/**
+ * The domains whose audiences overlap most with a domain's, strongest first: at most 100, each sharing at least 10% of its panel recipients.
+ *
+ */
+export type EmailCompetitiveExploreCompetingAudiences = {
+  /**
+   * The subject domain, lowercased and without a trailing dot.
+   */
+  domain: string;
+  /**
+   * Panel members who receive the subject domain's email, the base each `overlap_rate` is a fraction of. A count of the panel's sample, not projected.
+   *
+   */
+  recipient_count: number;
+  /**
+   * The competing domains, strongest overlap first. Domains the workspace watches are included; its own domains are left out. Empty when no domain shares 10% of the audience, which is still a charged answer.
+   *
+   */
+  data: Array<EmailCompetitiveExploreAudienceRow>;
+  /**
+   * Whether domains of the workspace's own were left out. The answer is charged either way. Own sending is outside Competitive Insights; Inbox Insights covers the workspace's verified sending domains.
+   */
+  own_results_excluded: boolean;
+} & EmailCompetitiveAnswerReceipt;
+
+export type EmailCompetitiveExploreResearchRequest = {
+  /**
+   * The domains to research, at most 100. Case, order and a trailing dot are ignored, and a domain named twice is researched once. The whole list is charged as one unit.
+   *
+   */
+  domains: Array<EmailCompetitiveExploreDomain>;
+  /**
+   * Whether to read the panel again rather than return the answer this workspace got for the same request in the last 24 hours. A returned answer is free; a fresh one is charged again, including in the dashboard.
+   *
+   */
+  refresh?: boolean;
+};
+
+/**
+ * The panel brand a researched domain belongs to, with the brand's volume and email service providers. Every figure is the whole brand's.
+ *
+ */
+export type EmailCompetitiveExploreResearchBrand = {
+  brand_id: EmailCompetitiveBrandId;
+  /**
+   * The brand's name.
+   */
+  name: string;
+  /**
+   * The brand's average daily projected email volume over the last 30 days: an average, not a total, and not comparable with the volume Measure reports. Every domain of one brand repeats the same figure, so never add rows together. It covers the whole brand, which can include the workspace's own sending when it shares the brand.
+   *
+   */
+  projected_volume_average: number;
+  /**
+   * The email service providers the panel has detected for the brand. Often empty even for a brand that sends through one, so an empty list does not mean none.
+   *
+   */
+  esps: Array<EmailCompetitiveExploreEspRef>;
+};
+
+/**
+ * One researched domain.
+ */
+export type EmailCompetitiveExploreResearchRow = {
+  /**
+   * The domain, lowercased and without a trailing dot.
+   */
+  domain: string;
+  /**
+   * Whether the panel knows the domain. A domain it does not know has no brands and is still part of the charged answer.
+   *
+   */
+  in_panel: boolean;
+  /**
+   * The brands the panel files the domain under, usually one.
+   */
+  brands: Array<EmailCompetitiveExploreResearchBrand>;
+};
+
+/**
+ * The brand, average volume and email service providers of each researched domain, sorted by domain.
+ *
+ */
+export type EmailCompetitiveExploreDomainResearch = {
+  /**
+   * The requested 30-day UTC window, ending at the start of the fetch date.
+   */
+  period: EmailCompetitiveExplorePeriod;
+  /**
+   * One row per researched domain, sorted by domain. Domains of the workspace's own are left out.
+   *
+   */
+  data: Array<EmailCompetitiveExploreResearchRow>;
+  /**
+   * Whether own domains were left out of the delivered answer, including domains excluded when a saved answer was first fetched. Replay does not fetch rows omitted earlier. The answer is charged either way. Own sending is outside Competitive Insights; Inbox Insights covers the workspace's verified sending domains.
+   */
+  own_results_excluded: boolean;
+} & EmailCompetitiveAnswerReceipt;
+
+/**
  * Words to search campaigns for, matched without regard to case. Leading and trailing spaces are ignored.
  *
  */
@@ -25253,7 +25540,7 @@ export type EmailCompetitiveExploreCampaignDetail =
     };
 
 /**
- * A charged Explore read: `measure` reads a domain's figures (`email.competitive.explore.domains.measures.get`), `domain_campaigns` one page of a domain's campaigns (`email.competitive.explore.domains.campaigns.list`), `campaign` opens one campaign (`email.competitive.explore.campaigns.get`), `campaign_search` and `body_search` read one page of a campaign search (`email.competitive.explore.campaigns.search`) without and with `body`, `ip` one IPv4 address (`email.competitive.explore.ips.get`), `ip_range_total` a range's total volume (`email.competitive.explore.ip_ranges.total.get`) and `ip_range_scan` a range address by address (`email.competitive.explore.ip_ranges.ips.list`).
+ * A charged Explore read: `measure` reads a domain's figures (`email.competitive.explore.domains.measures.get`), `domain_campaigns` one page of a domain's campaigns (`email.competitive.explore.domains.campaigns.list`), `campaign` opens one campaign (`email.competitive.explore.campaigns.get`), `campaign_search` and `body_search` read one page of a campaign search (`email.competitive.explore.campaigns.search`) without and with `body`, `ip` one IPv4 address (`email.competitive.explore.ips.get`), `ip_range_total` a range's total volume (`email.competitive.explore.ip_ranges.total.get`), `ip_range_scan` a range address by address (`email.competitive.explore.ip_ranges.ips.list`), `overlap` compares a domain's audience with named domains (`email.competitive.explore.domains.overlap.get`), `competing_audiences` lists the domains whose audiences overlap most with a domain's (`email.competitive.explore.domains.competing_audiences.get`), and `domain_research` researches multiple domains (`email.competitive.explore.research`).
  *
  */
 export type EmailCompetitiveExploreOperation =
@@ -25264,7 +25551,10 @@ export type EmailCompetitiveExploreOperation =
   | "body_search"
   | "ip"
   | "ip_range_total"
-  | "ip_range_scan";
+  | "ip_range_scan"
+  | "overlap"
+  | "competing_audiences"
+  | "domain_research";
 
 /**
  * A public IPv4 address in dotted decimal, such as `13.110.210.245`. IPv6 is not supported. Private, loopback, link-local, shared (CGNAT), multicast, documentation, benchmarking and other reserved addresses are refused, because the panel never sees mail from them.
@@ -25284,7 +25574,9 @@ export type EmailCompetitiveExploreEstimateStatus = "priced" | "no_price";
  * - `exploration_days_used`: a target has used its days this month (`E24012`), and they
  *   reset on the 1st (UTC). Watching the domain's brand removes the limit only when the
  *   brand lookup lists this domain first, since a watched brand tracks only that domain;
- *   for any other of its domains, wait for the reset.
+ *   for any other of its domains, wait for the reset. Watching cannot unblock audience
+ *   overlap or competing audiences, which refuse watched domains; wait for the reset
+ *   or compare other domains instead.
  * - `insufficient_funds`: the wallet cannot pay (`E03000`). Top it up.
  * - `spend_cap_reached`: the caller's monthly spend cap would be passed (`E24007`). An
  *   organization admin must raise it, or set it again when it is in another currency
@@ -25369,6 +25661,52 @@ export type EmailCompetitiveExploreEstimate = {
    * When the estimate was calculated.
    */
   readonly as_of: string;
+};
+
+export type EmailCompetitiveExploreEstimateRequest = {
+  operation: EmailCompetitiveExploreOperation;
+  domain?: EmailCompetitiveExploreDomain;
+  /**
+   * The figures `measure` would read. Required for `measure`.
+   */
+  metrics?: Array<EmailCompetitiveExploreMetric>;
+  ip?: EmailCompetitiveExploreIpv4;
+  start_ip?: EmailCompetitiveExploreIpv4;
+  /**
+   * The last octet of the range's final address. Required for `ip_range_total` and `ip_range_scan`.
+   *
+   */
+  last_block?: number;
+  /**
+   * First UTC day of the window, inclusive, in YYYY-MM-DD. Defaults to 30 days before `to`. It must be on or before `to` and no earlier than the plan's Explore history reaches back from today (`E24013`, with the limit in the error's details).
+   *
+   */
+  from?: string;
+  /**
+   * Last UTC day of the window, inclusive, in YYYY-MM-DD. Defaults to today, and can be at most today.
+   *
+   */
+  to?: string;
+  campaign_id?: EmailCompetitiveExploreCampaignId;
+  subject?: EmailCompetitiveExploreSearchText;
+  body?: EmailCompetitiveExploreSearchText;
+  brand_id?: EmailCompetitiveBrandId;
+  sending_domain?: EmailCompetitiveExploreDomain;
+  from_address?: EmailCompetitiveExploreFromAddress;
+  industry_id?: EmailCompetitiveIndustryId;
+  esp_id?: EmailCompetitiveEspId;
+  /**
+   * Whether a search would keep commercial email only.
+   */
+  only_commercial?: boolean;
+  /**
+   * The domains `overlap` would compare `domain` with. Required for `overlap`.
+   */
+  with?: Array<EmailCompetitiveExploreDomain>;
+  /**
+   * The domains `domain_research` would research. Required for `domain_research`.
+   */
+  domains?: Array<EmailCompetitiveExploreDomain>;
 };
 
 /**
@@ -31066,15 +31404,19 @@ export type EventVerifyAttemptSentData = EventVerifyBase & {
    */
   channel: VerificationChannel;
   /**
+   * Present for an accepted Flash Call attempt. Relay the caller prefix and suffix length to the recipient if the create response did not include them. Flash Call does not automatically switch to another channel.
+   */
+  readonly flash_call?: VerificationFlashCall;
+  /**
    * The single address this attempt was dispatched to, an E.164 phone number or an email address.
    */
   address: string;
   /**
-   * The sender the passcode was sent from: a phone number, alphanumeric sender ID, short code, or email address. Null when the channel exposes no sender.
+   * The sender the passcode was sent from: a phone number, alphanumeric sender ID, short code, or email address. Null when the channel exposes no sender. Always null for Flash Call; its full caller number contains the code and is never exposed. Read flash_call for the redacted prompt.
    */
   from: string | null;
   /**
-   * Time the passcode was dispatched.
+   * Time the passcode was dispatched or the Flash Call was accepted for placement.
    */
   sent_at: string;
 };
@@ -37576,7 +37918,7 @@ export type WebhookEventWritable =
     } & EventVerifyAttemptDelivered)
   | ({
       type: "verify.attempt.sent";
-    } & EventVerifyAttemptSent)
+    } & EventVerifyAttemptSentWritable)
   | ({
       type: "verify.attempt.undelivered";
     } & EventVerifyAttemptUndelivered)
@@ -39599,6 +39941,13 @@ export type VerificationWritable = unknown;
 export type VerificationCheckResultWritable = {
   verification: VerificationWritable;
 };
+
+export type VerificationListWritable = {
+  /**
+   * Page of verification objects.
+   */
+  data: Array<VerificationWritable>;
+} & ListEnvelope;
 
 /**
  * A contact's live permission for one of your WhatsApp numbers to call them. The contact grants it by accepting a call permission request, or by calling you. It is temporary until `expires_at`, or permanent until the contact withdraws it. A new grant while the permission is live updates it in place and keeps its ID. When the contact rejects or withdraws it, or WhatsApp withdraws it after unanswered calls, the permission is deleted. An expired temporary permission is no longer returned. A later grant creates a new permission with a new ID.
@@ -42399,6 +42748,117 @@ export type EmailCompetitiveExploreCampaignListWritable = {
 } & ListEnvelope;
 
 /**
+ * The audience a domain shares with each named domain the panel could compare it with, strongest overlap first. Named domains the panel did not answer for are listed in `missing` and were not charged.
+ *
+ */
+export type EmailCompetitiveExploreOverlapWritable = {
+  /**
+   * The subject domain, lowercased and without a trailing dot.
+   */
+  domain: string;
+  /**
+   * Panel members who receive the subject domain's email, the base each `overlap_rate` is a fraction of. A count of the panel's sample, not projected.
+   *
+   */
+  recipient_count: number;
+  /**
+   * One row per named domain the panel compared, strongest overlap first.
+   */
+  data: Array<EmailCompetitiveExploreAudienceRow>;
+  /**
+   * Named domains the panel did not answer for, sorted. They were not charged and counted no exploration day. The panel does not say why, so one listed here may be a domain it has never seen or one it could not compare.
+   *
+   */
+  missing: Array<string>;
+};
+
+/**
+ * The domains whose audiences overlap most with a domain's, strongest first: at most 100, each sharing at least 10% of its panel recipients.
+ *
+ */
+export type EmailCompetitiveExploreCompetingAudiencesWritable = {
+  /**
+   * The subject domain, lowercased and without a trailing dot.
+   */
+  domain: string;
+  /**
+   * Panel members who receive the subject domain's email, the base each `overlap_rate` is a fraction of. A count of the panel's sample, not projected.
+   *
+   */
+  recipient_count: number;
+  /**
+   * The competing domains, strongest overlap first. Domains the workspace watches are included; its own domains are left out. Empty when no domain shares 10% of the audience, which is still a charged answer.
+   *
+   */
+  data: Array<EmailCompetitiveExploreAudienceRow>;
+  /**
+   * Whether domains of the workspace's own were left out. The answer is charged either way. Own sending is outside Competitive Insights; Inbox Insights covers the workspace's verified sending domains.
+   */
+  own_results_excluded: boolean;
+};
+
+/**
+ * The panel brand a researched domain belongs to, with the brand's volume and email service providers. Every figure is the whole brand's.
+ *
+ */
+export type EmailCompetitiveExploreResearchBrandWritable = {
+  brand_id: EmailCompetitiveBrandId;
+  /**
+   * The brand's name.
+   */
+  name: string;
+  /**
+   * The brand's average daily projected email volume over the last 30 days: an average, not a total, and not comparable with the volume Measure reports. Every domain of one brand repeats the same figure, so never add rows together. It covers the whole brand, which can include the workspace's own sending when it shares the brand.
+   *
+   */
+  projected_volume_average: number;
+  /**
+   * The email service providers the panel has detected for the brand. Often empty even for a brand that sends through one, so an empty list does not mean none.
+   *
+   */
+  esps: Array<EmailCompetitiveExploreEspRefWritable>;
+};
+
+/**
+ * One researched domain.
+ */
+export type EmailCompetitiveExploreResearchRowWritable = {
+  /**
+   * The domain, lowercased and without a trailing dot.
+   */
+  domain: string;
+  /**
+   * Whether the panel knows the domain. A domain it does not know has no brands and is still part of the charged answer.
+   *
+   */
+  in_panel: boolean;
+  /**
+   * The brands the panel files the domain under, usually one.
+   */
+  brands: Array<EmailCompetitiveExploreResearchBrandWritable>;
+};
+
+/**
+ * The brand, average volume and email service providers of each researched domain, sorted by domain.
+ *
+ */
+export type EmailCompetitiveExploreDomainResearchWritable = {
+  /**
+   * The requested 30-day UTC window, ending at the start of the fetch date.
+   */
+  period: EmailCompetitiveExplorePeriod;
+  /**
+   * One row per researched domain, sorted by domain. Domains of the workspace's own are left out.
+   *
+   */
+  data: Array<EmailCompetitiveExploreResearchRowWritable>;
+  /**
+   * Whether own domains were left out of the delivered answer, including domains excluded when a saved answer was first fetched. Replay does not fetch rows omitted earlier. The answer is charged either way. Own sending is outside Competitive Insights; Inbox Insights covers the workspace's verified sending domains.
+   */
+  own_results_excluded: boolean;
+};
+
+/**
  * One page of the campaigns a search found across every sender the panel observed, newest first by when the panel first saw them. Pages follow the panel's own page numbers over the window and filters the first page pinned: `next_cursor` and `prev_cursor` name the next and previous page, `refresh_cursor` is always null, and a cursor keeps the size of the first page.
  *
  */
@@ -44369,6 +44829,43 @@ export type EventSmsUndeliveredWritable = {
    */
   timestamp: string;
   data: EventSmsUndeliveredDataWritable;
+};
+
+/**
+ * Payload of the verify.attempt.sent event.
+ */
+export type EventVerifyAttemptSentDataWritable = EventVerifyBase & {
+  /**
+   * The channel this attempt was sent on.
+   */
+  channel: VerificationChannel;
+  /**
+   * The single address this attempt was dispatched to, an E.164 phone number or an email address.
+   */
+  address: string;
+  /**
+   * The sender the passcode was sent from: a phone number, alphanumeric sender ID, short code, or email address. Null when the channel exposes no sender. Always null for Flash Call; its full caller number contains the code and is never exposed. Read flash_call for the redacted prompt.
+   */
+  from: string | null;
+  /**
+   * Time the passcode was dispatched or the Flash Call was accepted for placement.
+   */
+  sent_at: string;
+};
+
+/**
+ * A one-time passcode was dispatched to the recipient on a channel.
+ */
+export type EventVerifyAttemptSentWritable = {
+  /**
+   * Event type.
+   */
+  type: "verify.attempt.sent";
+  /**
+   * Time the passcode was dispatched.
+   */
+  timestamp: string;
+  data: EventVerifyAttemptSentDataWritable;
 };
 
 /**
@@ -59734,6 +60231,463 @@ export type CreateEmailLookupBatchResponses = {
 export type CreateEmailLookupBatchResponse =
   CreateEmailLookupBatchResponses[keyof CreateEmailLookupBatchResponses];
 
+export type CreateFlashCallVerificationData = {
+  body: FlashCallCreateRequest;
+  headers?: {
+    /**
+     * Client-supplied key. On operations supporting request deduplication, a retained
+     * response is replayed for duplicate requests with the same key within the
+     * idempotency window (3 hours by default). This protection requires a workspace,
+     * organization, or staff-account scope. User-only and unscoped unauthenticated operations,
+     * streams, and operations with a separate replay contract do not use this
+     * response replay.
+     *
+     * On a supported operation, if idempotency protection is unavailable before execution, the API returns
+     * `503 IdempotencyUnavailable` (E01033) without executing this attempt. Retry with
+     * backoff using the same key and request. An operation that takes effect before
+     * its response is retained can still execute again on retry.
+     *
+     * Two distinct 409 errors signal misuse:
+     *
+     * - `request_in_progress` (E01004): The same key is currently being
+     *   processed by a concurrent request. Wait briefly and retry. The lock expires within 30 seconds.
+     * - `idempotency_key_reuse` (E01005): The same key has already completed
+     *   against a different request body or method. Generate a new key.
+     *
+     * Recommended key format is `<event-type>/<entity-id>` (for example `welcome-user/usr_abc123`).
+     *
+     */
+    "Idempotency-Key"?: string;
+    /**
+     * Workspace context for the request. Required for dashboard authentication and master keys. Workspace keys and access tokens already identify their workspace; send that workspace or omit the header. A different one is rejected.
+     */
+    "X-Workspace-Id"?: string;
+    /**
+     * Organization context for the request. Required for dashboard authentication. An API key or access token carries its own organization, so send either that organization or no header at all; a different one is rejected.
+     */
+    "X-Organization-Id"?: string;
+  };
+  path?: never;
+  query?: never;
+  url: "/v1/verify/flash-calls";
+};
+
+export type CreateFlashCallVerificationErrors = {
+  /**
+   * Bad request
+   */
+  400: Error;
+  /**
+   * Authentication required
+   */
+  401: Error;
+  /**
+   * The organization cannot pay for the request: insufficient balance, or a billing setup that cannot be charged yet.
+   */
+  402: Error;
+  /**
+   * Insufficient permissions
+   */
+  403: Error;
+  /**
+   * Resource not found
+   */
+  404: Error;
+  /**
+   * Resource conflict
+   */
+  409: Error;
+  /**
+   * The request has invalid field values, violates a business rule, or carries a query parameter the endpoint does not declare. Field validation errors use `type: validation_error` and include the affected fields in `details`. Business-rule errors identify the failed rule in `type`.
+   *
+   */
+  422: Error;
+  /**
+   * Rate limit exceeded
+   */
+  429: Error;
+  /**
+   * Internal server error
+   */
+  500: Error;
+  /**
+   * The service is temporarily unavailable. If `Retry-After` is present, wait for that delay before retrying; otherwise, retry with exponential backoff. Reuse the same idempotency key and request when retrying a mutation.
+   *
+   */
+  503: Error;
+};
+
+export type CreateFlashCallVerificationError =
+  CreateFlashCallVerificationErrors[keyof CreateFlashCallVerificationErrors];
+
+export type CreateFlashCallVerificationResponses = {
+  /**
+   * The Flash Call verification's current state, whether newly opened or the one already pending.
+   */
+  200: Verification;
+};
+
+export type CreateFlashCallVerificationResponse =
+  CreateFlashCallVerificationResponses[keyof CreateFlashCallVerificationResponses];
+
+export type GetVerificationFlashCallSetupData = {
+  body?: never;
+  headers?: {
+    /**
+     * Workspace context for the request. Required for dashboard authentication and master keys. Workspace keys and access tokens already identify their workspace; send that workspace or omit the header. A different one is rejected.
+     */
+    "X-Workspace-Id"?: string;
+    /**
+     * Organization context for the request. Required for dashboard authentication. An API key or access token carries its own organization, so send either that organization or no header at all; a different one is rejected.
+     */
+    "X-Organization-Id"?: string;
+  };
+  path?: never;
+  query?: never;
+  url: "/v1/verify/flash-calls/setup";
+};
+
+export type GetVerificationFlashCallSetupErrors = {
+  /**
+   * Bad request
+   */
+  400: Error;
+  /**
+   * Authentication required
+   */
+  401: Error;
+  /**
+   * Insufficient permissions
+   */
+  403: Error;
+  /**
+   * Resource not found
+   */
+  404: Error;
+  /**
+   * The request has invalid field values, violates a business rule, or carries a query parameter the endpoint does not declare. Field validation errors use `type: validation_error` and include the affected fields in `details`. Business-rule errors identify the failed rule in `type`.
+   *
+   */
+  422: Error;
+  /**
+   * Rate limit exceeded
+   */
+  429: Error;
+  /**
+   * Internal server error
+   */
+  500: Error;
+  /**
+   * The service is temporarily unavailable. If `Retry-After` is present, wait for that delay before retrying; otherwise, retry with exponential backoff. Reuse the same idempotency key and request when retrying a mutation.
+   *
+   */
+  503: Error;
+};
+
+export type GetVerificationFlashCallSetupError =
+  GetVerificationFlashCallSetupErrors[keyof GetVerificationFlashCallSetupErrors];
+
+export type GetVerificationFlashCallSetupResponses = {
+  /**
+   * Flash Call access and setup for this workspace.
+   */
+  200: VerificationFlashCallSetup;
+};
+
+export type GetVerificationFlashCallSetupResponse =
+  GetVerificationFlashCallSetupResponses[keyof GetVerificationFlashCallSetupResponses];
+
+export type UpdateVerificationFlashCallSetupData = {
+  body: VerificationFlashCallSetupUpdate;
+  headers?: {
+    /**
+     * Client-supplied key. On operations supporting request deduplication, a retained
+     * response is replayed for duplicate requests with the same key within the
+     * idempotency window (3 hours by default). This protection requires a workspace,
+     * organization, or staff-account scope. User-only and unscoped unauthenticated operations,
+     * streams, and operations with a separate replay contract do not use this
+     * response replay.
+     *
+     * On a supported operation, if idempotency protection is unavailable before execution, the API returns
+     * `503 IdempotencyUnavailable` (E01033) without executing this attempt. Retry with
+     * backoff using the same key and request. An operation that takes effect before
+     * its response is retained can still execute again on retry.
+     *
+     * Two distinct 409 errors signal misuse:
+     *
+     * - `request_in_progress` (E01004): The same key is currently being
+     *   processed by a concurrent request. Wait briefly and retry. The lock expires within 30 seconds.
+     * - `idempotency_key_reuse` (E01005): The same key has already completed
+     *   against a different request body or method. Generate a new key.
+     *
+     * Recommended key format is `<event-type>/<entity-id>` (for example `welcome-user/usr_abc123`).
+     *
+     */
+    "Idempotency-Key"?: string;
+    /**
+     * Workspace context for the request. Required for dashboard authentication and master keys. Workspace keys and access tokens already identify their workspace; send that workspace or omit the header. A different one is rejected.
+     */
+    "X-Workspace-Id"?: string;
+    /**
+     * Organization context for the request. Required for dashboard authentication. An API key or access token carries its own organization, so send either that organization or no header at all; a different one is rejected.
+     */
+    "X-Organization-Id"?: string;
+  };
+  path?: never;
+  query?: never;
+  url: "/v1/verify/flash-calls/setup";
+};
+
+export type UpdateVerificationFlashCallSetupErrors = {
+  /**
+   * Bad request
+   */
+  400: Error;
+  /**
+   * Authentication required
+   */
+  401: Error;
+  /**
+   * Insufficient permissions
+   */
+  403: Error;
+  /**
+   * Resource not found
+   */
+  404: Error;
+  /**
+   * Resource conflict
+   */
+  409: Error;
+  /**
+   * The request has invalid field values, violates a business rule, or carries a query parameter the endpoint does not declare. Field validation errors use `type: validation_error` and include the affected fields in `details`. Business-rule errors identify the failed rule in `type`.
+   *
+   */
+  422: Error;
+  /**
+   * Rate limit exceeded
+   */
+  429: Error;
+  /**
+   * Internal server error
+   */
+  500: Error;
+  /**
+   * The service is temporarily unavailable. If `Retry-After` is present, wait for that delay before retrying; otherwise, retry with exponential backoff. Reuse the same idempotency key and request when retrying a mutation.
+   *
+   */
+  503: Error;
+};
+
+export type UpdateVerificationFlashCallSetupError =
+  UpdateVerificationFlashCallSetupErrors[keyof UpdateVerificationFlashCallSetupErrors];
+
+export type UpdateVerificationFlashCallSetupResponses = {
+  /**
+   * Flash Call setup after the update.
+   */
+  200: VerificationFlashCallSetup;
+};
+
+export type UpdateVerificationFlashCallSetupResponse =
+  UpdateVerificationFlashCallSetupResponses[keyof UpdateVerificationFlashCallSetupResponses];
+
+export type CreateFlashCallVerificationCheckData = {
+  body: FlashCallCheckRequest;
+  headers?: {
+    /**
+     * Client-supplied key. On operations supporting request deduplication, a retained
+     * response is replayed for duplicate requests with the same key within the
+     * idempotency window (3 hours by default). This protection requires a workspace,
+     * organization, or staff-account scope. User-only and unscoped unauthenticated operations,
+     * streams, and operations with a separate replay contract do not use this
+     * response replay.
+     *
+     * On a supported operation, if idempotency protection is unavailable before execution, the API returns
+     * `503 IdempotencyUnavailable` (E01033) without executing this attempt. Retry with
+     * backoff using the same key and request. An operation that takes effect before
+     * its response is retained can still execute again on retry.
+     *
+     * Two distinct 409 errors signal misuse:
+     *
+     * - `request_in_progress` (E01004): The same key is currently being
+     *   processed by a concurrent request. Wait briefly and retry. The lock expires within 30 seconds.
+     * - `idempotency_key_reuse` (E01005): The same key has already completed
+     *   against a different request body or method. Generate a new key.
+     *
+     * Recommended key format is `<event-type>/<entity-id>` (for example `welcome-user/usr_abc123`).
+     *
+     */
+    "Idempotency-Key"?: string;
+    /**
+     * Workspace context for the request. Required for dashboard authentication and master keys. Workspace keys and access tokens already identify their workspace; send that workspace or omit the header. A different one is rejected.
+     */
+    "X-Workspace-Id"?: string;
+    /**
+     * Organization context for the request. Required for dashboard authentication. An API key or access token carries its own organization, so send either that organization or no header at all; a different one is rejected.
+     */
+    "X-Organization-Id"?: string;
+  };
+  path?: never;
+  query?: never;
+  url: "/v1/verify/flash-calls/check";
+};
+
+export type CreateFlashCallVerificationCheckErrors = {
+  /**
+   * Bad request
+   */
+  400: Error;
+  /**
+   * Authentication required
+   */
+  401: Error;
+  /**
+   * Insufficient permissions
+   */
+  403: Error;
+  /**
+   * Resource not found
+   */
+  404: Error;
+  /**
+   * Resource conflict
+   */
+  409: Error;
+  /**
+   * The request has invalid field values, violates a business rule, or carries a query parameter the endpoint does not declare. Field validation errors use `type: validation_error` and include the affected fields in `details`. Business-rule errors identify the failed rule in `type`.
+   *
+   */
+  422: Error;
+  /**
+   * Rate limit exceeded
+   */
+  429: Error;
+  /**
+   * Internal server error
+   */
+  500: Error;
+  /**
+   * The service is temporarily unavailable. If `Retry-After` is present, wait for that delay before retrying; otherwise, retry with exponential backoff. Reuse the same idempotency key and request when retrying a mutation.
+   *
+   */
+  503: Error;
+};
+
+export type CreateFlashCallVerificationCheckError =
+  CreateFlashCallVerificationCheckErrors[keyof CreateFlashCallVerificationCheckErrors];
+
+export type CreateFlashCallVerificationCheckResponses = {
+  /**
+   * The check outcome and the verification's current state.
+   */
+  200: VerificationCheckResult;
+};
+
+export type CreateFlashCallVerificationCheckResponse =
+  CreateFlashCallVerificationCheckResponses[keyof CreateFlashCallVerificationCheckResponses];
+
+export type ListVerificationsData = {
+  body?: never;
+  headers?: {
+    /**
+     * Workspace context for the request. Required for dashboard authentication and master keys. Workspace keys and access tokens already identify their workspace; send that workspace or omit the header. A different one is rejected.
+     */
+    "X-Workspace-Id"?: string;
+    /**
+     * Organization context for the request. Required for dashboard authentication. An API key or access token carries its own organization, so send either that organization or no header at all; a different one is rejected.
+     */
+    "X-Organization-Id"?: string;
+  };
+  path?: never;
+  query?: {
+    /**
+     * Maximum number of items to return per page.
+     */
+    limit?: number;
+    /**
+     * Cursor from the `next_cursor` field of a previous list response. Returns items immediately after the cursor position in the current sort order.
+     */
+    starting_after?: string;
+    /**
+     * Cursor from the `prev_cursor` or `refresh_cursor` field of a previous list response. Returns items immediately before the cursor position in the current sort order. `prev_cursor` returns the preceding page. `refresh_cursor` anchors at the first row of that response, which on a newest-first sort is how to fetch the items that have appeared since.
+     */
+    ending_before?: string;
+    /**
+     * Return only verifications with this status: `pending` (awaiting a correct code), `verified`, `failed` (the verification could not complete), or `expired` (including pending verifications past their `expires_at`).
+     *
+     */
+    status?: VerificationStatusFilter;
+    /**
+     * Return only verifications for this exact recipient phone number in E.164 format. Include the leading plus sign and country code.
+     */
+    phone_number?: string;
+    /**
+     * Return only verifications whose last-used channel matches this value, as shown in `last_channel`. Earlier attempts and channels that have not been used do not match.
+     */
+    channel?: VerificationChannel;
+    /**
+     * Limits the response to resources created at or after this timestamp. Combine it with `created_before` to select a time window. Use an RFC 3339 timestamp with a timezone offset.
+     */
+    created_after?: string;
+    /**
+     * Limits the response to resources created before this timestamp. Combine it with `created_after` to select a time window. Use an RFC 3339 timestamp with a timezone offset.
+     */
+    created_before?: string;
+  };
+  url: "/v1/verify/verifications";
+};
+
+export type ListVerificationsErrors = {
+  /**
+   * Bad request
+   */
+  400: Error;
+  /**
+   * Authentication required
+   */
+  401: Error;
+  /**
+   * Insufficient permissions
+   */
+  403: Error;
+  /**
+   * Resource not found
+   */
+  404: Error;
+  /**
+   * The request has invalid field values, violates a business rule, or carries a query parameter the endpoint does not declare. Field validation errors use `type: validation_error` and include the affected fields in `details`. Business-rule errors identify the failed rule in `type`.
+   *
+   */
+  422: Error;
+  /**
+   * Rate limit exceeded
+   */
+  429: Error;
+  /**
+   * Internal server error
+   */
+  500: Error;
+  /**
+   * The service is temporarily unavailable. If `Retry-After` is present, wait for that delay before retrying; otherwise, retry with exponential backoff. Reuse the same idempotency key and request when retrying a mutation.
+   *
+   */
+  503: Error;
+};
+
+export type ListVerificationsError =
+  ListVerificationsErrors[keyof ListVerificationsErrors];
+
+export type ListVerificationsResponses = {
+  /**
+   * Paginated list of verifications.
+   */
+  200: VerificationList;
+};
+
+export type ListVerificationsResponse =
+  ListVerificationsResponses[keyof ListVerificationsResponses];
+
 export type CreateVerificationData = {
   body: VerificationCreateRequest;
   headers?: {
@@ -60018,6 +60972,78 @@ export type CreateVerificationNextChannelResponses = {
 
 export type CreateVerificationNextChannelResponse =
   CreateVerificationNextChannelResponses[keyof CreateVerificationNextChannelResponses];
+
+export type GetVerificationData = {
+  body?: never;
+  headers?: {
+    /**
+     * Workspace context for the request. Required for dashboard authentication and master keys. Workspace keys and access tokens already identify their workspace; send that workspace or omit the header. A different one is rejected.
+     */
+    "X-Workspace-Id"?: string;
+    /**
+     * Organization context for the request. Required for dashboard authentication. An API key or access token carries its own organization, so send either that organization or no header at all; a different one is rejected.
+     */
+    "X-Organization-Id"?: string;
+  };
+  path: {
+    /**
+     * ID of the verification (`vrf_` prefix), as returned when it was created.
+     */
+    verification_id: VerificationId;
+  };
+  query?: never;
+  url: "/v1/verify/verifications/{verification_id}";
+};
+
+export type GetVerificationErrors = {
+  /**
+   * Bad request
+   */
+  400: Error;
+  /**
+   * Authentication required
+   */
+  401: Error;
+  /**
+   * Insufficient permissions
+   */
+  403: Error;
+  /**
+   * Resource not found
+   */
+  404: Error;
+  /**
+   * The request has invalid field values, violates a business rule, or carries a query parameter the endpoint does not declare. Field validation errors use `type: validation_error` and include the affected fields in `details`. Business-rule errors identify the failed rule in `type`.
+   *
+   */
+  422: Error;
+  /**
+   * Rate limit exceeded
+   */
+  429: Error;
+  /**
+   * Internal server error
+   */
+  500: Error;
+  /**
+   * The service is temporarily unavailable. If `Retry-After` is present, wait for that delay before retrying; otherwise, retry with exponential backoff. Reuse the same idempotency key and request when retrying a mutation.
+   *
+   */
+  503: Error;
+};
+
+export type GetVerificationError =
+  GetVerificationErrors[keyof GetVerificationErrors];
+
+export type GetVerificationResponses = {
+  /**
+   * The verification.
+   */
+  200: Verification;
+};
+
+export type GetVerificationResponse =
+  GetVerificationResponses[keyof GetVerificationResponses];
 
 export type ListWhatsAppCallingPermissionsData = {
   body?: never;
@@ -79707,6 +80733,290 @@ export type ListEmailCompetitiveExploreDomainCampaignsResponses = {
 export type ListEmailCompetitiveExploreDomainCampaignsResponse =
   ListEmailCompetitiveExploreDomainCampaignsResponses[keyof ListEmailCompetitiveExploreDomainCampaignsResponses];
 
+export type GetEmailCompetitiveExploreDomainOverlapData = {
+  body?: never;
+  headers?: {
+    /**
+     * Workspace context for the request. Required for dashboard authentication and master keys. Workspace keys and access tokens already identify their workspace; send that workspace or omit the header. A different one is rejected.
+     */
+    "X-Workspace-Id"?: string;
+    /**
+     * Organization context for the request. Required for dashboard authentication. An API key or access token carries its own organization, so send either that organization or no header at all; a different one is rejected.
+     */
+    "X-Organization-Id"?: string;
+  };
+  path: {
+    /**
+     * The subject domain whose audience is compared, such as one from `email.competitive.explore.brands.get`.
+     */
+    domain: EmailCompetitiveExploreDomain;
+  };
+  query: {
+    /**
+     * The domains to compare the subject with, comma-separated, at most 20. Case and a trailing dot are ignored, and a domain named twice is compared once. Each one the panel answers for is charged as one unit and counts an exploration day.
+     *
+     */
+    with: Array<EmailCompetitiveExploreDomain>;
+    /**
+     * Whether to read the panel again rather than return the answer this workspace got for the same request in the last 24 hours. A returned answer is free; a fresh one is charged again, including in the dashboard.
+     *
+     */
+    refresh?: boolean;
+  };
+  url: "/v1/email/competitive/explore/domains/{domain}/overlap";
+};
+
+export type GetEmailCompetitiveExploreDomainOverlapErrors = {
+  /**
+   * Bad request
+   */
+  400: Error;
+  /**
+   * Authentication required
+   */
+  401: Error;
+  /**
+   * The organization cannot pay for the request: insufficient balance, or a billing setup that cannot be charged yet.
+   */
+  402: Error;
+  /**
+   * Insufficient permissions
+   */
+  403: Error;
+  /**
+   * Resource not found
+   */
+  404: Error;
+  /**
+   * Resource conflict
+   */
+  409: Error;
+  /**
+   * Precondition failed
+   */
+  412: Error;
+  /**
+   * The request has invalid field values, violates a business rule, or carries a query parameter the endpoint does not declare. Field validation errors use `type: validation_error` and include the affected fields in `details`. Business-rule errors identify the failed rule in `type`.
+   *
+   */
+  422: Error;
+  /**
+   * Rate limit exceeded
+   */
+  429: Error;
+  /**
+   * Internal server error
+   */
+  500: Error;
+  /**
+   * The service is temporarily unavailable. If `Retry-After` is present, wait for that delay before retrying; otherwise, retry with exponential backoff. Reuse the same idempotency key and request when retrying a mutation.
+   *
+   */
+  503: Error;
+};
+
+export type GetEmailCompetitiveExploreDomainOverlapError =
+  GetEmailCompetitiveExploreDomainOverlapErrors[keyof GetEmailCompetitiveExploreDomainOverlapErrors];
+
+export type GetEmailCompetitiveExploreDomainOverlapResponses = {
+  /**
+   * The audience the subject shares with each named domain the panel answered for.
+   */
+  200: EmailCompetitiveExploreOverlap;
+};
+
+export type GetEmailCompetitiveExploreDomainOverlapResponse =
+  GetEmailCompetitiveExploreDomainOverlapResponses[keyof GetEmailCompetitiveExploreDomainOverlapResponses];
+
+export type GetEmailCompetitiveExploreDomainCompetingAudiencesData = {
+  body?: never;
+  headers?: {
+    /**
+     * Workspace context for the request. Required for dashboard authentication and master keys. Workspace keys and access tokens already identify their workspace; send that workspace or omit the header. A different one is rejected.
+     */
+    "X-Workspace-Id"?: string;
+    /**
+     * Organization context for the request. Required for dashboard authentication. An API key or access token carries its own organization, so send either that organization or no header at all; a different one is rejected.
+     */
+    "X-Organization-Id"?: string;
+  };
+  path: {
+    /**
+     * The domain whose competing audiences to list, such as one from `email.competitive.explore.brands.get`.
+     */
+    domain: EmailCompetitiveExploreDomain;
+  };
+  query?: {
+    /**
+     * Whether to read the panel again rather than return the answer this workspace got for the same request in the last 24 hours. A returned answer is free; a fresh one is charged again, including in the dashboard.
+     *
+     */
+    refresh?: boolean;
+  };
+  url: "/v1/email/competitive/explore/domains/{domain}/competing-audiences";
+};
+
+export type GetEmailCompetitiveExploreDomainCompetingAudiencesErrors = {
+  /**
+   * Bad request
+   */
+  400: Error;
+  /**
+   * Authentication required
+   */
+  401: Error;
+  /**
+   * The organization cannot pay for the request: insufficient balance, or a billing setup that cannot be charged yet.
+   */
+  402: Error;
+  /**
+   * Insufficient permissions
+   */
+  403: Error;
+  /**
+   * Resource not found
+   */
+  404: Error;
+  /**
+   * Resource conflict
+   */
+  409: Error;
+  /**
+   * Precondition failed
+   */
+  412: Error;
+  /**
+   * The request has invalid field values, violates a business rule, or carries a query parameter the endpoint does not declare. Field validation errors use `type: validation_error` and include the affected fields in `details`. Business-rule errors identify the failed rule in `type`.
+   *
+   */
+  422: Error;
+  /**
+   * Rate limit exceeded
+   */
+  429: Error;
+  /**
+   * Internal server error
+   */
+  500: Error;
+  /**
+   * The service is temporarily unavailable. If `Retry-After` is present, wait for that delay before retrying; otherwise, retry with exponential backoff. Reuse the same idempotency key and request when retrying a mutation.
+   *
+   */
+  503: Error;
+};
+
+export type GetEmailCompetitiveExploreDomainCompetingAudiencesError =
+  GetEmailCompetitiveExploreDomainCompetingAudiencesErrors[keyof GetEmailCompetitiveExploreDomainCompetingAudiencesErrors];
+
+export type GetEmailCompetitiveExploreDomainCompetingAudiencesResponses = {
+  /**
+   * The domains whose audiences overlap most with the domain's.
+   */
+  200: EmailCompetitiveExploreCompetingAudiences;
+};
+
+export type GetEmailCompetitiveExploreDomainCompetingAudiencesResponse =
+  GetEmailCompetitiveExploreDomainCompetingAudiencesResponses[keyof GetEmailCompetitiveExploreDomainCompetingAudiencesResponses];
+
+export type GetEmailCompetitiveExploreResearchData = {
+  body: EmailCompetitiveExploreResearchRequest;
+  headers?: {
+    /**
+     * Client-supplied key. On operations supporting request deduplication, a retained
+     * response is replayed for duplicate requests with the same key within the
+     * idempotency window (3 hours by default). This protection requires a workspace,
+     * organization, or staff-account scope. User-only and unscoped unauthenticated operations,
+     * streams, and operations with a separate replay contract do not use this
+     * response replay.
+     *
+     * On a supported operation, if idempotency protection is unavailable before execution, the API returns
+     * `503 IdempotencyUnavailable` (E01033) without executing this attempt. Retry with
+     * backoff using the same key and request. An operation that takes effect before
+     * its response is retained can still execute again on retry.
+     *
+     * Two distinct 409 errors signal misuse:
+     *
+     * - `request_in_progress` (E01004): The same key is currently being
+     *   processed by a concurrent request. Wait briefly and retry. The lock expires within 30 seconds.
+     * - `idempotency_key_reuse` (E01005): The same key has already completed
+     *   against a different request body or method. Generate a new key.
+     *
+     * Recommended key format is `<event-type>/<entity-id>` (for example `welcome-user/usr_abc123`).
+     *
+     */
+    "Idempotency-Key"?: string;
+    /**
+     * Workspace context for the request. Required for dashboard authentication and master keys. Workspace keys and access tokens already identify their workspace; send that workspace or omit the header. A different one is rejected.
+     */
+    "X-Workspace-Id"?: string;
+    /**
+     * Organization context for the request. Required for dashboard authentication. An API key or access token carries its own organization, so send either that organization or no header at all; a different one is rejected.
+     */
+    "X-Organization-Id"?: string;
+  };
+  path?: never;
+  query?: never;
+  url: "/v1/email/competitive/explore/domain-research";
+};
+
+export type GetEmailCompetitiveExploreResearchErrors = {
+  /**
+   * Bad request
+   */
+  400: Error;
+  /**
+   * Authentication required
+   */
+  401: Error;
+  /**
+   * The organization cannot pay for the request: insufficient balance, or a billing setup that cannot be charged yet.
+   */
+  402: Error;
+  /**
+   * Insufficient permissions
+   */
+  403: Error;
+  /**
+   * Resource not found
+   */
+  404: Error;
+  /**
+   * Precondition failed
+   */
+  412: Error;
+  /**
+   * The request has invalid field values, violates a business rule, or carries a query parameter the endpoint does not declare. Field validation errors use `type: validation_error` and include the affected fields in `details`. Business-rule errors identify the failed rule in `type`.
+   *
+   */
+  422: Error;
+  /**
+   * Rate limit exceeded
+   */
+  429: Error;
+  /**
+   * Internal server error
+   */
+  500: Error;
+  /**
+   * The service is temporarily unavailable. If `Retry-After` is present, wait for that delay before retrying; otherwise, retry with exponential backoff. Reuse the same idempotency key and request when retrying a mutation.
+   *
+   */
+  503: Error;
+};
+
+export type GetEmailCompetitiveExploreResearchError =
+  GetEmailCompetitiveExploreResearchErrors[keyof GetEmailCompetitiveExploreResearchErrors];
+
+export type GetEmailCompetitiveExploreResearchResponses = {
+  /**
+   * Each domain's brand, average volume and email service providers.
+   */
+  200: EmailCompetitiveExploreDomainResearch;
+};
+
+export type GetEmailCompetitiveExploreResearchResponse =
+  GetEmailCompetitiveExploreResearchResponses[keyof GetEmailCompetitiveExploreResearchResponses];
+
 export type SearchEmailCompetitiveExploreCampaignsData = {
   body?: never;
   headers?: {
@@ -79960,7 +81270,7 @@ export type GetEmailCompetitiveExploreEstimateData = {
      */
     operation: EmailCompetitiveExploreOperation;
     /**
-     * The domain the read researches. Required for `measure` and `domain_campaigns`.
+     * The domain the read researches. Required for `measure`, `domain_campaigns`, `overlap` and `competing_audiences`.
      */
     domain?: EmailCompetitiveExploreDomain;
     /**
@@ -80025,6 +81335,14 @@ export type GetEmailCompetitiveExploreEstimateData = {
      * Whether a search would keep commercial email only.
      */
     only_commercial?: boolean;
+    /**
+     * The domains `overlap` would compare `domain` with, comma-separated. Required for `overlap`.
+     */
+    with?: Array<EmailCompetitiveExploreDomain>;
+    /**
+     * The domains `domain_research` would research, comma-separated. Required for `domain_research`.
+     */
+    domains?: Array<EmailCompetitiveExploreDomain>;
   };
   url: "/v1/email/competitive/explore/estimate";
 };
@@ -80086,6 +81404,105 @@ export type GetEmailCompetitiveExploreEstimateResponses = {
 
 export type GetEmailCompetitiveExploreEstimateResponse =
   GetEmailCompetitiveExploreEstimateResponses[keyof GetEmailCompetitiveExploreEstimateResponses];
+
+export type GetEmailCompetitiveExploreReadEstimateData = {
+  body: EmailCompetitiveExploreEstimateRequest;
+  headers?: {
+    /**
+     * Client-supplied key. On operations supporting request deduplication, a retained
+     * response is replayed for duplicate requests with the same key within the
+     * idempotency window (3 hours by default). This protection requires a workspace,
+     * organization, or staff-account scope. User-only and unscoped unauthenticated operations,
+     * streams, and operations with a separate replay contract do not use this
+     * response replay.
+     *
+     * On a supported operation, if idempotency protection is unavailable before execution, the API returns
+     * `503 IdempotencyUnavailable` (E01033) without executing this attempt. Retry with
+     * backoff using the same key and request. An operation that takes effect before
+     * its response is retained can still execute again on retry.
+     *
+     * Two distinct 409 errors signal misuse:
+     *
+     * - `request_in_progress` (E01004): The same key is currently being
+     *   processed by a concurrent request. Wait briefly and retry. The lock expires within 30 seconds.
+     * - `idempotency_key_reuse` (E01005): The same key has already completed
+     *   against a different request body or method. Generate a new key.
+     *
+     * Recommended key format is `<event-type>/<entity-id>` (for example `welcome-user/usr_abc123`).
+     *
+     */
+    "Idempotency-Key"?: string;
+    /**
+     * Workspace context for the request. Required for dashboard authentication and master keys. Workspace keys and access tokens already identify their workspace; send that workspace or omit the header. A different one is rejected.
+     */
+    "X-Workspace-Id"?: string;
+    /**
+     * Organization context for the request. Required for dashboard authentication. An API key or access token carries its own organization, so send either that organization or no header at all; a different one is rejected.
+     */
+    "X-Organization-Id"?: string;
+  };
+  path?: never;
+  query?: never;
+  url: "/v1/email/competitive/explore/estimate";
+};
+
+export type GetEmailCompetitiveExploreReadEstimateErrors = {
+  /**
+   * Bad request
+   */
+  400: Error;
+  /**
+   * Authentication required
+   */
+  401: Error;
+  /**
+   * Insufficient permissions
+   */
+  403: Error;
+  /**
+   * Resource not found
+   */
+  404: Error;
+  /**
+   * Resource conflict
+   */
+  409: Error;
+  /**
+   * Precondition failed
+   */
+  412: Error;
+  /**
+   * The request has invalid field values, violates a business rule, or carries a query parameter the endpoint does not declare. Field validation errors use `type: validation_error` and include the affected fields in `details`. Business-rule errors identify the failed rule in `type`.
+   *
+   */
+  422: Error;
+  /**
+   * Rate limit exceeded
+   */
+  429: Error;
+  /**
+   * Internal server error
+   */
+  500: Error;
+  /**
+   * The service is temporarily unavailable. If `Retry-After` is present, wait for that delay before retrying; otherwise, retry with exponential backoff. Reuse the same idempotency key and request when retrying a mutation.
+   *
+   */
+  503: Error;
+};
+
+export type GetEmailCompetitiveExploreReadEstimateError =
+  GetEmailCompetitiveExploreReadEstimateErrors[keyof GetEmailCompetitiveExploreReadEstimateErrors];
+
+export type GetEmailCompetitiveExploreReadEstimateResponses = {
+  /**
+   * What the read would cost now, and what would refuse it.
+   */
+  200: EmailCompetitiveExploreEstimate;
+};
+
+export type GetEmailCompetitiveExploreReadEstimateResponse =
+  GetEmailCompetitiveExploreReadEstimateResponses[keyof GetEmailCompetitiveExploreReadEstimateResponses];
 
 export type GetEmailCompetitiveExploreIpData = {
   body?: never;

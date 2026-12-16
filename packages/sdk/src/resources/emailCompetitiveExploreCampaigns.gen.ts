@@ -11,7 +11,7 @@ export type EmailCompetitiveExploreCampaignsSearchQuery = NonNullable<SearchEmai
 
 export class EmailCompetitiveExploreCampaignsResource extends Resource {
   /**
-   * Charged one unit. Price it with `email.competitive.explore.estimate`
+   * Charged one unit. Price it with `email.competitive.explore.estimate_read`
 (`operation=campaign`) and ask the person before spending more than 1 in the wallet currency. A
 repeat within 24 hours replays free (`replayed`); pass `refresh=true` only when
 newer figures are needed. A campaign list or search row already carries these
@@ -33,7 +33,8 @@ panel and declare `not_in_panel`.
    * @example Open one campaign from a domain's list
    * // Requires competitive:read permission in the target workspace.
    * // Charged one unit: the campaign list already carries these figures.
-   * const campaign = await bird.email.competitive.explore.campaigns.get("3914827265");
+   * const campaign =
+   *   await bird.email.competitive.explore.campaigns.get("3914827265");
    * console.log(campaign.subject, campaign.reach);
    */
   get(campaignId: string, query?: EmailCompetitiveExploreCampaignsGetQuery, options?: RequestOptions): APIPromise<EmailCompetitiveExploreCampaignDetail> {
@@ -44,7 +45,7 @@ panel and declare `not_in_panel`.
   /**
    * Charged one unit per page, even when empty; a page with `body` is charged as
 a body search. Price the first page with
-`email.competitive.explore.estimate` (`operation=body_search` with `body`,
+`email.competitive.explore.estimate_read` (`operation=body_search` with `body`,
 else `campaign_search`, with the same filters and dates) and ask the person
 before spending more than 1 in the wallet currency. Each further page is charged again. A repeat
 within 24 hours replays free; pass `refresh=true` only for newer campaigns.
@@ -79,7 +80,11 @@ the brand.
    * // Requires competitive:read permission in the target workspace.
    * // Reads one page, charged one unit: price it first with explore.estimate. Own campaigns
    * // are left out, so a page can hold fewer rows than its size.
-   * const page = await bird.email.competitive.explore.campaigns.search({ subject: "winter sale", only_commercial: true, limit: 25 });
+   * const page = await bird.email.competitive.explore.campaigns.search({
+   *   subject: "winter sale",
+   *   only_commercial: true,
+   *   limit: 25,
+   * });
    * for (const campaign of page.data) {
    *   console.log(campaign.sending_domain, campaign.subject);
    * }

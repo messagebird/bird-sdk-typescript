@@ -692,13 +692,6 @@ export const _ListEnvelopeWithTotalSchema = {
   ],
 } as const;
 
-export const OrganizationIDSchema = {
-  type: "string",
-  minLength: 1,
-  pattern: "^org_[0-9a-hjkmnp-tv-z]{26}$",
-  example: "org_01krdgeqcxet5s7t44vh8rt9mg",
-} as const;
-
 export const EmailBlockIDSchema = {
   type: "string",
   minLength: 1,
@@ -808,6 +801,13 @@ export const ProductIDSchema = {
   minLength: 1,
   pattern: "^prd_[0-9a-hjkmnp-tv-z]{26}$",
   example: "prd_01krdgeqcxet5s7t44vh8rt9mg",
+} as const;
+
+export const OrganizationIDSchema = {
+  type: "string",
+  minLength: 1,
+  pattern: "^org_[0-9a-hjkmnp-tv-z]{26}$",
+  example: "org_01krdgeqcxet5s7t44vh8rt9mg",
 } as const;
 
 export const TimezoneSchema = {
@@ -6527,9 +6527,16 @@ export const MoneySchema = {
 export const VerificationChannelSchema = {
   type: "string",
   minLength: 1,
-  "x-extensible-enum": ["email", "sms", "whatsapp", "telegram", "voice"],
+  "x-extensible-enum": [
+    "email",
+    "sms",
+    "whatsapp",
+    "telegram",
+    "voice",
+    "flash_call",
+  ],
   description:
-    "The channel a passcode is delivered over. Open enum: new channels may be added over time, so treat any unrecognized value as a future channel rather than an error.",
+    "The channel used for a verification. Flash Call uses separate create and check operations. Open enum: new channels may be added over time, so treat any unrecognized value as a future channel rather than an error.",
 } as const;
 
 export const VerificationTerminalReasonSchema = {
@@ -19941,6 +19948,45 @@ export const EmailLookupBatchResponseSchema = {
   },
 } as const;
 
+export const FlashCallToSchema = {
+  type: "object",
+  additionalProperties: false,
+  required: ["phone_number"],
+  description:
+    "The phone number to call. It also identifies the Flash Call: a check must supply the same number.",
+  properties: {
+    phone_number: {
+      type: "string",
+      minLength: 1,
+      description:
+        "The recipient's phone number in E.164 format, with the leading `+` and country code (for example `+15551234567`). A number in any other format is rejected as an invalid recipient (`422`).",
+      example: "+15551234567",
+    },
+  },
+} as const;
+
+export const FlashCallCreateRequestSchema = {
+  type: "object",
+  additionalProperties: false,
+  required: ["to"],
+  properties: {
+    to: {
+      $ref: "#/components/schemas/FlashCallTo",
+    },
+    metadata: {
+      type: "object",
+      additionalProperties: true,
+      description:
+        "Optional key/value pairs to attach to the verification, for example a correlation id. Returned on the verification. Use strings for identifiers, especially integers above 9007199254740991: JavaScript numbers and the Go SDK's default map decoding can round larger integers.",
+    },
+  },
+  example: {
+    to: {
+      phone_number: "+14155552671",
+    },
+  },
+} as const;
+
 export const VerificationIDSchema = {
   type: "string",
   minLength: 1,
@@ -19980,6 +20026,34 @@ export const VerificationChannelEntrySchema = {
   properties: {
     channel: {
       $ref: "#/components/schemas/VerificationChannel",
+    },
+  },
+} as const;
+
+export const VerificationFlashCallSchema = {
+  type: "object",
+  additionalProperties: false,
+  readOnly: true,
+  description:
+    "The prompt for the verification's accepted call. Submit the incoming caller number, or the digits after `caller_prefix`, to check the verification. It never contains the full caller number.",
+  required: ["caller_prefix", "code_length"],
+  properties: {
+    caller_prefix: {
+      type: "string",
+      minLength: 3,
+      maxLength: 12,
+      pattern: "^\\+[1-9][0-9]+$",
+      description:
+        "The E.164 prefix before the code in the incoming caller number.",
+      example: "+3185027",
+    },
+    code_length: {
+      type: "integer",
+      minimum: 4,
+      maximum: 6,
+      description:
+        "The number of digits after the prefix, which the check compares.",
+      example: 4,
     },
   },
 } as const;
@@ -20040,7 +20114,7 @@ export const VerificationSchema = {
           ],
           readOnly: true,
           description:
-            "The verification's current state:\n\n- `pending`: Awaiting a correct passcode.\n- `verified`: A correct passcode was submitted.\n- `failed`: The verification cannot be completed. Either too many\n  incorrect passcodes were submitted, or no planned channel could\n  deliver one. Read `reason` to tell those apart.\n- `expired`: The validity window elapsed before a correct passcode.\n- `canceled`: The verification was canceled before completion.\n- `blocked`: A fraud or abuse control stopped the verification.",
+            "The verification's current state:\n\n- `pending`: Awaiting a correct passcode or Flash Call code.\n- `verified`: A correct code was submitted.\n- `failed`: The verification cannot be completed. Either too many\n  incorrect codes were submitted, or no planned channel could\n  complete delivery. Read `reason` to tell those apart.\n- `expired`: The validity window elapsed before a correct code.\n- `canceled`: The verification was canceled before completion.\n- `blocked`: A fraud or abuse control stopped the verification.",
         },
         reason: {
           readOnly: true,
@@ -20064,10 +20138,20 @@ export const VerificationSchema = {
           readOnly: true,
           minItems: 1,
           description:
-            "The channels this verification uses to deliver the passcode, in attempt order: the first entry is tried first and later entries are fallbacks. An email recipient is verified over email; a phone recipient is verified over the phone channels enabled for its destination country, in the order that country's configuration sets.",
+            "The channels this verification uses to deliver the passcode, in attempt order: the first entry is tried first and later entries are fallbacks. An email recipient is verified over email; a phone recipient is verified over the phone channels enabled for its destination country, in the order that country's configuration sets. Flash Call verifications contain only `flash_call` and do not use fallbacks.",
           items: {
             $ref: "#/components/schemas/VerificationChannelEntry",
           },
+        },
+        flash_call: {
+          readOnly: true,
+          allOf: [
+            {
+              $ref: "#/components/schemas/VerificationFlashCall",
+            },
+          ],
+          description:
+            "Absent before the Flash Call is accepted for placement, then present for the rest of the verification, including after it completes.",
         },
         last_channel: {
           type: ["string", "null"],
@@ -20077,10 +20161,11 @@ export const VerificationSchema = {
             "whatsapp",
             "telegram",
             "voice",
+            "flash_call",
           ],
           readOnly: true,
           description:
-            "The channel the most recent passcode was sent on, or `null` before the first send. Open enum; new channels may be added over time, so treat any unrecognized value as a future channel rather than an error.",
+            "The channel used by the most recent send, or `null` before the first send. Includes Flash Calls. Open enum; new channels may be added over time, so treat any unrecognized value as a future channel rather than an error.",
         },
         metadata: {
           type: "object",
@@ -20095,7 +20180,7 @@ export const VerificationSchema = {
           format: "date-time",
           readOnly: true,
           description:
-            "When the verification expires if no correct passcode is submitted first. After this time its status reports `expired`.",
+            "When the verification expires if no correct code is submitted first. After this time its status reports `expired`.",
         },
         verified_at: {
           type: ["string", "null"],
@@ -20112,6 +20197,219 @@ export const VerificationSchema = {
   ],
 } as const;
 
+export const VerificationFlashCallSetupSpendLimitStatusSchema = {
+  type: "string",
+  enum: ["ready", "wallet_required", "conversion_unavailable"],
+  description:
+    "Whether the effective spending limit is confirmed. ready includes a confirmed zero limit and unlimited spending (spend_limit is null). wallet_required means the wallet currency is unavailable. conversion_unavailable means the saved limit could not be converted to the wallet currency. Refresh setup to try again. This may be a lookup timeout and does not establish that call admission will fail. Call admission independently requires a wallet and any needed currency conversion.\n",
+} as const;
+
+export const VerificationFlashCallSetupSchema = {
+  type: "object",
+  additionalProperties: false,
+  required: [
+    "enabled",
+    "countries",
+    "available_countries",
+    "allowed_countries",
+    "spend_limit",
+    "default_spend_limit",
+    "max_spend_limit",
+    "workspace_spend_limit",
+    "saved_workspace_spend_limit",
+    "spend_limit_status",
+    "spend_window_seconds",
+  ],
+  properties: {
+    wallet_currency_code: {
+      oneOf: [
+        {
+          $ref: "#/components/schemas/CurrencyCode",
+        },
+        {
+          type: "null",
+        },
+      ],
+      description:
+        "Wallet currency for setting a workspace limit, including when spending is unlimited. Null until a wallet currency is available.",
+    },
+    enabled: {
+      type: "boolean",
+      description: "Whether Bird has enabled Flash Call for your organization.",
+    },
+    countries: {
+      type: "array",
+      uniqueItems: true,
+      items: {
+        $ref: "#/components/schemas/CountryCode",
+      },
+      description:
+        "Available destination countries, after country policy, coverage and workspace restrictions.",
+    },
+    spend_limit: {
+      oneOf: [
+        {
+          $ref: "#/components/schemas/Money",
+        },
+        {
+          type: "null",
+        },
+      ],
+      description:
+        "Gross spending limit for this workspace in its wallet currency. Null with spend_limit_status ready means unlimited. Otherwise null means the wallet currency or a required conversion is unavailable. A zero maximum confirms a zero limit without converting the saved amount. A zero limit prevents new calls.",
+    },
+    spend_window_seconds: {
+      type: "integer",
+      format: "int32",
+      enum: [86400],
+      description:
+        "Rolling period to which the spending limit applies, in seconds.",
+    },
+    available_countries: {
+      type: "array",
+      uniqueItems: true,
+      items: {
+        $ref: "#/components/schemas/CountryCode",
+      },
+      description:
+        "Countries currently available from Bird before applying this workspace's Flash-only selection.",
+    },
+    allowed_countries: {
+      type: ["array", "null"],
+      uniqueItems: true,
+      items: {
+        $ref: "#/components/schemas/CountryCode",
+      },
+      description:
+        "Saved Flash-only selection. Null allows all available countries; an empty list prevents new calls. Saved countries remain listed if Bird later pauses them.",
+    },
+    default_spend_limit: {
+      oneOf: [
+        {
+          $ref: "#/components/schemas/Money",
+        },
+        {
+          type: "null",
+        },
+      ],
+      description:
+        "Bird's default rolling 24-hour workspace spending limit in the wallet currency. Unlimited by default. Null means unlimited when wallet_currency_code is available, or that the wallet currency is unavailable.",
+    },
+    max_spend_limit: {
+      oneOf: [
+        {
+          $ref: "#/components/schemas/Money",
+        },
+        {
+          type: "null",
+        },
+      ],
+      description:
+        "Maximum rolling 24-hour workspace spending limit permitted by Bird in the wallet currency. Unlimited by default. Null means unlimited when wallet_currency_code is available, or that the wallet currency is unavailable.",
+    },
+    workspace_spend_limit: {
+      oneOf: [
+        {
+          $ref: "#/components/schemas/Money",
+        },
+        {
+          type: "null",
+        },
+      ],
+      description:
+        "Saved workspace limit expressed in the current wallet currency. Null when no override is saved or its currency conversion is unavailable or unnecessary because the maximum is zero. Any finite max_spend_limit caps the effective spend_limit.",
+    },
+    saved_workspace_spend_limit: {
+      oneOf: [
+        {
+          $ref: "#/components/schemas/Money",
+        },
+        {
+          type: "null",
+        },
+      ],
+      description:
+        "Original saved workspace limit in the currency used when it was set. Null uses Bird's default. Remains available if conversion into the current wallet currency fails.",
+    },
+    spend_limit_status: {
+      $ref: "#/components/schemas/VerificationFlashCallSetupSpendLimitStatus",
+    },
+  },
+  example: {
+    enabled: true,
+    wallet_currency_code: "EUR",
+    countries: ["US"],
+    available_countries: ["NL", "US"],
+    allowed_countries: ["US"],
+    spend_limit: null,
+    default_spend_limit: null,
+    max_spend_limit: null,
+    workspace_spend_limit: null,
+    saved_workspace_spend_limit: null,
+    spend_limit_status: "ready",
+    spend_window_seconds: 86400,
+  },
+} as const;
+
+export const VerificationFlashCallSetupUpdateSchema = {
+  type: "object",
+  additionalProperties: false,
+  minProperties: 1,
+  properties: {
+    allowed_countries: {
+      type: ["array", "null"],
+      uniqueItems: true,
+      items: {
+        $ref: "#/components/schemas/CountryCode",
+      },
+      description:
+        "Flash-only destination countries. Omit to keep the selection, null allows all available countries, and an empty list prevents new calls. Bird's availability restrictions always apply.",
+    },
+    workspace_spend_limit: {
+      oneOf: [
+        {
+          $ref: "#/components/schemas/Money",
+        },
+        {
+          type: "null",
+        },
+      ],
+      description:
+        "Rolling 24-hour workspace limit in the wallet currency, from zero up to any finite max_spend_limit, with at most six decimal places. Omit to keep the saved limit; null restores Bird's default, which is unlimited unless Bird has assigned a limit. Changes do not reset usage or end calls in progress.",
+    },
+  },
+  example: {
+    allowed_countries: ["US"],
+  },
+} as const;
+
+export const FlashCallCheckRequestSchema = {
+  type: "object",
+  additionalProperties: false,
+  "x-sensitive": true,
+  required: ["to", "code"],
+  properties: {
+    to: {
+      $ref: "#/components/schemas/FlashCallTo",
+    },
+    code: {
+      type: "string",
+      minLength: 4,
+      maxLength: 32,
+      pattern: "^\\+?[0-9 ().-]+$",
+      description:
+        "The incoming caller number, or the digits after `flash_call.caller_prefix` that the recipient typed. Send the full number in any format your app reads it in, such as `+31 85 027 9551`, `0031850279551` or `850279551`: spaces, dots, dashes, brackets and a leading `+` are ignored, and the last `flash_call.code_length` digits are compared. A value with fewer digits than that returns `422`. An incorrect value is a normal `200` outcome with `success: false`. It does not return an error.",
+      example: "+31850279551",
+    },
+  },
+  example: {
+    to: {
+      phone_number: "+14155552671",
+    },
+    code: "+31850279551",
+  },
+} as const;
+
 export const VerificationCheckResultSchema = {
   type: "object",
   additionalProperties: false,
@@ -20122,14 +20420,14 @@ export const VerificationCheckResultSchema = {
       readOnly: true,
       example: false,
       description:
-        "Whether the submitted passcode verified this verification. `true` means the passcode was correct and the verification is now complete; `false` means it did not verify, and `reason` says why. A verification that has already reached a final state is no longer checkable and returns `404`.",
+        "Whether the submitted code verified this verification. `true` means the code was correct and the verification is now complete; `false` means it did not verify, and `reason` says why. A verification that has already reached a final state is no longer checkable and returns `404`.",
     },
     reason: {
       type: ["string", "null"],
       "x-extensible-enum": ["incorrect_code", "expired", "attempts_exhausted"],
       readOnly: true,
       description:
-        "Why the check did not succeed:\n\n- `incorrect_code`: The passcode was wrong and attempts remain.\n- `expired`: The validity window elapsed.\n- `attempts_exhausted`: Too many incorrect attempts were submitted.\n\n`null` when `success` is `true`. Treat unrecognized values as reasons added\nlater.",
+        "Why the check did not succeed:\n\n- `incorrect_code`: The code was wrong and attempts remain.\n- `expired`: The validity window elapsed.\n- `attempts_exhausted`: Too many incorrect attempts were submitted.\n\n`null` when `success` is `true`. Treat unrecognized values as reasons added\nlater.",
     },
     verification: {
       $ref: "#/components/schemas/Verification",
@@ -20143,6 +20441,42 @@ export const VerificationCheckResultSchema = {
         "The number of check attempts left while the verification is still pending, or `null` once it has reached a final state.",
     },
   },
+} as const;
+
+export const VerificationStatusFilterSchema = {
+  type: "string",
+  enum: ["pending", "verified", "failed", "expired"],
+  description:
+    "Filter by verification status. Pending verifications past their expiry are returned as expired.",
+} as const;
+
+export const VerificationListSchema = {
+  allOf: [
+    {
+      type: "object",
+      required: ["data"],
+      properties: {
+        data: {
+          type: "array",
+          description: "Page of verification objects.",
+          items: {
+            $ref: "#/components/schemas/Verification",
+          },
+        },
+      },
+    },
+    {
+      $ref: "#/components/schemas/_ListEnvelope",
+    },
+  ],
+} as const;
+
+export const VerificationPasscodeChannelSchema = {
+  type: "string",
+  minLength: 1,
+  "x-extensible-enum": ["email", "sms", "whatsapp", "telegram", "voice"],
+  description:
+    "A passcode delivery channel. A channel not enabled for the recipient is ignored. Flash Call uses its own create and check operations and is not accepted in a passcode delivery plan.",
 } as const;
 
 export const VerificationOptionsSchema = {
@@ -20161,9 +20495,9 @@ export const VerificationOptionsSchema = {
     channels: {
       type: "array",
       description:
-        "Reorder or narrow the delivery channels for this request. List channel names in the order to try them; a channel you omit is not used for this request, and a channel not already enabled for the recipient is ignored. A list that leaves no usable channel fails the request with `422`. Omit the field to use the configured order.",
+        "Reorder or narrow the delivery channels for this request. List channel names in the order to try them; a channel you omit is not used for this request, and a channel not already enabled for the recipient is ignored. A list that leaves no usable channel fails the request with `422`. Omit the field to use the configured order. Flash Call uses separate create and check operations. Including `flash_call` here returns `422 E13044`.",
       items: {
-        $ref: "#/components/schemas/VerificationChannel",
+        $ref: "#/components/schemas/VerificationPasscodeChannel",
       },
     },
     language: {
@@ -20818,6 +21152,13 @@ export const WhatsAppAddressSchema = {
         "Present only on a message received from a WhatsApp user, on `from`; never on an outbound send's `to`, where the profile is not known. Absent when the message carries no profile, and on a message received before this workspace started recording them.\n",
     },
   },
+} as const;
+
+export const WhatsAppTemplateVersionIDSchema = {
+  type: "string",
+  minLength: 1,
+  pattern: "^wav_[0-9a-hjkmnp-tv-z]{26}$",
+  example: "wav_01krdgeqcxet5s7t44vh8rt9mg",
 } as const;
 
 export const WhatsAppFileIDSchema = {
@@ -25692,13 +26033,6 @@ export const WhatsAppTemplateLanguageStateSchema = {
   },
   description:
     "Where one language stands, without its content: content lives under a version, read that for it. An object rather than a bare status string, so detail beyond status can arrive later as a sibling property instead of a breaking change.\n",
-} as const;
-
-export const WhatsAppTemplateVersionIDSchema = {
-  type: "string",
-  minLength: 1,
-  pattern: "^wav_[0-9a-hjkmnp-tv-z]{26}$",
-  example: "wav_01krdgeqcxet5s7t44vh8rt9mg",
 } as const;
 
 export const WhatsAppTemplateSchema = {
@@ -45959,6 +46293,365 @@ export const EmailCompetitiveExploreCampaignListSchema = {
   ],
 } as const;
 
+export const EmailCompetitiveExploreAudienceRowSchema = {
+  type: "object",
+  additionalProperties: false,
+  readOnly: true,
+  description:
+    "How much of the subject domain's audience also receives a domain's email, among the panel's members.\n",
+  required: ["domain", "overlap_rate", "recipient_count", "read_rate"],
+  properties: {
+    domain: {
+      type: "string",
+      minLength: 1,
+      description: "The compared domain, lowercased.",
+      example: "email.oldnavy.com",
+    },
+    overlap_rate: {
+      type: "number",
+      minimum: 0,
+      maximum: 1,
+      description:
+        "The fraction of the subject's panel recipients who also receive this domain's email (0.32 means 32%).\n",
+      example: 0.317,
+    },
+    recipient_count: {
+      type: "integer",
+      format: "int64",
+      minimum: 0,
+      description:
+        "Panel members who receive email from both domains. A count of the panel's sample, not projected to the mailbox population.\n",
+      example: 84,
+    },
+    read_rate: {
+      type: ["number", "null"],
+      minimum: 0,
+      maximum: 1,
+      description:
+        "The fraction of this domain's panel email that was read; null when the panel reports none. A panel read rate is not an open rate.\n",
+      example: 0.21,
+    },
+  },
+} as const;
+
+export const EmailCompetitiveExploreOverlapSchema = {
+  description:
+    "The audience a domain shares with each named domain the panel could compare it with, strongest overlap first. Named domains the panel did not answer for are listed in `missing` and were not charged.\n",
+  example: {
+    domain: "mail.jcrew.com",
+    recipient_count: 265,
+    data: [
+      {
+        domain: "email.oldnavy.com",
+        overlap_rate: 0.317,
+        recipient_count: 84,
+        read_rate: 0.21,
+      },
+    ],
+    missing: ["e.loft.com"],
+    fetched_at: "2026-12-03T09:00:00Z",
+    replayed: false,
+    cost: {
+      amount: "0.05",
+      currency_code: "USD",
+    },
+  },
+  unevaluatedProperties: false,
+  readOnly: true,
+  allOf: [
+    {
+      type: "object",
+      required: ["domain", "recipient_count", "data", "missing"],
+      properties: {
+        domain: {
+          type: "string",
+          minLength: 1,
+          description:
+            "The subject domain, lowercased and without a trailing dot.",
+          example: "mail.jcrew.com",
+        },
+        recipient_count: {
+          type: "integer",
+          format: "int64",
+          minimum: 0,
+          description:
+            "Panel members who receive the subject domain's email, the base each `overlap_rate` is a fraction of. A count of the panel's sample, not projected.\n",
+          example: 265,
+        },
+        data: {
+          type: "array",
+          maxItems: 20,
+          description:
+            "One row per named domain the panel compared, strongest overlap first.",
+          items: {
+            $ref: "#/components/schemas/EmailCompetitiveExploreAudienceRow",
+          },
+        },
+        missing: {
+          type: "array",
+          maxItems: 20,
+          description:
+            "Named domains the panel did not answer for, sorted. They were not charged and counted no exploration day. The panel does not say why, so one listed here may be a domain it has never seen or one it could not compare.\n",
+          items: {
+            type: "string",
+            minLength: 1,
+          },
+          example: ["e.loft.com"],
+        },
+      },
+    },
+    {
+      $ref: "#/components/schemas/EmailCompetitiveAnswerReceipt",
+    },
+  ],
+} as const;
+
+export const EmailCompetitiveExploreCompetingAudiencesSchema = {
+  description:
+    "The domains whose audiences overlap most with a domain's, strongest first: at most 100, each sharing at least 10% of its panel recipients.\n",
+  example: {
+    domain: "mail.jcrew.com",
+    recipient_count: 265,
+    data: [
+      {
+        domain: "email.oldnavy.com",
+        overlap_rate: 0.317,
+        recipient_count: 84,
+        read_rate: 0.21,
+      },
+      {
+        domain: "email.gapfactory.com",
+        overlap_rate: 0.211,
+        recipient_count: 56,
+        read_rate: null,
+      },
+    ],
+    own_results_excluded: false,
+    fetched_at: "2026-12-03T09:00:00Z",
+    replayed: false,
+    cost: {
+      amount: "0.05",
+      currency_code: "USD",
+    },
+  },
+  unevaluatedProperties: false,
+  readOnly: true,
+  allOf: [
+    {
+      type: "object",
+      required: ["domain", "recipient_count", "data", "own_results_excluded"],
+      properties: {
+        domain: {
+          type: "string",
+          minLength: 1,
+          description:
+            "The subject domain, lowercased and without a trailing dot.",
+          example: "mail.jcrew.com",
+        },
+        recipient_count: {
+          type: "integer",
+          format: "int64",
+          minimum: 0,
+          description:
+            "Panel members who receive the subject domain's email, the base each `overlap_rate` is a fraction of. A count of the panel's sample, not projected.\n",
+          example: 265,
+        },
+        data: {
+          type: "array",
+          maxItems: 100,
+          description:
+            "The competing domains, strongest overlap first. Domains the workspace watches are included; its own domains are left out. Empty when no domain shares 10% of the audience, which is still a charged answer.\n",
+          items: {
+            $ref: "#/components/schemas/EmailCompetitiveExploreAudienceRow",
+          },
+        },
+        own_results_excluded: {
+          type: "boolean",
+          description:
+            "Whether domains of the workspace's own were left out. The answer is charged either way. Own sending is outside Competitive Insights; Inbox Insights covers the workspace's verified sending domains.",
+          example: false,
+        },
+      },
+    },
+    {
+      $ref: "#/components/schemas/EmailCompetitiveAnswerReceipt",
+    },
+  ],
+} as const;
+
+export const EmailCompetitiveExploreResearchRequestSchema = {
+  type: "object",
+  additionalProperties: false,
+  required: ["domains"],
+  properties: {
+    domains: {
+      description:
+        "The domains to research, at most 100. Case, order and a trailing dot are ignored, and a domain named twice is researched once. The whole list is charged as one unit.\n",
+      type: "array",
+      minItems: 1,
+      maxItems: 100,
+      items: {
+        $ref: "#/components/schemas/EmailCompetitiveExploreDomain",
+      },
+      example: ["mail.jcrew.com", "e.jcrew.com", "news.unknown-sender.com"],
+    },
+    refresh: {
+      description:
+        "Whether to read the panel again rather than return the answer this workspace got for the same request in the last 24 hours. A returned answer is free; a fresh one is charged again, including in the dashboard.\n",
+      type: "boolean",
+      default: false,
+      example: false,
+    },
+  },
+} as const;
+
+export const EmailCompetitiveExploreResearchBrandSchema = {
+  type: "object",
+  additionalProperties: false,
+  readOnly: true,
+  description:
+    "The panel brand a researched domain belongs to, with the brand's volume and email service providers. Every figure is the whole brand's.\n",
+  required: ["brand_id", "name", "projected_volume_average", "esps"],
+  properties: {
+    brand_id: {
+      $ref: "#/components/schemas/EmailCompetitiveBrandID",
+    },
+    name: {
+      type: "string",
+      minLength: 1,
+      description: "The brand's name.",
+      example: "J. Crew",
+    },
+    projected_volume_average: {
+      type: "integer",
+      format: "int64",
+      minimum: 0,
+      description:
+        "The brand's average daily projected email volume over the last 30 days: an average, not a total, and not comparable with the volume Measure reports. Every domain of one brand repeats the same figure, so never add rows together. It covers the whole brand, which can include the workspace's own sending when it shares the brand.\n",
+      example: 7600439,
+    },
+    esps: {
+      type: "array",
+      description:
+        "The email service providers the panel has detected for the brand. Often empty even for a brand that sends through one, so an empty list does not mean none.\n",
+      items: {
+        $ref: "#/components/schemas/EmailCompetitiveExploreEspRef",
+      },
+    },
+  },
+} as const;
+
+export const EmailCompetitiveExploreResearchRowSchema = {
+  type: "object",
+  additionalProperties: false,
+  readOnly: true,
+  description: "One researched domain.",
+  required: ["domain", "in_panel", "brands"],
+  properties: {
+    domain: {
+      type: "string",
+      minLength: 1,
+      description: "The domain, lowercased and without a trailing dot.",
+      example: "mail.jcrew.com",
+    },
+    in_panel: {
+      type: "boolean",
+      description:
+        "Whether the panel knows the domain. A domain it does not know has no brands and is still part of the charged answer.\n",
+      example: true,
+    },
+    brands: {
+      type: "array",
+      description: "The brands the panel files the domain under, usually one.",
+      items: {
+        $ref: "#/components/schemas/EmailCompetitiveExploreResearchBrand",
+      },
+    },
+  },
+} as const;
+
+export const EmailCompetitiveExploreDomainResearchSchema = {
+  description:
+    "The brand, average volume and email service providers of each researched domain, sorted by domain.\n",
+  example: {
+    period: {
+      from: "2026-11-03",
+      to: "2026-12-02",
+    },
+    data: [
+      {
+        domain: "e.jcrew.com",
+        in_panel: true,
+        brands: [
+          {
+            brand_id: "7558",
+            name: "J. Crew",
+            projected_volume_average: 7600439,
+            esps: [],
+          },
+        ],
+      },
+      {
+        domain: "mail.jcrew.com",
+        in_panel: true,
+        brands: [
+          {
+            brand_id: "7558",
+            name: "J. Crew",
+            projected_volume_average: 7600439,
+            esps: [],
+          },
+        ],
+      },
+      {
+        domain: "news.unknown-sender.com",
+        in_panel: false,
+        brands: [],
+      },
+    ],
+    own_results_excluded: false,
+    fetched_at: "2026-12-03T09:00:00Z",
+    replayed: false,
+    cost: {
+      amount: "0.25",
+      currency_code: "USD",
+    },
+  },
+  unevaluatedProperties: false,
+  readOnly: true,
+  allOf: [
+    {
+      type: "object",
+      required: ["period", "data", "own_results_excluded"],
+      properties: {
+        period: {
+          description:
+            "The requested 30-day UTC window, ending at the start of the fetch date.",
+          $ref: "#/components/schemas/EmailCompetitiveExplorePeriod",
+        },
+        data: {
+          type: "array",
+          maxItems: 100,
+          description:
+            "One row per researched domain, sorted by domain. Domains of the workspace's own are left out.\n",
+          items: {
+            $ref: "#/components/schemas/EmailCompetitiveExploreResearchRow",
+          },
+        },
+        own_results_excluded: {
+          type: "boolean",
+          description:
+            "Whether own domains were left out of the delivered answer, including domains excluded when a saved answer was first fetched. Replay does not fetch rows omitted earlier. The answer is charged either way. Own sending is outside Competitive Insights; Inbox Insights covers the workspace's verified sending domains.",
+          example: false,
+        },
+      },
+    },
+    {
+      $ref: "#/components/schemas/EmailCompetitiveAnswerReceipt",
+    },
+  ],
+} as const;
+
 export const EmailCompetitiveExploreSearchTextSchema = {
   type: "string",
   minLength: 1,
@@ -46096,7 +46789,7 @@ export const EmailCompetitiveExploreOperationSchema = {
   type: "string",
   minLength: 1,
   description:
-    "A charged Explore read: `measure` reads a domain's figures (`email.competitive.explore.domains.measures.get`), `domain_campaigns` one page of a domain's campaigns (`email.competitive.explore.domains.campaigns.list`), `campaign` opens one campaign (`email.competitive.explore.campaigns.get`), `campaign_search` and `body_search` read one page of a campaign search (`email.competitive.explore.campaigns.search`) without and with `body`, `ip` one IPv4 address (`email.competitive.explore.ips.get`), `ip_range_total` a range's total volume (`email.competitive.explore.ip_ranges.total.get`) and `ip_range_scan` a range address by address (`email.competitive.explore.ip_ranges.ips.list`).\n",
+    "A charged Explore read: `measure` reads a domain's figures (`email.competitive.explore.domains.measures.get`), `domain_campaigns` one page of a domain's campaigns (`email.competitive.explore.domains.campaigns.list`), `campaign` opens one campaign (`email.competitive.explore.campaigns.get`), `campaign_search` and `body_search` read one page of a campaign search (`email.competitive.explore.campaigns.search`) without and with `body`, `ip` one IPv4 address (`email.competitive.explore.ips.get`), `ip_range_total` a range's total volume (`email.competitive.explore.ip_ranges.total.get`), `ip_range_scan` a range address by address (`email.competitive.explore.ip_ranges.ips.list`), `overlap` compares a domain's audience with named domains (`email.competitive.explore.domains.overlap.get`), `competing_audiences` lists the domains whose audiences overlap most with a domain's (`email.competitive.explore.domains.competing_audiences.get`), and `domain_research` researches multiple domains (`email.competitive.explore.research`).\n",
   enum: [
     "measure",
     "domain_campaigns",
@@ -46106,6 +46799,9 @@ export const EmailCompetitiveExploreOperationSchema = {
     "ip",
     "ip_range_total",
     "ip_range_scan",
+    "overlap",
+    "competing_audiences",
+    "domain_research",
   ],
   example: "measure",
 } as const;
@@ -46132,7 +46828,7 @@ export const EmailCompetitiveExploreEstimateStatusSchema = {
 export const EmailCompetitiveExploreBlockedBySchema = {
   type: ["string", "null"],
   description:
-    "What would refuse the run now, the first in the order the run checks them; `null` when\nnothing would:\n\n- `exploration_days_used`: a target has used its days this month (`E24012`), and they\n  reset on the 1st (UTC). Watching the domain's brand removes the limit only when the\n  brand lookup lists this domain first, since a watched brand tracks only that domain;\n  for any other of its domains, wait for the reset.\n- `insufficient_funds`: the wallet cannot pay (`E03000`). Top it up.\n- `spend_cap_reached`: the caller's monthly spend cap would be passed (`E24007`). An\n  organization admin must raise it, or set it again when it is in another currency\n  than the wallet.\n",
+    "What would refuse the run now, the first in the order the run checks them; `null` when\nnothing would:\n\n- `exploration_days_used`: a target has used its days this month (`E24012`), and they\n  reset on the 1st (UTC). Watching the domain's brand removes the limit only when the\n  brand lookup lists this domain first, since a watched brand tracks only that domain;\n  for any other of its domains, wait for the reset. Watching cannot unblock audience\n  overlap or competing audiences, which refuse watched domains; wait for the reset\n  or compare other domains instead.\n- `insufficient_funds`: the wallet cannot pay (`E03000`). Top it up.\n- `spend_cap_reached`: the caller's monthly spend cap would be passed (`E24007`). An\n  organization admin must raise it, or set it again when it is in another currency\n  than the wallet.\n",
   enum: [
     "exploration_days_used",
     "insufficient_funds",
@@ -46288,6 +46984,113 @@ export const EmailCompetitiveExploreEstimateSchema = {
       description: "When the estimate was calculated.",
       example: "2026-11-30T09:00:00Z",
     },
+  },
+} as const;
+
+export const EmailCompetitiveExploreEstimateRequestSchema = {
+  type: "object",
+  additionalProperties: false,
+  required: ["operation"],
+  properties: {
+    operation: {
+      $ref: "#/components/schemas/EmailCompetitiveExploreOperation",
+    },
+    domain: {
+      $ref: "#/components/schemas/EmailCompetitiveExploreDomain",
+    },
+    metrics: {
+      description: "The figures `measure` would read. Required for `measure`.",
+      type: "array",
+      minItems: 1,
+      maxItems: 5,
+      uniqueItems: true,
+      items: {
+        $ref: "#/components/schemas/EmailCompetitiveExploreMetric",
+      },
+      example: ["volume", "placement"],
+    },
+    ip: {
+      $ref: "#/components/schemas/EmailCompetitiveExploreIpv4",
+    },
+    start_ip: {
+      $ref: "#/components/schemas/EmailCompetitiveExploreIpv4",
+    },
+    last_block: {
+      description:
+        "The last octet of the range's final address. Required for `ip_range_total` and `ip_range_scan`.\n",
+      type: "integer",
+      minimum: 0,
+      maximum: 255,
+    },
+    from: {
+      description:
+        "First UTC day of the window, inclusive, in YYYY-MM-DD. Defaults to 30 days before `to`. It must be on or before `to` and no earlier than the plan's Explore history reaches back from today (`E24013`, with the limit in the error's details).\n",
+      type: "string",
+      format: "date",
+      example: "2026-11-01",
+    },
+    to: {
+      description:
+        "Last UTC day of the window, inclusive, in YYYY-MM-DD. Defaults to today, and can be at most today.\n",
+      type: "string",
+      format: "date",
+      example: "2026-11-30",
+    },
+    campaign_id: {
+      $ref: "#/components/schemas/EmailCompetitiveExploreCampaignID",
+    },
+    subject: {
+      $ref: "#/components/schemas/EmailCompetitiveExploreSearchText",
+    },
+    body: {
+      $ref: "#/components/schemas/EmailCompetitiveExploreSearchText",
+    },
+    brand_id: {
+      $ref: "#/components/schemas/EmailCompetitiveBrandID",
+    },
+    sending_domain: {
+      $ref: "#/components/schemas/EmailCompetitiveExploreDomain",
+    },
+    from_address: {
+      $ref: "#/components/schemas/EmailCompetitiveExploreFromAddress",
+    },
+    industry_id: {
+      $ref: "#/components/schemas/EmailCompetitiveIndustryID",
+    },
+    esp_id: {
+      $ref: "#/components/schemas/EmailCompetitiveEspID",
+    },
+    only_commercial: {
+      description: "Whether a search would keep commercial email only.",
+      type: "boolean",
+      default: false,
+      example: true,
+    },
+    with: {
+      description:
+        "The domains `overlap` would compare `domain` with. Required for `overlap`.",
+      type: "array",
+      minItems: 1,
+      maxItems: 20,
+      items: {
+        $ref: "#/components/schemas/EmailCompetitiveExploreDomain",
+      },
+    },
+    domains: {
+      description:
+        "The domains `domain_research` would research. Required for `domain_research`.",
+      type: "array",
+      minItems: 1,
+      maxItems: 100,
+      items: {
+        $ref: "#/components/schemas/EmailCompetitiveExploreDomain",
+      },
+    },
+  },
+  example: {
+    operation: "measure",
+    domain: "e.jcrew.com",
+    metrics: ["volume", "placement"],
   },
 } as const;
 
@@ -56711,6 +57514,16 @@ export const EventVerifyAttemptSentDataSchema = {
           description: "The channel this attempt was sent on.",
           example: "sms",
         },
+        flash_call: {
+          readOnly: true,
+          allOf: [
+            {
+              $ref: "#/components/schemas/VerificationFlashCall",
+            },
+          ],
+          description:
+            "Present for an accepted Flash Call attempt. Relay the caller prefix and suffix length to the recipient if the create response did not include them. Flash Call does not automatically switch to another channel.",
+        },
         address: {
           type: "string",
           minLength: 1,
@@ -56721,14 +57534,15 @@ export const EventVerifyAttemptSentDataSchema = {
         from: {
           type: ["string", "null"],
           description:
-            "The sender the passcode was sent from: a phone number, alphanumeric sender ID, short code, or email address. Null when the channel exposes no sender.",
+            "The sender the passcode was sent from: a phone number, alphanumeric sender ID, short code, or email address. Null when the channel exposes no sender. Always null for Flash Call; its full caller number contains the code and is never exposed. Read flash_call for the redacted prompt.",
           example: "29999",
         },
         sent_at: {
           type: "string",
           minLength: 1,
           format: "date-time",
-          description: "Time the passcode was dispatched.",
+          description:
+            "Time the passcode was dispatched or the Flash Call was accepted for placement.",
           example: "2026-07-24T12:00:01Z",
         },
       },
@@ -69166,7 +69980,7 @@ export const WebhookEventWritableSchema = {
       $ref: "#/components/schemas/EventVerifyAttemptDelivered",
     },
     {
-      $ref: "#/components/schemas/EventVerifyAttemptSent",
+      $ref: "#/components/schemas/EventVerifyAttemptSentWritable",
     },
     {
       $ref: "#/components/schemas/EventVerifyAttemptUndelivered",
@@ -69303,7 +70117,8 @@ export const WebhookEventWritableSchema = {
         "#/components/schemas/EventSMSSuppressionCreated",
       "verify.attempt.delivered":
         "#/components/schemas/EventVerifyAttemptDelivered",
-      "verify.attempt.sent": "#/components/schemas/EventVerifyAttemptSent",
+      "verify.attempt.sent":
+        "#/components/schemas/EventVerifyAttemptSentWritable",
       "verify.attempt.undelivered":
         "#/components/schemas/EventVerifyAttemptUndelivered",
       "verify.verification.created":
@@ -72817,6 +73632,27 @@ export const VerificationCheckResultWritableSchema = {
       $ref: "#/components/schemas/VerificationWritable",
     },
   },
+} as const;
+
+export const VerificationListWritableSchema = {
+  allOf: [
+    {
+      type: "object",
+      required: ["data"],
+      properties: {
+        data: {
+          type: "array",
+          description: "Page of verification objects.",
+          items: {
+            $ref: "#/components/schemas/VerificationWritable",
+          },
+        },
+      },
+    },
+    {
+      $ref: "#/components/schemas/_ListEnvelope",
+    },
+  ],
 } as const;
 
 export const WhatsAppCallingPermissionWritableSchema = {
@@ -78216,6 +79052,289 @@ export const EmailCompetitiveExploreCampaignListWritableSchema = {
   ],
 } as const;
 
+export const EmailCompetitiveExploreOverlapWritableSchema = {
+  description:
+    "The audience a domain shares with each named domain the panel could compare it with, strongest overlap first. Named domains the panel did not answer for are listed in `missing` and were not charged.\n",
+  example: {
+    domain: "mail.jcrew.com",
+    recipient_count: 265,
+    data: [
+      {
+        domain: "email.oldnavy.com",
+        overlap_rate: 0.317,
+        recipient_count: 84,
+        read_rate: 0.21,
+      },
+    ],
+    missing: ["e.loft.com"],
+    fetched_at: "2026-12-03T09:00:00Z",
+    replayed: false,
+    cost: {
+      amount: "0.05",
+      currency_code: "USD",
+    },
+  },
+  unevaluatedProperties: false,
+  readOnly: true,
+  allOf: [
+    {
+      type: "object",
+      required: ["domain", "recipient_count", "data", "missing"],
+      properties: {
+        domain: {
+          type: "string",
+          minLength: 1,
+          description:
+            "The subject domain, lowercased and without a trailing dot.",
+          example: "mail.jcrew.com",
+        },
+        recipient_count: {
+          type: "integer",
+          format: "int64",
+          minimum: 0,
+          description:
+            "Panel members who receive the subject domain's email, the base each `overlap_rate` is a fraction of. A count of the panel's sample, not projected.\n",
+          example: 265,
+        },
+        data: {
+          type: "array",
+          maxItems: 20,
+          description:
+            "One row per named domain the panel compared, strongest overlap first.",
+          items: {
+            $ref: "#/components/schemas/EmailCompetitiveExploreAudienceRow",
+          },
+        },
+        missing: {
+          type: "array",
+          maxItems: 20,
+          description:
+            "Named domains the panel did not answer for, sorted. They were not charged and counted no exploration day. The panel does not say why, so one listed here may be a domain it has never seen or one it could not compare.\n",
+          items: {
+            type: "string",
+            minLength: 1,
+          },
+          example: ["e.loft.com"],
+        },
+      },
+    },
+  ],
+} as const;
+
+export const EmailCompetitiveExploreCompetingAudiencesWritableSchema = {
+  description:
+    "The domains whose audiences overlap most with a domain's, strongest first: at most 100, each sharing at least 10% of its panel recipients.\n",
+  example: {
+    domain: "mail.jcrew.com",
+    recipient_count: 265,
+    data: [
+      {
+        domain: "email.oldnavy.com",
+        overlap_rate: 0.317,
+        recipient_count: 84,
+        read_rate: 0.21,
+      },
+      {
+        domain: "email.gapfactory.com",
+        overlap_rate: 0.211,
+        recipient_count: 56,
+        read_rate: null,
+      },
+    ],
+    own_results_excluded: false,
+    fetched_at: "2026-12-03T09:00:00Z",
+    replayed: false,
+    cost: {
+      amount: "0.05",
+      currency_code: "USD",
+    },
+  },
+  unevaluatedProperties: false,
+  readOnly: true,
+  allOf: [
+    {
+      type: "object",
+      required: ["domain", "recipient_count", "data", "own_results_excluded"],
+      properties: {
+        domain: {
+          type: "string",
+          minLength: 1,
+          description:
+            "The subject domain, lowercased and without a trailing dot.",
+          example: "mail.jcrew.com",
+        },
+        recipient_count: {
+          type: "integer",
+          format: "int64",
+          minimum: 0,
+          description:
+            "Panel members who receive the subject domain's email, the base each `overlap_rate` is a fraction of. A count of the panel's sample, not projected.\n",
+          example: 265,
+        },
+        data: {
+          type: "array",
+          maxItems: 100,
+          description:
+            "The competing domains, strongest overlap first. Domains the workspace watches are included; its own domains are left out. Empty when no domain shares 10% of the audience, which is still a charged answer.\n",
+          items: {
+            $ref: "#/components/schemas/EmailCompetitiveExploreAudienceRow",
+          },
+        },
+        own_results_excluded: {
+          type: "boolean",
+          description:
+            "Whether domains of the workspace's own were left out. The answer is charged either way. Own sending is outside Competitive Insights; Inbox Insights covers the workspace's verified sending domains.",
+          example: false,
+        },
+      },
+    },
+  ],
+} as const;
+
+export const EmailCompetitiveExploreResearchBrandWritableSchema = {
+  type: "object",
+  additionalProperties: false,
+  readOnly: true,
+  description:
+    "The panel brand a researched domain belongs to, with the brand's volume and email service providers. Every figure is the whole brand's.\n",
+  required: ["brand_id", "name", "projected_volume_average", "esps"],
+  properties: {
+    brand_id: {
+      $ref: "#/components/schemas/EmailCompetitiveBrandID",
+    },
+    name: {
+      type: "string",
+      minLength: 1,
+      description: "The brand's name.",
+      example: "J. Crew",
+    },
+    projected_volume_average: {
+      type: "integer",
+      format: "int64",
+      minimum: 0,
+      description:
+        "The brand's average daily projected email volume over the last 30 days: an average, not a total, and not comparable with the volume Measure reports. Every domain of one brand repeats the same figure, so never add rows together. It covers the whole brand, which can include the workspace's own sending when it shares the brand.\n",
+      example: 7600439,
+    },
+    esps: {
+      type: "array",
+      description:
+        "The email service providers the panel has detected for the brand. Often empty even for a brand that sends through one, so an empty list does not mean none.\n",
+      items: {
+        $ref: "#/components/schemas/EmailCompetitiveExploreEspRefWritable",
+      },
+    },
+  },
+} as const;
+
+export const EmailCompetitiveExploreResearchRowWritableSchema = {
+  type: "object",
+  additionalProperties: false,
+  readOnly: true,
+  description: "One researched domain.",
+  required: ["domain", "in_panel", "brands"],
+  properties: {
+    domain: {
+      type: "string",
+      minLength: 1,
+      description: "The domain, lowercased and without a trailing dot.",
+      example: "mail.jcrew.com",
+    },
+    in_panel: {
+      type: "boolean",
+      description:
+        "Whether the panel knows the domain. A domain it does not know has no brands and is still part of the charged answer.\n",
+      example: true,
+    },
+    brands: {
+      type: "array",
+      description: "The brands the panel files the domain under, usually one.",
+      items: {
+        $ref: "#/components/schemas/EmailCompetitiveExploreResearchBrandWritable",
+      },
+    },
+  },
+} as const;
+
+export const EmailCompetitiveExploreDomainResearchWritableSchema = {
+  description:
+    "The brand, average volume and email service providers of each researched domain, sorted by domain.\n",
+  example: {
+    period: {
+      from: "2026-11-03",
+      to: "2026-12-02",
+    },
+    data: [
+      {
+        domain: "e.jcrew.com",
+        in_panel: true,
+        brands: [
+          {
+            brand_id: "7558",
+            name: "J. Crew",
+            projected_volume_average: 7600439,
+            esps: [],
+          },
+        ],
+      },
+      {
+        domain: "mail.jcrew.com",
+        in_panel: true,
+        brands: [
+          {
+            brand_id: "7558",
+            name: "J. Crew",
+            projected_volume_average: 7600439,
+            esps: [],
+          },
+        ],
+      },
+      {
+        domain: "news.unknown-sender.com",
+        in_panel: false,
+        brands: [],
+      },
+    ],
+    own_results_excluded: false,
+    fetched_at: "2026-12-03T09:00:00Z",
+    replayed: false,
+    cost: {
+      amount: "0.25",
+      currency_code: "USD",
+    },
+  },
+  unevaluatedProperties: false,
+  readOnly: true,
+  allOf: [
+    {
+      type: "object",
+      required: ["period", "data", "own_results_excluded"],
+      properties: {
+        period: {
+          description:
+            "The requested 30-day UTC window, ending at the start of the fetch date.",
+          $ref: "#/components/schemas/EmailCompetitiveExplorePeriod",
+        },
+        data: {
+          type: "array",
+          maxItems: 100,
+          description:
+            "One row per researched domain, sorted by domain. Domains of the workspace's own are left out.\n",
+          items: {
+            $ref: "#/components/schemas/EmailCompetitiveExploreResearchRowWritable",
+          },
+        },
+        own_results_excluded: {
+          type: "boolean",
+          description:
+            "Whether own domains were left out of the delivered answer, including domains excluded when a saved answer was first fetched. Replay does not fetch rows omitted earlier. The answer is charged either way. Own sending is outside Competitive Insights; Inbox Insights covers the workspace's verified sending domains.",
+          example: false,
+        },
+      },
+    },
+  ],
+} as const;
+
 export const EmailCompetitiveExploreCampaignSearchListWritableSchema = {
   description:
     "One page of the campaigns a search found across every sender the panel observed, newest first by when the panel first saw them. Pages follow the panel's own page numbers over the window and filters the first page pinned: `next_cursor` and `prev_cursor` name the next and previous page, `refresh_cursor` is always null, and a cursor keeps the size of the first page.\n",
@@ -82142,6 +83261,75 @@ export const EventSMSUndeliveredWritableSchema = {
     },
     data: {
       $ref: "#/components/schemas/EventSMSUndeliveredDataWritable",
+    },
+  },
+} as const;
+
+export const EventVerifyAttemptSentDataWritableSchema = {
+  type: "object",
+  description: "Payload of the verify.attempt.sent event.",
+  allOf: [
+    {
+      $ref: "#/components/schemas/EventVerifyBase",
+    },
+    {
+      type: "object",
+      required: ["channel", "address", "from", "sent_at"],
+      properties: {
+        channel: {
+          $ref: "#/components/schemas/VerificationChannel",
+          description: "The channel this attempt was sent on.",
+          example: "sms",
+        },
+        address: {
+          type: "string",
+          minLength: 1,
+          description:
+            "The single address this attempt was dispatched to, an E.164 phone number or an email address.",
+          example: "+14155550100",
+        },
+        from: {
+          type: ["string", "null"],
+          description:
+            "The sender the passcode was sent from: a phone number, alphanumeric sender ID, short code, or email address. Null when the channel exposes no sender. Always null for Flash Call; its full caller number contains the code and is never exposed. Read flash_call for the redacted prompt.",
+          example: "29999",
+        },
+        sent_at: {
+          type: "string",
+          minLength: 1,
+          format: "date-time",
+          description:
+            "Time the passcode was dispatched or the Flash Call was accepted for placement.",
+          example: "2026-07-24T12:00:01Z",
+        },
+      },
+    },
+  ],
+} as const;
+
+export const EventVerifyAttemptSentWritableSchema = {
+  type: "object",
+  additionalProperties: false,
+  description:
+    "A one-time passcode was dispatched to the recipient on a channel.",
+  required: ["type", "timestamp", "data"],
+  properties: {
+    type: {
+      type: "string",
+      minLength: 1,
+      enum: ["verify.attempt.sent"],
+      description: "Event type.",
+      example: "verify.attempt.sent",
+    },
+    timestamp: {
+      type: "string",
+      minLength: 1,
+      format: "date-time",
+      description: "Time the passcode was dispatched.",
+      example: "2026-07-24T12:00:01Z",
+    },
+    data: {
+      $ref: "#/components/schemas/EventVerifyAttemptSentDataWritable",
     },
   },
 } as const;

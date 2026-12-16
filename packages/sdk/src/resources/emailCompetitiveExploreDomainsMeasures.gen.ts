@@ -10,15 +10,15 @@ export type EmailCompetitiveExploreDomainsMeasuresGetQuery = NonNullable<GetEmai
 export class EmailCompetitiveExploreDomainsMeasuresResource extends Resource {
   /**
    * Charged one unit per requested metric, including empty results. Ask only for
-needed metrics. First call
-`email.competitive.explore.estimate`, passing `operation=measure` and the same
-`domain`, `metrics`, `from` and `to` (not `refresh`), and ask the
-person before spending more than 1 in the wallet currency. The answer's `cost` equals the estimate's
-`price.net_amount` before tax; the wallet pays `price.gross_amount` including tax.
-A charged answer replays free within 24 hours (`replayed`). Use `refresh=true`
-for newer figures. A metric with `status: unavailable` could not be read; that answer
-was not charged or saved, so a retry reads the panel again and is charged if it
-comes back whole.
+needed metrics. Price it first with `email.competitive.explore.estimate_read`,
+passing `operation=measure` and the same `domain`, `metrics`, `from` and
+`to` (not `refresh`), and ask the person before spending more than 1 in the
+wallet currency. Its `cost` is the estimate's `price.net_amount`; the wallet
+pays `price.gross_amount`, tax included. A charged answer replays free
+within 24 hours (`replayed`). Use `refresh=true` for newer figures. A metric
+with `status: unavailable` could not be read; that answer was not charged or
+saved, so a retry reads the panel again and is charged if it comes back
+whole.
 
 Take the domain from `email.competitive.explore.brands.get`, after finding the
 brand with `email.competitive.explore.search`. Rates are fractions. Cadence
@@ -43,9 +43,12 @@ when it is in another currency than the wallet. This is not
    * @example Measure a domain's volume and placement
    * // Requires competitive:read permission in the target workspace.
    * // Charged one unit per metric: price it first with explore.estimate.
-   * const measures = await bird.email.competitive.explore.domains.measures.get("e.jcrew.com", {
-   *   metrics: ["volume", "placement"],
-   * });
+   * const measures = await bird.email.competitive.explore.domains.measures.get(
+   *   "e.jcrew.com",
+   *   {
+   *     metrics: ["volume", "placement"],
+   *   },
+   * );
    * console.log(measures.volume?.total, measures.placement?.providers);
    */
   get(domain: string, query: EmailCompetitiveExploreDomainsMeasuresGetQuery, options?: RequestOptions): APIPromise<EmailCompetitiveExploreMeasures> {

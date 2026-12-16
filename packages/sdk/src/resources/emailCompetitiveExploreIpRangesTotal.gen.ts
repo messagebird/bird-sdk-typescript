@@ -10,7 +10,7 @@ export type EmailCompetitiveExploreIpRangesTotalGetQuery = NonNullable<GetEmailC
 export class EmailCompetitiveExploreIpRangesTotalResource extends Resource {
   /**
    * Charged one unit, even when the range had no traffic (all zeros). Price it first
-with `email.competitive.explore.estimate` (`operation=ip_range_total`, the same
+with `email.competitive.explore.estimate_read` (`operation=ip_range_total`, the same
 `start_ip`, `last_block`, `from` and `to`) and ask the person before
 spending more than 1 in the wallet currency. A repeat within 24 hours replays free (`replayed`).
 
@@ -32,7 +32,10 @@ passed; an organization admin must raise it.
    * @example Read a range's total volume
    * // Requires competitive:read permission in the target workspace.
    * // Charged one unit: price it first with explore.estimate.
-   * const total = await bird.email.competitive.explore.ipRanges.total.get("13.110.210.0", { last_block: 255 });
+   * const total = await bird.email.competitive.explore.ipRanges.total.get(
+   *   "13.110.210.0",
+   *   { last_block: 255 },
+   * );
    * console.log(total.projected_inbox, total.projected_spam);
    */
   get(startIp: string, query: EmailCompetitiveExploreIpRangesTotalGetQuery, options?: RequestOptions): APIPromise<EmailCompetitiveExploreIpRangeTotal> {

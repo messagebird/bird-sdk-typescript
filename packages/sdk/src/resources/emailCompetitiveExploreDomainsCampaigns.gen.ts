@@ -10,7 +10,7 @@ export type EmailCompetitiveExploreDomainsCampaignsListQuery = NonNullable<ListE
 export class EmailCompetitiveExploreDomainsCampaignsResource extends Resource {
   /**
    * Charged one unit per page, even when the page is empty. Price the first page
-with `email.competitive.explore.estimate` (`operation=domain_campaigns`, the
+with `email.competitive.explore.estimate_read` (`operation=domain_campaigns`, the
 same `domain`, `from` and `to`) and ask the person before spending
 more than 1 in the wallet currency. Each further page is charged one unit again. A repeat within 24
 hours replays free (`replayed`); pass `refresh=true` only when newer campaigns
@@ -41,7 +41,10 @@ domain is the workspace's own. `E24016`: the panel does not know the domain.
    * @example Read one page of a domain's newest campaigns
    * // Requires competitive:read permission in the target workspace.
    * // Each page is charged one unit: price it first with explore.estimate, then read one page.
-   * const page = await bird.email.competitive.explore.domains.campaigns.list("e.jcrew.com", { limit: 25 });
+   * const page = await bird.email.competitive.explore.domains.campaigns.list(
+   *   "e.jcrew.com",
+   *   { limit: 25 },
+   * );
    * for (const campaign of page.data) console.log(campaign.id, campaign.subject);
    * // The next page is another charged read: pass page.next_cursor as starting_after to buy it.
    */

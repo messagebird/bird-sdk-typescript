@@ -35,10 +35,16 @@ caller's monthly spend cap would be passed.
    * @example Iterate campaigns across cursor pages
    * // Requires competitive:read permission in the target workspace.
    * const watchlist = await bird.email.competitive.watchlist.get({ range: 30 });
-   * const entry = watchlist.data.find((row) => row.name === "Everlane" && row.watchlist_brand_id);
-   * if (!entry?.watchlist_brand_id) throw new Error("Add Everlane to the watchlist first");
+   * const entry = watchlist.data.find(
+   *   (row) => row.name === "Everlane" && row.watchlist_brand_id,
+   * );
+   * if (!entry?.watchlist_brand_id)
+   *   throw new Error("Add Everlane to the watchlist first");
    * const watchlistBrandId = entry.watchlist_brand_id;
-   * for await (const campaign of bird.email.competitive.watchlist.brands.campaigns.list(watchlistBrandId, { range: 30, limit: 25 })) {
+   * for await (const campaign of bird.email.competitive.watchlist.brands.campaigns.list(
+   *   watchlistBrandId,
+   *   { range: 30, limit: 25 },
+   * )) {
    *   console.log(campaign.id);
    * }
    */
@@ -65,13 +71,22 @@ caller's monthly spend cap would be passed.
    * @example Use a campaign ID without converting it to a number
    * // Requires competitive:read permission in the target workspace.
    * const watchlist = await bird.email.competitive.watchlist.get({ range: 30 });
-   * const entry = watchlist.data.find((row) => row.name === "Everlane" && row.watchlist_brand_id);
-   * if (!entry?.watchlist_brand_id) throw new Error("Add Everlane to the watchlist first");
+   * const entry = watchlist.data.find(
+   *   (row) => row.name === "Everlane" && row.watchlist_brand_id,
+   * );
+   * if (!entry?.watchlist_brand_id)
+   *   throw new Error("Add Everlane to the watchlist first");
    * const watchlistBrandId = entry.watchlist_brand_id;
-   * const page = await bird.email.competitive.watchlist.brands.campaigns.list(watchlistBrandId, { range: 30, limit: 1 });
+   * const page = await bird.email.competitive.watchlist.brands.campaigns.list(
+   *   watchlistBrandId,
+   *   { range: 30, limit: 1 },
+   * );
    * const campaign = page.data[0];
    * if (!campaign) throw new Error("No captured campaigns");
-   * const report = await bird.email.competitive.watchlist.brands.campaigns.get(watchlistBrandId, campaign.id);
+   * const report = await bird.email.competitive.watchlist.brands.campaigns.get(
+   *   watchlistBrandId,
+   *   campaign.id,
+   * );
    * console.log(report);
    */
   get(watchlistBrandId: string, campaignId: string, query?: EmailCompetitiveWatchlistBrandsCampaignsGetQuery, options?: RequestOptions): APIPromise<EmailCompetitiveCampaignDetail> {

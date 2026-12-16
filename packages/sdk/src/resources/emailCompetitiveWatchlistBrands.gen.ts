@@ -27,7 +27,9 @@ Reuse an idempotency key when retrying the same addition.
    * const matches = await bird.email.competitive.brands.search({ q: "Everlane" });
    * const match = matches.data.find((brand) => brand.name === "Everlane");
    * if (!match) throw new Error("No exact Everlane match");
-   * const entry = await bird.email.competitive.watchlist.brands.create({ brand_id: match.brand_id });
+   * const entry = await bird.email.competitive.watchlist.brands.create({
+   *   brand_id: match.brand_id,
+   * });
    * console.log(entry.id);
    */
   create(params: EmailCompetitiveWatchlistBrandsCreateParams, options?: RequestOptions): APIPromise<EmailCompetitiveWatchlistBrand> {
@@ -45,8 +47,11 @@ removed at once.
    * @example Remove the selected competitor
    * // Requires competitive:write permission in the target workspace.
    * const watchlist = await bird.email.competitive.watchlist.get({ range: 30 });
-   * const entry = watchlist.data.find((row) => row.name === "Everlane" && row.watchlist_brand_id);
-   * if (!entry?.watchlist_brand_id) throw new Error("Add Everlane to the watchlist first");
+   * const entry = watchlist.data.find(
+   *   (row) => row.name === "Everlane" && row.watchlist_brand_id,
+   * );
+   * if (!entry?.watchlist_brand_id)
+   *   throw new Error("Add Everlane to the watchlist first");
    * const watchlistBrandId = entry.watchlist_brand_id;
    * await bird.email.competitive.watchlist.brands.delete(watchlistBrandId);
    */
@@ -75,10 +80,16 @@ caller's monthly spend cap would be passed.
    * @example Read one watched brand
    * // Requires competitive:read permission in the target workspace.
    * const watchlist = await bird.email.competitive.watchlist.get({ range: 30 });
-   * const entry = watchlist.data.find((row) => row.name === "Everlane" && row.watchlist_brand_id);
-   * if (!entry?.watchlist_brand_id) throw new Error("Add Everlane to the watchlist first");
+   * const entry = watchlist.data.find(
+   *   (row) => row.name === "Everlane" && row.watchlist_brand_id,
+   * );
+   * if (!entry?.watchlist_brand_id)
+   *   throw new Error("Add Everlane to the watchlist first");
    * const watchlistBrandId = entry.watchlist_brand_id;
-   * const report = await bird.email.competitive.watchlist.brands.get(watchlistBrandId, { range: 30 });
+   * const report = await bird.email.competitive.watchlist.brands.get(
+   *   watchlistBrandId,
+   *   { range: 30 },
+   * );
    * console.log(report);
    */
   get(watchlistBrandId: string, query?: EmailCompetitiveWatchlistBrandsGetQuery, options?: RequestOptions): APIPromise<EmailCompetitiveBrandProfile> {
@@ -106,10 +117,16 @@ caller's monthly spend cap would be passed.
    * @example Read its send-time distribution
    * // Requires competitive:read permission in the target workspace.
    * const watchlist = await bird.email.competitive.watchlist.get({ range: 30 });
-   * const entry = watchlist.data.find((row) => row.name === "Everlane" && row.watchlist_brand_id);
-   * if (!entry?.watchlist_brand_id) throw new Error("Add Everlane to the watchlist first");
+   * const entry = watchlist.data.find(
+   *   (row) => row.name === "Everlane" && row.watchlist_brand_id,
+   * );
+   * if (!entry?.watchlist_brand_id)
+   *   throw new Error("Add Everlane to the watchlist first");
    * const watchlistBrandId = entry.watchlist_brand_id;
-   * const report = await bird.email.competitive.watchlist.brands.sendTime(watchlistBrandId, { timezone: "UTC" });
+   * const report = await bird.email.competitive.watchlist.brands.sendTime(
+   *   watchlistBrandId,
+   *   { timezone: "UTC" },
+   * );
    * console.log(report);
    */
   sendTime(watchlistBrandId: string, query?: EmailCompetitiveWatchlistBrandsSendTimeQuery, options?: RequestOptions): APIPromise<EmailCompetitiveSendTimeGrid> {

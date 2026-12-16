@@ -1306,6 +1306,7 @@ export type VerificationAttemptFailureReasonValue = (typeof VerificationAttemptF
  */
 export const VerificationChannel = {
   Email: "email",
+  FlashCall: "flash_call",
   Sms: "sms",
   Telegram: "telegram",
   Voice: "voice",
@@ -1314,6 +1315,22 @@ export const VerificationChannel = {
 
 /** A known VerificationChannel value. */
 export type VerificationChannelValue = (typeof VerificationChannel)[keyof typeof VerificationChannel];
+
+/**
+ * Values of VerificationPasscodeChannel known at this SDK version. The wire value is an open
+ * string: a value added by a newer server deserializes unchanged, so switch on
+ * these with a `default` branch rather than treating the set as closed.
+ */
+export const VerificationPasscodeChannel = {
+  Email: "email",
+  Sms: "sms",
+  Telegram: "telegram",
+  Voice: "voice",
+  Whatsapp: "whatsapp",
+} as const;
+
+/** A known VerificationPasscodeChannel value. */
+export type VerificationPasscodeChannelValue = (typeof VerificationPasscodeChannel)[keyof typeof VerificationPasscodeChannel];
 
 /**
  * Values of VerificationTerminalReason known at this SDK version. The wire value is an open

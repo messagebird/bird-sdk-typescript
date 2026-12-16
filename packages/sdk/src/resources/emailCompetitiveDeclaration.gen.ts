@@ -52,7 +52,11 @@ checked, or ask which verified domain their company sends from.
    * // Requires competitive:read permission in the target workspace.
    * const found = await bird.email.competitive.declaration.suggestions();
    * for (const company of found.suggestions) {
-   *   console.log(company.company_id, company.company_name, company.anchor_domains);
+   *   console.log(
+   *     company.company_id,
+   *     company.company_name,
+   *     company.anchor_domains,
+   *   );
    * }
    */
   suggestions(options?: RequestOptions): APIPromise<EmailCompetitiveDeclarationSuggestions> {
@@ -84,7 +88,9 @@ user's confirmation.
    * @example Declare a suggested company
    * // Requires competitive:write permission in the target workspace.
    * const found = await bird.email.competitive.declaration.suggestions();
-   * const company = found.suggestions.find((s) => s.company_name === "Acme Group");
+   * const company = found.suggestions.find(
+   *   (s) => s.company_name === "Acme Group",
+   * );
    * if (!company) throw new Error("Acme Group is not among the suggestions");
    * const declaration = await bird.email.competitive.declaration.set({
    *   status: "in_panel",

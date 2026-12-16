@@ -10,7 +10,7 @@ export type EmailCompetitiveExploreIpsGetQuery = NonNullable<GetEmailCompetitive
 export class EmailCompetitiveExploreIpsResource extends Resource {
   /**
    * Charged one unit, even when the address had little traffic. Price it first with
-`email.competitive.explore.estimate` (`operation=ip`, the same `ip`, `from`
+`email.competitive.explore.estimate_read` (`operation=ip`, the same `ip`, `from`
 and `to`) and ask the person before spending more than 1 in the wallet currency. A repeat
 within 24 hours replays free (`replayed`); pass `refresh=true` only when newer
 figures are needed.

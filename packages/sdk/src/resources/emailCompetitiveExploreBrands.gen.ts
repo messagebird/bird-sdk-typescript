@@ -20,6 +20,8 @@ Decide on a new rental with `email.competitive.brands.search`. Needs the
 workspace's company declared (`E24011`). A brand the panel reports unknown
 is `E24016`, but the panel may instead return no domains, so an empty list
 does not prove the brand exists.
+Explore reads of a domain are charged, so ask before spending more
+than 1 in the wallet currency.
    *
    * @example List the domains a brand sends from
    * // Requires competitive:read permission in the target workspace.

@@ -21,7 +21,10 @@ prove the industry exists.
    * // Requires competitive:read permission in the target workspace.
    * // An industry can hold over a thousand brands; this stops after the first hundred.
    * let seen = 0;
-   * for await (const brand of bird.email.competitive.explore.industries.brands.list("8", { limit: 100 })) {
+   * for await (const brand of bird.email.competitive.explore.industries.brands.list(
+   *   "8",
+   *   { limit: 100 },
+   * )) {
    *   console.log(brand.brand_id, brand.name);
    *   if (++seen === 100) break;
    * }

@@ -4,7 +4,9 @@ import { EmailCompetitiveExploreBrandsResource } from "./emailCompetitiveExplore
 import { EmailCompetitiveExploreCampaignsResource } from "./emailCompetitiveExploreCampaigns.gen.js";
 import { EmailCompetitiveExploreCompaniesBrandsResource } from "./emailCompetitiveExploreCompaniesBrands.gen.js";
 import { EmailCompetitiveExploreDomainsCampaignsResource } from "./emailCompetitiveExploreDomainsCampaigns.gen.js";
+import { EmailCompetitiveExploreDomainsCompetingAudiencesResource } from "./emailCompetitiveExploreDomainsCompetingAudiences.gen.js";
 import { EmailCompetitiveExploreDomainsMeasuresResource } from "./emailCompetitiveExploreDomainsMeasures.gen.js";
+import { EmailCompetitiveExploreDomainsOverlapResource } from "./emailCompetitiveExploreDomainsOverlap.gen.js";
 import { EmailCompetitiveExploreIndustriesBrandsResource } from "./emailCompetitiveExploreIndustriesBrands.gen.js";
 import { EmailCompetitiveExploreIpRangesIpsResource } from "./emailCompetitiveExploreIpRangesIps.gen.js";
 import { EmailCompetitiveExploreIpRangesTotalResource } from "./emailCompetitiveExploreIpRangesTotal.gen.js";
@@ -19,14 +21,18 @@ export class EmailCompetitiveExploreCompaniesResource {
   }
 }
 
-/** A domain's charged reads — `bird.email.competitive.explore.domains.campaigns.list(...)` and `.measures.get(...)`. */
+/** A domain's charged reads — `bird.email.competitive.explore.domains.measures.get(...)`, `.campaigns.list(...)`, `.overlap.get(...)` and `.competingAudiences.get(...)`. */
 export class EmailCompetitiveExploreDomainsResource {
   readonly campaigns: EmailCompetitiveExploreDomainsCampaignsResource;
+  readonly competingAudiences: EmailCompetitiveExploreDomainsCompetingAudiencesResource;
   readonly measures: EmailCompetitiveExploreDomainsMeasuresResource;
+  readonly overlap: EmailCompetitiveExploreDomainsOverlapResource;
 
   constructor(...args: ConstructorParameters<typeof Resource>) {
     this.campaigns = new EmailCompetitiveExploreDomainsCampaignsResource(...args);
+    this.competingAudiences = new EmailCompetitiveExploreDomainsCompetingAudiencesResource(...args);
     this.measures = new EmailCompetitiveExploreDomainsMeasuresResource(...args);
+    this.overlap = new EmailCompetitiveExploreDomainsOverlapResource(...args);
   }
 }
 

@@ -375,35 +375,52 @@ export async function insights_email_competitive_watchlist_brands_create() {
   const matches = await bird.email.competitive.brands.search({ q: "Everlane" });
   const match = matches.data.find((brand) => brand.name === "Everlane");
   if (!match) throw new Error("No exact Everlane match");
-  const entry = await bird.email.competitive.watchlist.brands.create({ brand_id: match.brand_id });
+  const entry = await bird.email.competitive.watchlist.brands.create({
+    brand_id: match.brand_id,
+  });
   console.log(entry.id);
 }
 
 export async function insights_email_competitive_watchlist_brands_get() {
   // Requires competitive:read permission in the target workspace.
   const watchlist = await bird.email.competitive.watchlist.get({ range: 30 });
-  const entry = watchlist.data.find((row) => row.name === "Everlane" && row.watchlist_brand_id);
-  if (!entry?.watchlist_brand_id) throw new Error("Add Everlane to the watchlist first");
+  const entry = watchlist.data.find(
+    (row) => row.name === "Everlane" && row.watchlist_brand_id,
+  );
+  if (!entry?.watchlist_brand_id)
+    throw new Error("Add Everlane to the watchlist first");
   const watchlistBrandId = entry.watchlist_brand_id;
-  const report = await bird.email.competitive.watchlist.brands.get(watchlistBrandId, { range: 30 });
+  const report = await bird.email.competitive.watchlist.brands.get(
+    watchlistBrandId,
+    { range: 30 },
+  );
   console.log(report);
 }
 
 export async function insights_email_competitive_watchlist_brands_sendTime() {
   // Requires competitive:read permission in the target workspace.
   const watchlist = await bird.email.competitive.watchlist.get({ range: 30 });
-  const entry = watchlist.data.find((row) => row.name === "Everlane" && row.watchlist_brand_id);
-  if (!entry?.watchlist_brand_id) throw new Error("Add Everlane to the watchlist first");
+  const entry = watchlist.data.find(
+    (row) => row.name === "Everlane" && row.watchlist_brand_id,
+  );
+  if (!entry?.watchlist_brand_id)
+    throw new Error("Add Everlane to the watchlist first");
   const watchlistBrandId = entry.watchlist_brand_id;
-  const report = await bird.email.competitive.watchlist.brands.sendTime(watchlistBrandId, { timezone: "UTC" });
+  const report = await bird.email.competitive.watchlist.brands.sendTime(
+    watchlistBrandId,
+    { timezone: "UTC" },
+  );
   console.log(report);
 }
 
 export async function insights_email_competitive_watchlist_brands_delete() {
   // Requires competitive:write permission in the target workspace.
   const watchlist = await bird.email.competitive.watchlist.get({ range: 30 });
-  const entry = watchlist.data.find((row) => row.name === "Everlane" && row.watchlist_brand_id);
-  if (!entry?.watchlist_brand_id) throw new Error("Add Everlane to the watchlist first");
+  const entry = watchlist.data.find(
+    (row) => row.name === "Everlane" && row.watchlist_brand_id,
+  );
+  if (!entry?.watchlist_brand_id)
+    throw new Error("Add Everlane to the watchlist first");
   const watchlistBrandId = entry.watchlist_brand_id;
   await bird.email.competitive.watchlist.brands.delete(watchlistBrandId);
 }
@@ -417,16 +434,24 @@ export async function insights_email_competitive_watchlist_notable() {
 export async function insights_email_competitive_volumeSeries() {
   // Requires competitive:read permission in the target workspace.
   const watchlist = await bird.email.competitive.watchlist.get({ range: 30 });
-  const entry = watchlist.data.find((row) => row.name === "Everlane" && row.watchlist_brand_id);
-  if (!entry?.watchlist_brand_id) throw new Error("Add Everlane to the watchlist first");
+  const entry = watchlist.data.find(
+    (row) => row.name === "Everlane" && row.watchlist_brand_id,
+  );
+  if (!entry?.watchlist_brand_id)
+    throw new Error("Add Everlane to the watchlist first");
   const watchlistBrandId = entry.watchlist_brand_id;
-  const report = await bird.email.competitive.volumeSeries({ range: 30, brand_ids: [watchlistBrandId] });
+  const report = await bird.email.competitive.volumeSeries({
+    range: 30,
+    brand_ids: [watchlistBrandId],
+  });
   console.log(report);
 }
 
 export async function insights_email_competitive_pricingEstimate() {
   // Requires competitive:read permission in the target workspace.
-  const estimate = await bird.email.competitive.pricingEstimate({ operation: "watchlist" });
+  const estimate = await bird.email.competitive.pricingEstimate({
+    operation: "watchlist",
+  });
   console.log(estimate);
 }
 
@@ -440,14 +465,20 @@ export async function insights_email_competitive_declaration_suggestions() {
   // Requires competitive:read permission in the target workspace.
   const found = await bird.email.competitive.declaration.suggestions();
   for (const company of found.suggestions) {
-    console.log(company.company_id, company.company_name, company.anchor_domains);
+    console.log(
+      company.company_id,
+      company.company_name,
+      company.anchor_domains,
+    );
   }
 }
 
 export async function insights_email_competitive_declaration_set() {
   // Requires competitive:write permission in the target workspace.
   const found = await bird.email.competitive.declaration.suggestions();
-  const company = found.suggestions.find((s) => s.company_name === "Acme Group");
+  const company = found.suggestions.find(
+    (s) => s.company_name === "Acme Group",
+  );
   if (!company) throw new Error("Acme Group is not among the suggestions");
   const declaration = await bird.email.competitive.declaration.set({
     status: "in_panel",
@@ -475,7 +506,10 @@ export async function insights_email_competitive_explore_brands_get() {
 
 export async function insights_email_competitive_explore_companies_brands_list() {
   // Requires competitive:read permission in the target workspace.
-  for await (const brand of bird.email.competitive.explore.companies.brands.list("5048", { limit: 25 })) {
+  for await (const brand of bird.email.competitive.explore.companies.brands.list(
+    "5048",
+    { limit: 25 },
+  )) {
     console.log(brand.brand_id, brand.name);
   }
 }
@@ -484,7 +518,10 @@ export async function insights_email_competitive_explore_industries_brands_list(
   // Requires competitive:read permission in the target workspace.
   // An industry can hold over a thousand brands; this stops after the first hundred.
   let seen = 0;
-  for await (const brand of bird.email.competitive.explore.industries.brands.list("8", { limit: 100 })) {
+  for await (const brand of bird.email.competitive.explore.industries.brands.list(
+    "8",
+    { limit: 100 },
+  )) {
     console.log(brand.brand_id, brand.name);
     if (++seen === 100) break;
   }
@@ -492,7 +529,7 @@ export async function insights_email_competitive_explore_industries_brands_list(
 
 export async function insights_email_competitive_explore_estimate() {
   // Requires competitive:read permission in the target workspace.
-  const estimate = await bird.email.competitive.explore.estimate({
+  const estimate = await bird.email.competitive.explore.estimateRead({
     operation: "measure",
     domain: "e.jcrew.com",
     metrics: ["volume", "placement"],
@@ -506,16 +543,58 @@ export async function insights_email_competitive_explore_estimate() {
 export async function insights_email_competitive_explore_domains_measures_get() {
   // Requires competitive:read permission in the target workspace.
   // Charged one unit per metric: price it first with explore.estimate.
-  const measures = await bird.email.competitive.explore.domains.measures.get("e.jcrew.com", {
-    metrics: ["volume", "placement"],
-  });
+  const measures = await bird.email.competitive.explore.domains.measures.get(
+    "e.jcrew.com",
+    {
+      metrics: ["volume", "placement"],
+    },
+  );
   console.log(measures.volume?.total, measures.placement?.providers);
+}
+
+export async function insights_email_competitive_explore_domains_overlap_get() {
+  // Requires competitive:read permission in the target workspace.
+  // Charged one unit per named domain the panel answers for: price it first with explore.estimate.
+  const overlap = await bird.email.competitive.explore.domains.overlap.get(
+    "mail.jcrew.com",
+    {
+      with: ["email.oldnavy.com", "e.loft.com"],
+    },
+  );
+  for (const row of overlap.data) console.log(row.domain, row.overlap_rate);
+  console.log("not compared:", overlap.missing);
+}
+
+export async function insights_email_competitive_explore_domains_competing_audiences_get() {
+  // Requires competitive:read permission in the target workspace.
+  // Charged one unit: price it first with explore.estimate.
+  const audiences =
+    await bird.email.competitive.explore.domains.competingAudiences.get(
+      "mail.jcrew.com",
+    );
+  for (const row of audiences.data) console.log(row.domain, row.overlap_rate);
+}
+
+export async function insights_email_competitive_explore_research() {
+  // Requires competitive:read permission in the target workspace.
+  // Charged one unit for the whole list: price it first with explore.estimateRead with operation domain_research and the same domains.
+  const research = await bird.email.competitive.explore.research({
+    domains: ["mail.jcrew.com", "e.jcrew.com", "news.unknown-sender.com"],
+  });
+  // An average per day, repeated for every domain of a brand: never add rows.
+  for (const row of research.data) {
+    for (const brand of row.brands)
+      console.log(row.domain, brand.name, brand.projected_volume_average);
+  }
 }
 
 export async function insights_email_competitive_explore_domains_campaigns_list() {
   // Requires competitive:read permission in the target workspace.
   // Each page is charged one unit: price it first with explore.estimate, then read one page.
-  const page = await bird.email.competitive.explore.domains.campaigns.list("e.jcrew.com", { limit: 25 });
+  const page = await bird.email.competitive.explore.domains.campaigns.list(
+    "e.jcrew.com",
+    { limit: 25 },
+  );
   for (const campaign of page.data) console.log(campaign.id, campaign.subject);
   // The next page is another charged read: pass page.next_cursor as starting_after to buy it.
 }
@@ -523,7 +602,8 @@ export async function insights_email_competitive_explore_domains_campaigns_list(
 export async function insights_email_competitive_explore_campaigns_get() {
   // Requires competitive:read permission in the target workspace.
   // Charged one unit: the campaign list already carries these figures.
-  const campaign = await bird.email.competitive.explore.campaigns.get("3914827265");
+  const campaign =
+    await bird.email.competitive.explore.campaigns.get("3914827265");
   console.log(campaign.subject, campaign.reach);
 }
 
@@ -531,7 +611,11 @@ export async function insights_email_competitive_explore_campaigns_search() {
   // Requires competitive:read permission in the target workspace.
   // Reads one page, charged one unit: price it first with explore.estimate. Own campaigns
   // are left out, so a page can hold fewer rows than its size.
-  const page = await bird.email.competitive.explore.campaigns.search({ subject: "winter sale", only_commercial: true, limit: 25 });
+  const page = await bird.email.competitive.explore.campaigns.search({
+    subject: "winter sale",
+    only_commercial: true,
+    limit: 25,
+  });
   for (const campaign of page.data) {
     console.log(campaign.sending_domain, campaign.subject);
   }
@@ -547,14 +631,20 @@ export async function insights_email_competitive_explore_ips_get() {
 export async function insights_email_competitive_explore_ip_ranges_total_get() {
   // Requires competitive:read permission in the target workspace.
   // Charged one unit: price it first with explore.estimate.
-  const total = await bird.email.competitive.explore.ipRanges.total.get("13.110.210.0", { last_block: 255 });
+  const total = await bird.email.competitive.explore.ipRanges.total.get(
+    "13.110.210.0",
+    { last_block: 255 },
+  );
   console.log(total.projected_inbox, total.projected_spam);
 }
 
 export async function insights_email_competitive_explore_ip_ranges_ips_list() {
   // Requires competitive:read permission in the target workspace.
   // Charged one unit for the whole range: price it first with explore.estimate.
-  const scan = await bird.email.competitive.explore.ipRanges.ips.list("13.110.210.0", { last_block: 255 });
+  const scan = await bird.email.competitive.explore.ipRanges.ips.list(
+    "13.110.210.0",
+    { last_block: 255 },
+  );
   for (const row of scan.data ?? []) {
     console.log(row.ip, row.domains);
   }
@@ -563,10 +653,16 @@ export async function insights_email_competitive_explore_ip_ranges_ips_list() {
 export async function insights_email_competitive_watchlist_brands_campaigns_list() {
   // Requires competitive:read permission in the target workspace.
   const watchlist = await bird.email.competitive.watchlist.get({ range: 30 });
-  const entry = watchlist.data.find((row) => row.name === "Everlane" && row.watchlist_brand_id);
-  if (!entry?.watchlist_brand_id) throw new Error("Add Everlane to the watchlist first");
+  const entry = watchlist.data.find(
+    (row) => row.name === "Everlane" && row.watchlist_brand_id,
+  );
+  if (!entry?.watchlist_brand_id)
+    throw new Error("Add Everlane to the watchlist first");
   const watchlistBrandId = entry.watchlist_brand_id;
-  for await (const campaign of bird.email.competitive.watchlist.brands.campaigns.list(watchlistBrandId, { range: 30, limit: 25 })) {
+  for await (const campaign of bird.email.competitive.watchlist.brands.campaigns.list(
+    watchlistBrandId,
+    { range: 30, limit: 25 },
+  )) {
     console.log(campaign.id);
   }
 }
@@ -574,13 +670,22 @@ export async function insights_email_competitive_watchlist_brands_campaigns_list
 export async function insights_email_competitive_watchlist_brands_campaigns_get() {
   // Requires competitive:read permission in the target workspace.
   const watchlist = await bird.email.competitive.watchlist.get({ range: 30 });
-  const entry = watchlist.data.find((row) => row.name === "Everlane" && row.watchlist_brand_id);
-  if (!entry?.watchlist_brand_id) throw new Error("Add Everlane to the watchlist first");
+  const entry = watchlist.data.find(
+    (row) => row.name === "Everlane" && row.watchlist_brand_id,
+  );
+  if (!entry?.watchlist_brand_id)
+    throw new Error("Add Everlane to the watchlist first");
   const watchlistBrandId = entry.watchlist_brand_id;
-  const page = await bird.email.competitive.watchlist.brands.campaigns.list(watchlistBrandId, { range: 30, limit: 1 });
+  const page = await bird.email.competitive.watchlist.brands.campaigns.list(
+    watchlistBrandId,
+    { range: 30, limit: 1 },
+  );
   const campaign = page.data[0];
   if (!campaign) throw new Error("No captured campaigns");
-  const report = await bird.email.competitive.watchlist.brands.campaigns.get(watchlistBrandId, campaign.id);
+  const report = await bird.email.competitive.watchlist.brands.campaigns.get(
+    watchlistBrandId,
+    campaign.id,
+  );
   console.log(report);
 }
 
