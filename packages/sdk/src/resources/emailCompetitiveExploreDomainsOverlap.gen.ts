@@ -17,6 +17,9 @@ and each answered domain count a registrable-domain day. Estimate with
 be lower. Ask before spending more than 1 in wallet currency. Rates are
 fractions.
 
+Before reading, set CLI `--max-retries 0` or SDK retries to zero. For one
+authorized send, stop unless you verify the transport cannot resend.
+
 Paid answers are retained for 24 hours: a match replays free
 (`replayed=true`, zero `cost` when known). Without a match, even a
 non-refresh repeat can buy again while the original finishes; this is not a

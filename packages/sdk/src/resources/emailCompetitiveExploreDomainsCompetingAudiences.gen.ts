@@ -17,6 +17,9 @@ panel recipients. Rates are fractions. Own results are excluded
 (`own_results_excluded`); watched peers remain. Compare chosen domains with
 `email.competitive.explore.domains.overlap.get`.
 
+Before reading, set CLI `--max-retries 0` or SDK retries to zero. For one
+authorized send, stop unless you verify the transport cannot resend.
+
 Paid answers are retained for 24 hours: a match replays free
 (`replayed=true`, zero `cost` when known). Without a match, even a
 non-refresh repeat can buy again while the original finishes; this is not a

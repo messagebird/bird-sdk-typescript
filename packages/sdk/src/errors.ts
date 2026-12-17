@@ -66,6 +66,8 @@ export interface ErrorDetail {
   param: string;
   /** What is wrong with this field. */
   message: string;
+  /** A stable problem code, present when one field can be refused for several reasons. */
+  code?: string;
 }
 
 /**

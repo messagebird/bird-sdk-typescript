@@ -3146,7 +3146,7 @@ export const cancelEmailBroadcast = <ThrowOnError extends boolean = false>(
 /**
  * Resume a broadcast
  *
- * Continues a `paused` broadcast using its saved template references and recipient list, skipping recipients already sent to and applying current consent and suppression checks for its saved category and Brand. If the broadcast has a `brand_id`, resuming keeps that ID; it does not select the current default. Legacy broadcasts with `brand_id: null` keep their original consent scope. Workspace-wide protections still apply. The selected Brand stays in use while the broadcast waits for funds, is paused, or resumes. It cannot be archived until the broadcast finishes or cancellation completes. Marketing broadcasts skip newly unsubscribed recipients; transactional broadcasts retain their category exemptions. Resuming does not use another broadcast from your monthly allowance. A `202` returns `status: sending`; delivery continues asynchronously. Use [get the broadcast](/docs/api/reference/get-email-broadcast) to follow progress.
+ * Continues a `paused` broadcast using its saved template references and recipient list, skipping recipients already sent to and applying current consent and suppression checks for its saved category and Brand. If the broadcast has a `brand_id`, resuming keeps that ID; it does not select the current default. Legacy broadcasts with `brand_id: null` keep their original consent scope. Workspace-wide protections still apply. The selected Brand stays in use while the broadcast waits for funds, is paused, or resumes. It cannot be archived until the broadcast finishes or cancellation completes. Marketing broadcasts skip newly unsubscribed recipients; transactional broadcasts retain their category exemptions. Resuming does not use another broadcast from your monthly allowance. Read the `status` in the `202` response. It is usually `sending` but can be `sent`, `failed`, `canceling`, or `canceled` if checking the remaining recipients finishes the broadcast during resume. If the status is `failed`, check `failure_reason`. [Get the broadcast](/docs/api/reference/get-email-broadcast) to follow delivery or see a later cancellation. If cancellation wins the race to update a paused broadcast, resume returns `409` with code `E04101`. Get the broadcast again to check its current status.
  *
  * If the broadcast first started sending at least 24 hours ago, review its message and set `confirm` to `true` to acknowledge late delivery. For older broadcasts without `started_at`, the threshold uses the send authorization time, or the creation time if neither timestamp was recorded. You can also send `confirm: true` before that threshold; it does not skip other checks. To review the message, first [get the template](/docs/api/reference/get-email-template) with the broadcast's `template.id` and check its `scope`, which the version read does not return. A `scope` of `system` marks a built-in template, whose lookups return current catalogue content; a `404` means a deleted workspace template, whose pinned version stays readable by ID. For a workspace template, use `template.id` and `template.version_id` with [get a template version](/docs/api/reference/get-email-template-version), then check `template.language` or the version's `default_language`. Both reads require `email_management:read`. Published workspace versions retain the template's own original content and remain readable by ID after template deletion, but sections they link from reusable blocks show as currently published; a deleted or reused slug cannot identify the original message. Broadcasts with frozen content keep sending that content, but older broadcasts can read the catalogue again when resumed. Neither the current lookup nor a copy of an earlier message alone proves what remaining recipients will receive. Leave the broadcast paused unless you can verify that content. Once the funding wait has ended, adding funds alone does not restart a paused broadcast: call this operation explicitly after reviewing its content.
  *
@@ -14559,6 +14559,9 @@ export const getSuppression = <ThrowOnError extends boolean = false>(
  * the previous period, how often the brand sends, inbox placement, estimated
  * read rate, audience overlap with you, and the most recent campaign seen.
  *
+ * Before reading, set CLI `--max-retries 0` or SDK retries to zero. For one
+ * authorized send, stop unless you verify the transport cannot resend.
+ *
  * Figures about a competitor are estimates from an email panel, which observes a
  * sample of real inboxes and scales what it sees up to a whole audience. They
  * are read when the answer is fetched (`fetched_at`); the panel can revise recent
@@ -14579,8 +14582,11 @@ export const getSuppression = <ThrowOnError extends boolean = false>(
  *
  * A request uses one of each covered brand's monthly included requests, and is
  * charged for brands that have none left, even when the panel holds no data for them.
- * An answer a panel failure cut short is free and uses nothing. Repeating the same request within 24 hours returns that answer
- * again for free, with `replayed` set; pass `refresh=true` to read the panel again.
+ * An answer a panel failure cut short is free and uses nothing. Without
+ * `refresh=true`, a matching answer saved for this workspace replays free for
+ * 24 hours (`replayed=true`). Overlapping requests can both charge. After a
+ * lost response, retry only if another charge is authorized. Pass
+ * `refresh=true` to read the panel again.
  * `cost` shows what the request was charged.
  *
  * A request the wallet cannot pay for is refused with `402` and not charged, as
@@ -14619,6 +14625,9 @@ export const getEmailCompetitiveWatchlist = <
  * Returns the campaigns worth a second look across every brand the workspace watches,
  * surfaced for what they did rather than for when they were sent.
  *
+ * Before reading, set CLI `--max-retries 0` or SDK retries to zero. For one
+ * authorized send, stop unless you verify the transport cannot resend.
+ *
  * Each campaign carries the signal that surfaced it: an unusually big send for its brand,
  * a campaign read unusually well for its brand, or heavy spam placement at one mailbox
  * provider. Every signal compares a campaign against its own brand's history, never
@@ -14638,8 +14647,11 @@ export const getEmailCompetitiveWatchlist = <
  *
  * A request uses one of each covered brand's monthly included requests, and is
  * charged for brands that have none left, even when the panel holds no data for them.
- * An answer a panel failure cut short is free and uses nothing. Repeating the same request within 24 hours returns that answer
- * again for free, with `replayed` set; pass `refresh=true` to read the panel again.
+ * An answer a panel failure cut short is free and uses nothing. Without
+ * `refresh=true`, a matching answer saved for this workspace replays free for
+ * 24 hours (`replayed=true`). Overlapping requests can both charge. After a
+ * lost response, retry only if another charge is authorized. Pass
+ * `refresh=true` to read the panel again.
  * `cost` shows what the request was charged.
  *
  * Brands that now send from the workspace's own domains are left out, and
@@ -14780,6 +14792,9 @@ export const deleteEmailCompetitiveWatchlistBrand = <
  * Returns one watched brand's figures for the period, together with how each mailbox
  * provider treated its mail and how that compares with your own.
  *
+ * Before reading, set CLI `--max-retries 0` or SDK retries to zero. For one
+ * authorized send, stop unless you verify the transport cannot resend.
+ *
  * The headline figures are the ones the watchlist reports for this brand, derived the same
  * way from the same fields. Estimated volume can differ very slightly between the two
  * views, because each request asks the panel about a different set of domains and the panel
@@ -14794,8 +14809,11 @@ export const deleteEmailCompetitiveWatchlistBrand = <
  *
  * A request uses one of each covered brand's monthly included requests, and is
  * charged for brands that have none left, even when the panel holds no data for them.
- * An answer a panel failure cut short is free and uses nothing. Repeating the same request within 24 hours returns that answer
- * again for free, with `replayed` set; pass `refresh=true` to read the panel again.
+ * An answer a panel failure cut short is free and uses nothing. Without
+ * `refresh=true`, a matching answer saved for this workspace replays free for
+ * 24 hours (`replayed=true`). Overlapping requests can both charge. After a
+ * lost response, retry only if another charge is authorized. Pass
+ * `refresh=true` to read the panel again.
  * `cost` shows what the request was charged.
  *
  * A brand that now sends from one of the workspace's own domains is refused with
@@ -14836,6 +14854,9 @@ export const getEmailCompetitiveBrand = <ThrowOnError extends boolean = false>(
  * the period, in the requested order. Sampled statistics describe eligible campaigns
  * in the first 100 newest panel rows for each tracked domain, independently of the page.
  *
+ * Before reading, set CLI `--max-retries 0` or SDK retries to zero. For one
+ * authorized send, stop unless you verify the transport cannot resend.
+ *
  * Each campaign is one send the panel saw reach real inboxes, so the subject and
  * timing are what the brand's subscribers received rather than anything the brand
  * published. Volume and read rate are panel estimates, read when the answer is
@@ -14848,8 +14869,11 @@ export const getEmailCompetitiveBrand = <ThrowOnError extends boolean = false>(
  *
  * A request uses one of each covered brand's monthly included requests, and is
  * charged for brands that have none left, even when the panel holds no data for them.
- * An answer a panel failure cut short is free and uses nothing. Repeating the same request within 24 hours returns that answer
- * again for free, with `replayed` set; pass `refresh=true` to read the panel again.
+ * An answer a panel failure cut short is free and uses nothing. Without
+ * `refresh=true`, a matching answer saved for this workspace replays free for
+ * 24 hours (`replayed=true`). Overlapping requests can both charge. After a
+ * lost response, retry only if another charge is authorized. Pass
+ * `refresh=true` to read the panel again.
  * `cost` shows what the request was charged.
  *
  * A brand that now sends from one of the workspace's own domains is refused with
@@ -14892,6 +14916,9 @@ export const getEmailCompetitiveBrandCampaigns = <
  * same figures the brand's campaign list gives for that campaign, so a page can open one
  * campaign without reading the whole list first.
  *
+ * Before reading, set CLI `--max-retries 0` or SDK retries to zero. For one
+ * authorized send, stop unless you verify the transport cannot resend.
+ *
  * The campaign has to be one the brand in the path sent. An identifier that belongs to
  * another brand's campaign comes back as not found, whether or not the panel holds it. A
  * workspace can read the campaigns of the brands it watches, and no others.
@@ -14902,8 +14929,11 @@ export const getEmailCompetitiveBrandCampaigns = <
  *
  * A request uses one of each covered brand's monthly included requests, and is
  * charged for brands that have none left, even when the panel holds no data for them.
- * An answer a panel failure cut short is free and uses nothing. Repeating the same request within 24 hours returns that answer
- * again for free, with `replayed` set; pass `refresh=true` to read the panel again.
+ * An answer a panel failure cut short is free and uses nothing. Without
+ * `refresh=true`, a matching answer saved for this workspace replays free for
+ * 24 hours (`replayed=true`). Overlapping requests can both charge. After a
+ * lost response, retry only if another charge is authorized. Pass
+ * `refresh=true` to read the panel again.
  * `cost` shows what the request was charged.
  *
  * A brand that now sends from one of the workspace's own domains is refused with
@@ -14946,6 +14976,9 @@ export const getEmailCompetitiveBrandCampaign = <
  * weekday and hour of the day, over the last 90 days, with the hour of the day it
  * sends most of its mail in.
  *
+ * Before reading, set CLI `--max-retries 0` or SDK retries to zero. For one
+ * authorized send, stop unless you verify the transport cannot resend.
+ *
  * Each hour counts when the brand **sent**, not when its subscribers opened or
  * received the mail. It answers "when does this brand mail its list", which is what
  * a competing send has to be timed against. It says nothing about how busy a
@@ -14963,8 +14996,11 @@ export const getEmailCompetitiveBrandCampaign = <
  *
  * A request uses one of each covered brand's monthly included requests, and is
  * charged for brands that have none left, even when the panel holds no data for them.
- * An answer a panel failure cut short is free and uses nothing. Repeating the same request within 24 hours returns that answer
- * again for free, with `replayed` set; pass `refresh=true` to read the panel again.
+ * An answer a panel failure cut short is free and uses nothing. Without
+ * `refresh=true`, a matching answer saved for this workspace replays free for
+ * 24 hours (`replayed=true`). Overlapping requests can both charge. After a
+ * lost response, retry only if another charge is authorized. Pass
+ * `refresh=true` to read the panel again.
  * `cost` shows what the request was charged.
  *
  * A brand that now sends from one of the workspace's own domains is refused with
@@ -15051,6 +15087,9 @@ export const searchEmailCompetitiveBrands = <
  * competitors against yourself rather than the whole watchlist: each brand you name
  * adds to how long the request takes, so ask for the few you are plotting.
  *
+ * Before reading, set CLI `--max-retries 0` or SDK retries to zero. For one
+ * authorized send, stop unless you verify the transport cannot resend.
+ *
  * Competitor volume is an estimate from an email panel, read when the answer is
  * fetched (`fetched_at`). Your own line counts messages accepted for delivery. The `source` field on each line records which of the two it is, and
  * the two are not measuring the same thing, so a chart putting them on one axis
@@ -15064,8 +15103,11 @@ export const searchEmailCompetitiveBrands = <
  *
  * A request uses one of each covered brand's monthly included requests, and is
  * charged for brands that have none left, even when the panel holds no data for them.
- * An answer a panel failure cut short is free and uses nothing. Repeating the same request within 24 hours returns that answer
- * again for free, with `replayed` set; pass `refresh=true` to read the panel again.
+ * An answer a panel failure cut short is free and uses nothing. Without
+ * `refresh=true`, a matching answer saved for this workspace replays free for
+ * 24 hours (`replayed=true`). Overlapping requests can both charge. After a
+ * lost response, retry only if another charge is authorized. Pass
+ * `refresh=true` to read the panel again.
  * `cost` shows what the request was charged.
  *
  * Naming a brand that now sends from one of the workspace's own domains refuses
@@ -15494,6 +15536,13 @@ export const listEmailCompetitiveExploreIndustryBrands = <
  * Name the figures in `metrics`; each comes back with its own `status`, and those
  * not asked for are absent.
  *
+ * Before reading, set CLI `--max-retries 0` or SDK retries to zero. For one
+ * authorized send, stop unless you verify the transport cannot resend.
+ *
+ * Only a matching saved answer replays free. Overlapping requests can both
+ * charge. If a response is lost, retry without `refresh=true` only if another
+ * charge is authorized.
+ *
  * Volume, placement and read rate cover the window. Cadence is averaged over the
  * whole weeks between `from` and now, at least one and at most 52, even when
  * the window ends in the past; `weeks` says how many. The providers and list size come from the panel's own
@@ -15554,6 +15603,13 @@ export const getEmailCompetitiveExploreDomainMeasures = <
  * a window, for a domain the workspace does not watch. Campaigns come newest first
  * by when the panel first saw them, and each names the domain that sent it.
  *
+ * Before reading, set CLI `--max-retries 0` or SDK retries to zero. For one
+ * authorized send, stop unless you verify the transport cannot resend.
+ *
+ * Only a matching saved answer replays free. Overlapping requests can both
+ * charge. If a response is lost, retry without `refresh=true` only if another
+ * charge is authorized.
+ *
  * The first page pins the window: `from` and `to` are inclusive UTC days, `to`
  * defaults to today and `from` to 30 days before `to`.
  * Pass `next_cursor` as `starting_after` for the next page, or `prev_cursor` as
@@ -15569,7 +15625,7 @@ export const getEmailCompetitiveExploreDomainMeasures = <
  * Each page is charged as one unit from the organization's wallet, including in the
  * dashboard and when the page is empty. When the panel does not report its total
  * page count, a full page can include a next cursor that leads to an empty, charged
- * final page. Repeating the same page within 24 hours
+ * final page. Once Bird saves the answer, repeating the same page within 24 hours
  * returns it again for free, with `replayed` set, and going back to the first page
  * returns the one this traversal started from; pass `refresh=true` to read the
  * panel again. Price a page first with the Explore estimate.
@@ -15629,6 +15685,9 @@ export const listEmailCompetitiveExploreDomainCampaigns = <
  * many panel members that is, and the compared domain's read rate. The overlap has
  * no time window and no history limit: the panel computes it over its own recent
  * observations.
+ *
+ * Before reading, set CLI `--max-retries 0` or SDK retries to zero. For one
+ * authorized send, stop unless you verify the transport cannot resend.
  *
  * Each named domain the panel answers for is charged as one unit from the
  * organization's wallet, including in the dashboard. In a successful response,
@@ -15701,6 +15760,9 @@ export const getEmailCompetitiveExploreDomainOverlap = <
  * are listed. There is no time window and no history limit: the panel computes the
  * overlap over its own recent observations.
  *
+ * Before reading, set CLI `--max-retries 0` or SDK retries to zero. For one
+ * authorized send, stop unless you verify the transport cannot resend.
+ *
  * The answer is charged as one unit from the organization's wallet, including in the
  * dashboard and when no domain is listed. Price it first with the Explore
  * estimate.
@@ -15760,6 +15822,9 @@ export const getEmailCompetitiveExploreDomainCompetingAudiences = <
  * Research the brand, volume and email providers of many domains
  *
  * Send the inputs as JSON to support long domain lists without URL-length limits. Current access is checked on every call; an Idempotency-Key header does not replay an earlier HTTP response.
+ *
+ * Before reading, set CLI `--max-retries 0` or SDK retries to zero. For one
+ * authorized send, stop unless you verify the transport cannot resend.
  *
  * Returns, for each of up to 100 domains, the panel brand it belongs to with that
  * brand's average daily projected email volume over the last 30 days and the email
@@ -15834,6 +15899,13 @@ export const getEmailCompetitiveExploreResearch = <
  * matching a search, over a window. Campaigns come newest first by when the panel
  * first saw them, and each names the domain that sent it.
  *
+ * Before reading, set CLI `--max-retries 0` or SDK retries to zero. For one
+ * authorized send, stop unless you verify the transport cannot resend.
+ *
+ * Only a matching saved answer replays free. Overlapping requests can both
+ * charge. If a response is lost, retry without `refresh=true` only if another
+ * charge is authorized.
+ *
  * Search by `subject` or by `body`, not both. Subject matching ignores case.
  * Body matching finds whole words in any case, requiring every word in any order;
  * it has no phrase or partial-word match, and because the body includes footer
@@ -15859,7 +15931,7 @@ export const getEmailCompetitiveExploreResearch = <
  * dashboard and when the page is empty: a page with `body` as a body search, and
  * any other page as a campaign search. Campaigns sent from the workspace's own
  * domains are left out, with `own_results_excluded` set, and the page is still
- * charged. Repeating the same page within 24 hours returns it again for free, with
+ * charged. Once Bird saves the answer, repeating the same page within 24 hours returns it again for free, with
  * `replayed` set, and going back to the first page returns the one this traversal
  * started from; pass `refresh=true` to read the panel again. Price a page first
  * with the Explore estimate.
@@ -15922,9 +15994,15 @@ export const searchEmailCompetitiveExploreCampaigns = <
  * workspace does not watch. It carries the same figures as the campaign's row in a
  * domain's campaign list.
  *
+ * Before reading, set CLI `--max-retries 0` or SDK retries to zero. For one
+ * authorized send, stop unless you verify the transport cannot resend.
+ *
+ * Only a matching saved answer replays free. Overlapping requests can both
+ * charge. If a response is lost, retry without `refresh=true` only if another
+ * charge is authorized.
+ *
  * Opening a campaign is charged as one unit from the organization's wallet,
- * including in the dashboard, and counts no exploration day. Repeating the same
- * request within 24 hours returns that answer again for free, with `replayed` set;
+ * including in the dashboard, and counts no exploration day. Once Bird saves the answer, repeating the same request within 24 hours returns that answer again for free, with `replayed` set;
  * pass `refresh=true` to read the panel again. Price it first with the Explore
  * estimate.
  *
@@ -16136,6 +16214,13 @@ export const getEmailCompetitiveExploreReadEstimate = <
  * blocklisted, the sending domains on it, placement by mailbox provider and a sample
  * of its campaigns.
  *
+ * Before reading, set CLI `--max-retries 0` or SDK retries to zero. For one
+ * authorized send, stop unless you verify the transport cannot resend.
+ *
+ * Only a matching saved answer replays free. Overlapping requests can both
+ * charge. If a response is lost, retry without `refresh=true` only if another
+ * charge is authorized.
+ *
  * These are whole-IP figures. A shared address carries many senders, and the figures
  * cover all of them, including the workspace's own sending through it. The
  * workspace's own domains are left out of `domains` and `sample_campaigns`, with
@@ -16188,6 +16273,13 @@ export const getEmailCompetitiveExploreIp = <
  * population. The range runs from `start_ip` to `start_ip` with its last octet
  * replaced by `last_block`, inclusive, so it holds at most 256 addresses.
  *
+ * Before reading, set CLI `--max-retries 0` or SDK retries to zero. For one
+ * authorized send, stop unless you verify the transport cannot resend.
+ *
+ * Only a matching saved answer replays free. Overlapping requests can both
+ * charge. If a response is lost, retry without `refresh=true` only if another
+ * charge is authorized.
+ *
  * These are whole-range figures: they cover every sender on the addresses, including
  * any of the workspace's own sending through a shared address. They are not the sum
  * of a range scan's per-address volumes, which the panel counts differently.
@@ -16239,6 +16331,13 @@ export const getEmailCompetitiveExploreIpRangeTotal = <
  * placement by mailbox provider. The range runs from `start_ip` to `start_ip` with
  * its last octet replaced by `last_block`, inclusive, so it holds at most 256
  * addresses.
+ *
+ * Before reading, set CLI `--max-retries 0` or SDK retries to zero. For one
+ * authorized send, stop unless you verify the transport cannot resend.
+ *
+ * Only a matching saved answer replays free. Overlapping requests can both
+ * charge. If a response is lost, retry without `refresh=true` only if another
+ * charge is authorized.
  *
  * Each row's figures are whole-IP figures that cover every sender on the address. The
  * organization's own dedicated IP addresses are left out, and so are the workspace's
@@ -16973,6 +17072,8 @@ export const getEmailTemplateParameters = <
  * A retained published version remains available by template ID after the template is deleted. Its draft and slug are unavailable.
  *
  * The response also reports what the HTML uses that mail clients remove, ignore, or render inconsistently. Each finding in `compatibility` names the pattern, the line and column it sits on, and what to use instead, and `compatibility_severity` reduces them to one word for the whole body. It is advisory: the preview renders either way.
+ *
+ * Each call renders a fresh result. An Idempotency-Key header is accepted but does not replay an earlier preview.
  *
  */
 export const getEmailTemplatePreview = <ThrowOnError extends boolean = false>(

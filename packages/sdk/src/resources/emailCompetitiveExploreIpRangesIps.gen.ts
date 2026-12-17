@@ -12,8 +12,13 @@ export class EmailCompetitiveExploreIpRangesIpsResource extends Resource {
    * Charged one unit for the whole range, even when few or no addresses had traffic.
 Price it first with `email.competitive.explore.estimate_read`
 (`operation=ip_range_scan`, the same `start_ip`, `last_block`, `from` and
-`to`) and ask the person before spending more than 1 in the wallet currency. A repeat within
-24 hours replays free (`replayed`).
+`to`) and ask the person before spending more than 1 in the wallet currency. Without
+`refresh=true`, a matching saved answer replays free for 24 hours (`replayed`).
+Overlapping reads can both charge. Retry after an uncertain response only
+if another charge is authorized.
+
+Before reading, set CLI `--max-retries 0` or SDK retries to zero. For one
+authorized send, stop unless you verify the transport cannot resend.
 
 The range is `start_ip` through `start_ip` with its last octet replaced by
 `last_block`, inclusive: at most one /24. `data` lists only addresses with

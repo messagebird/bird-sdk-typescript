@@ -11,9 +11,14 @@ export class EmailCompetitiveExploreIpsResource extends Resource {
   /**
    * Charged one unit, even when the address had little traffic. Price it first with
 `email.competitive.explore.estimate_read` (`operation=ip`, the same `ip`, `from`
-and `to`) and ask the person before spending more than 1 in the wallet currency. A repeat
-within 24 hours replays free (`replayed`); pass `refresh=true` only when newer
+and `to`) and ask the person before spending more than 1 in the wallet currency. Without
+`refresh=true`, a matching saved answer replays free for 24 hours (`replayed`).
+Overlapping reads can both charge. Retry after an uncertain response only
+if another charge is authorized. Pass `refresh=true` only when newer
 figures are needed.
+
+Before reading, set CLI `--max-retries 0` or SDK retries to zero. For one
+authorized send, stop unless you verify the transport cannot resend.
 
 Volume, placement and blocklisting are whole-IP figures: on a shared ESP address
 they include every sender, possibly the workspace's own, whose domains are left
