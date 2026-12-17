@@ -5232,14 +5232,14 @@ export type EmailBroadcastAutomaticSeeding = {
 export type EmailBroadcastParameterName = string;
 
 /**
- * Complete template input map. Each value is a string, number, boolean or null and is used exactly as given, so text containing braces or code-like syntax is never evaluated. A value the template uses that opens Liquid (`{{`, or `{%` not followed by a digit) stops the broadcast from sending. Objects and lists are not accepted. Use bird.contact.first_name in the template for contact data. Names must be bare input names outside the bird namespace. Omission retains the map unless the template ID changes, which clears it; an empty object clears it, and null is invalid. The compact map is limited to 16384 UTF-8 bytes and 128 names. Individual email parameters keep their own format.
+ * Complete template input map. Each value is a string, number, boolean or null and is used exactly as given, so text containing braces or code-like syntax is never evaluated. A value the template uses that opens Liquid (`{{`, or `{%` not followed by a digit) stops the broadcast from sending. Objects and lists are not accepted. For contact data, use bird.contact.first_name in the template, or set the input in `parameter_bindings` to fill it for each recipient. Names must be bare input names outside the bird namespace. Omission retains the map unless the template ID changes, which clears it; an empty object clears it, and null is invalid. The compact map is limited to 16384 UTF-8 bytes and 128 names, counted together with `parameter_overrides`, `parameter_bindings` and `parameter_binding_overrides`. Individual email parameters keep their own format.
  */
 export type EmailBroadcastParameters = {
   [key in EmailBroadcastParameterName]?: string | number | boolean | null;
 };
 
 /**
- * Complete map of per-language parameter values, keyed by a BCP-47 language tag of at most 35 characters such as `es` or `pt-BR`. Each language holds only the names whose value differs for that language; a name it leaves out uses the value in `parameters`, including later changes to it. A value that is present always applies, even when it is `""`, `0`, `false`, `null` or equal to the `parameters` value. To return a name to the `parameters` value, send the map without it. Sending this map, even as `{}`, applies language rules to the broadcast: `parameters` must hold every input the default language's content, sender name, reply-to or headers use, and an input only the selected language uses may come from that language's entry instead. A broadcast that never sends it keeps the selected-language rules. Values for the default language, or for a language the broadcast does not send, are kept but not used. Omission retains the map unless the template ID changes, which clears it; an empty object removes every override, null is invalid and a language with no names is removed. Tags are stored in canonical BCP-47 form, so two spellings of one tag are refused. The compact map is limited to 16384 UTF-8 bytes, and `parameters` and every language together are limited to 128 distinct names.
+ * Complete map of per-language parameter values, keyed by a BCP-47 language tag of at most 35 characters such as `es` or `pt-BR`. Each language holds only the names whose value differs for that language. A name absent from both override maps uses its value from `parameters` or `parameter_bindings`, including later changes. A supplied value applies even when it is `""`, `0`, `false`, or `null`. Supplying the same name in both this map and `parameter_binding_overrides` for one language returns `E04126`. To restore the base value, remove the name from both. Sending either override map, even as `{}`, applies language rules to the broadcast. Supply the inputs the default language's content, sender name, reply-to, or headers use in `parameters` or `parameter_bindings`. An input used only in the selected language may come from that language's entry. Without either override map, the selected language determines the required inputs. Values for the default language, or for a language the broadcast does not send, are kept but not used. Omission retains the map unless the template ID changes, which clears it; an empty object removes every override, null is invalid and a language with no names is removed. Tags are stored in canonical BCP-47 form, so two spellings of one tag are refused. The compact map is limited to 16384 UTF-8 bytes, and `parameters`, `parameter_bindings` and every language of both override maps together are limited to 128 distinct names.
  *
  */
 export type EmailBroadcastParameterOverrides = {
@@ -5247,9 +5247,50 @@ export type EmailBroadcastParameterOverrides = {
 };
 
 /**
+ * Template inputs to fill for each recipient from their contact fields, keyed by input name. Each
+ * value is text that inserts contact fields, such as
+ * `{{ bird.contact.first_name }} {{ bird.contact.last_name }}`. You can use filters such as
+ * `default` or `upcase`. Tags such as `{% if %}` and reads outside `bird.contact` are rejected.
+ *
+ * When a contact field has no value, its fallback value is used. Without a fallback, the field
+ * renders empty, as it does in the template. If the whole result is empty or only spaces, the input
+ * is sent empty.
+ *
+ * Each input takes either a fixed value in `parameters` or a contact-field value here. Send the complete map
+ * each time. If you leave it out, the saved map stays until you change the template, which clears
+ * it. Send `{}` to clear it. `null` is rejected. The map can be up to 16384 bytes as compact JSON,
+ * and each value up to 2000 characters.
+ *
+ */
+export type EmailBroadcastParameterBindings = {
+  [key in EmailBroadcastParameterName]?: string;
+};
+
+/**
+ * Contact-field expressions for specific languages. Key each language by a BCP-47 tag of up to
+ * 35 characters, such as `es` or `pt-BR`. Within each language, key each expression by the
+ * input name. A language override replaces the base value for the same name. To use the base
+ * value, leave the input out of both override maps for that language.
+ * An entry for the template's default language, or for a language the broadcast does
+ * not send, is kept but not used. A language with no names is removed. Within one language, each input takes either a fixed value in
+ * `parameter_overrides` or a contact-field value here.
+ *
+ * Sending this map, even as `{}`, turns on language rules for the broadcast. Send the complete map
+ * each time. If you leave it out, the saved map stays until you change the template, which clears
+ * it. Send `{}` to remove every language. `null` is rejected. Use one spelling per tag. Tags are
+ * stored in canonical BCP-47 form, so two spellings of the same tag are rejected. The map can be up
+ * to 16384 bytes as compact JSON. `parameters`, `parameter_bindings`, and both override maps
+ * share a limit of 128 distinct input names, counting a name once across languages.
+ *
+ */
+export type EmailBroadcastParameterBindingOverrides = {
+  [key in LanguageTag]?: EmailBroadcastParameterBindings;
+};
+
+/**
  * The template a broadcast sends, the exact version of it the broadcast is fixed to, and which of that version's languages goes out.
  *
- * `parameters` and `parameter_overrides` are returned on customer detail and mutation responses when the caller has email_management read permission, and omitted without that permission and from list responses. They are also omitted from staff-only responses. Broadcasts created before parameters existed return `parameters` as an empty object. `parameter_overrides` is also omitted for a broadcast that has never sent it; an empty object means language rules apply with no overrides.
+ * `parameters`, `parameter_overrides`, `parameter_bindings` and `parameter_binding_overrides` are returned on customer detail and mutation responses when the caller has email_management read permission, and omitted without that permission and from list responses. They are also omitted from staff-only responses. Broadcasts created before parameters existed return `parameters` as an empty object. `parameter_bindings` is returned as an empty object when it has no saved entries. `parameter_overrides` and `parameter_binding_overrides` are also omitted for a broadcast that has never sent them; an empty object means language rules apply with no overrides in that map.
  *
  */
 export type EmailBroadcastTemplate = {
@@ -5270,6 +5311,8 @@ export type EmailBroadcastTemplate = {
   readonly version_id?: EmailTemplateVersionId | null;
   parameters?: EmailBroadcastParameters;
   parameter_overrides?: EmailBroadcastParameterOverrides;
+  parameter_bindings?: EmailBroadcastParameterBindings;
+  parameter_binding_overrides?: EmailBroadcastParameterBindingOverrides;
 };
 
 /**
@@ -5391,20 +5434,22 @@ export type EmailBroadcastFundingHold = {
  * What a broadcast input diagnostic found.
  *
  * - `parameter_json_invalid`: the request body or an input map is not valid JSON.
- * - `parameter_map_invalid`: `template.parameters` or `template.parameter_overrides` is not a JSON object of input names.
+ * - `parameter_map_invalid`: `template.parameters`, `template.parameter_overrides`, `template.parameter_bindings` or `template.parameter_binding_overrides` is not a JSON object of input names.
  * - `parameter_name_invalid`: an input name is not a bare name outside the `bird` namespace.
  * - `parameter_value_unsupported`: an input value is an object or a list. Values must be a string, number, boolean or null.
- * - `parameter_liquid_unsupported`: an input value the email uses contains Liquid, such as `{{` or `{%`. Values are sent as written, so the broadcast cannot send; put Liquid in the template instead.
+ * - `parameter_liquid_unsupported`: an input value the email uses contains Liquid, such as `{{` or `{%`. Values are sent as written, so the broadcast can't send. To fill it from contact fields, move it to `template.parameter_bindings` or `template.parameter_binding_overrides` instead, or put the Liquid in the template.
+ * - `parameter_binding_invalid`: a value in `template.parameter_bindings` or `template.parameter_binding_overrides` can't be used. For example, it isn't text, leaves a `{{` open, uses a tag such as `{% if %}`, or reads something outside `bird.contact`. During validation, it can also mean the template uses the input as something other than plain output at the problem's `site`, such as in `{% if %}`, a loop, an assignment or with a property. In a preview or test, it can also mean the value couldn't be filled for the chosen contact.
+ * - `parameter_source_conflict`: an input has both a fixed value and a contact-field value for the same language.
  * - `parameter_duplicate_key`: an input name, or two spellings of one language tag, appears twice.
  * - `parameter_bytes_exceeded`: an input map is larger than 16384 UTF-8 bytes.
- * - `parameter_names_exceeded`: `template.parameters` and every language together hold more than 128 distinct names.
+ * - `parameter_names_exceeded`: the fixed values, the contact-field values and every language's entries together hold more than 128 distinct names.
  * - `parameter_depth_exceeded`: an input value is nested too deeply.
- * - `parameter_language_invalid`: a `template.parameter_overrides` key is not a valid BCP-47 language tag.
+ * - `parameter_language_invalid`: a `template.parameter_overrides` or `template.parameter_binding_overrides` key is not a valid BCP-47 language tag.
  * - `parameter_required`: the template or envelope uses an input that has no value.
  * - `sensitive_input_unsupported`: the template uses an input it marks sensitive, which a broadcast cannot supply.
  * - `render_profile_unsupported`: the template uses a Liquid operation that rendering with broadcast inputs does not support.
  * - `rendered_envelope_invalid`: the rendered subject, sender name, reply-to addresses or a header is not valid for an email, for example because it contains a line break.
- * - `contact_property_unknown`: the template reads a contact property this workspace has not defined.
+ * - `contact_property_unknown`: the template or a contact-field value reads a contact property this workspace has not defined. When only a contact-field value reads it, `pointer` names that value's input.
  * - `template_unavailable`: the broadcast has no template, or its template no longer exists or has no published version.
  * - `language_unavailable`: the published version has no content in the selected language.
  * - `sender_unavailable`: the broadcast cannot send from its `from` address or IP pool.
@@ -5425,6 +5470,8 @@ export type EmailBroadcastParameterProblemCode =
   | "parameter_name_invalid"
   | "parameter_value_unsupported"
   | "parameter_liquid_unsupported"
+  | "parameter_binding_invalid"
+  | "parameter_source_conflict"
   | "parameter_duplicate_key"
   | "parameter_bytes_exceeded"
   | "parameter_names_exceeded"
@@ -5480,6 +5527,7 @@ export type EmailBroadcastParameterProblemSeverity =
  * - `reply_to`: the reply-to addresses.
  *
  * A custom header is reported as `header:` followed by the header name as the broadcast sets it, for example `header:X-Campaign`.
+ * When a contact-field value can't be filled for a recipient, the site is `parameter:` followed by the input name, for example `parameter:full_name`. The site is absent when the failure isn't tied to one input.
  *
  */
 export type EmailBroadcastParameterProblemSite =
@@ -5497,11 +5545,11 @@ export type EmailBroadcastParameterProblem = {
    */
   pointer?: string;
   /**
-   * Where in the email the input is used. Absent when the problem is not tied to one place.
+   * Where in the email the input is used. When a contact-field value can't be filled for a recipient, it is `parameter:` followed by the input name, such as `parameter:full_name`. Absent when the problem is not tied to one place.
    */
   site?: EmailBroadcastParameterProblemSite;
   /**
-   * The rendering limit that was exceeded, such as `output_bytes` or `nesting`, when `code` is `render_budget_exceeded`. It is reported with `limit` on problems from sending a broadcast, in `failure_parameters`.
+   * The rendering limit that was exceeded, such as `output_bytes` or `nesting`, when `code` is `render_budget_exceeded`. `bound_parameter_bytes` means the values filled from one recipient's contact fields added up to more than `limit` bytes. It is reported with `limit` on problems from sending a broadcast, in `failure_parameters`.
    */
   budget?: string;
   /**
@@ -5784,6 +5832,8 @@ export type EmailBroadcastTemplateCreate = {
   language?: LanguageTag;
   parameters?: EmailBroadcastParameters;
   parameter_overrides?: EmailBroadcastParameterOverrides;
+  parameter_bindings?: EmailBroadcastParameterBindings;
+  parameter_binding_overrides?: EmailBroadcastParameterBindingOverrides;
 };
 
 /**
@@ -5940,12 +5990,12 @@ export type EmailBroadcastConcurrencyAllowance = {
 };
 
 /**
- * A change to the template, language, or parameter maps a broadcast sends. Omitted properties retain their values unless the template ID changes. A changed ID clears the old language, parameters and parameter overrides before applying supplied replacements; repeating the same ID retains them.
+ * A change to the template, language, or parameter maps a broadcast sends. Omitted properties retain their values unless the template ID changes. A changed ID clears the old language, parameters, parameter overrides, `parameter_bindings` and `parameter_binding_overrides` before applying supplied replacements; repeating the same ID retains them.
  *
  */
 export type EmailBroadcastTemplateUpdate = {
   /**
-   * Select this template. Changing the ID clears the old language, parameters and parameter overrides before supplied replacements. Repeating the same ID retains those values and clears the selected template version, so the next preparation uses the template's latest published version. Omit id to retain the selected template. Adding parameters to a draft created before parameters existed may clear its selected version so it uses the template's latest published version. To clear a draft's selection, set template itself to null.
+   * Select this template. Changing the ID clears the old language, parameters, parameter overrides, `parameter_bindings` and `parameter_binding_overrides` before supplied replacements. Repeating the same ID retains those values and clears the selected template version, so the next preparation uses the template's latest published version. Omit id to retain the selected template. Adding parameters to a draft created before parameters existed may clear its selected version so it uses the template's latest published version. To clear a draft's selection, set template itself to null.
    *
    */
   id?: EmailTemplateId;
@@ -5956,6 +6006,8 @@ export type EmailBroadcastTemplateUpdate = {
   language?: LanguageTag | null;
   parameters?: EmailBroadcastParameters;
   parameter_overrides?: EmailBroadcastParameterOverrides;
+  parameter_bindings?: EmailBroadcastParameterBindings;
+  parameter_binding_overrides?: EmailBroadcastParameterBindingOverrides;
 };
 
 /**
@@ -6244,7 +6296,7 @@ export type EmailBroadcastResolution = {
    */
   requirements_fingerprint: string;
   /**
-   * The published version's default language. When the broadcast has `template.parameter_overrides`, `template.parameters` must hold every input this language's content and the broadcast's sender name, reply-to and headers use; without it the selected language's rules apply. Read the complete lists from `base_parameters` and `override_parameters` on the validation result. Template inputs describe template content only and do not include the sender name, reply-to or headers.
+   * The published version's default language. When the broadcast has either `template.parameter_overrides` or `template.parameter_binding_overrides`, supply the inputs this language's content and the broadcast's sender name, reply-to, and headers use in `template.parameters` or `template.parameter_bindings`. Without either override map, the selected language determines the required inputs. Read the complete lists from `base_parameters` and `override_parameters` on the validation result. Template inputs describe template content only and do not include the sender name, reply-to or headers.
    *
    */
   default_language?: LanguageTag;
@@ -6267,23 +6319,23 @@ export type EmailBroadcastValidationResult = {
    */
   problems: Array<EmailBroadcastParameterProblem>;
   /**
-   * Names supplied in `template.parameters`, or in the selected language's `template.parameter_overrides` entry, that the selected content and envelope do not use. Rendering the selected content ignores them. With `template.parameter_overrides`, this can include a name in `base_parameters` that only the default language uses, and `template.parameters` must still hold its value.
+   * Names supplied in `template.parameters` or `template.parameter_bindings`, or in the selected language's entry in `template.parameter_overrides` or `template.parameter_binding_overrides`, that the selected content and envelope do not use. Rendering the selected content ignores them. With either override map, a name in `base_parameters` can appear here when only the default language uses it. Keep supplying it in `template.parameters` or `template.parameter_bindings`.
    *
    */
   unused_parameters: Array<string>;
   /**
-   * Input names `template.parameters` must hold, returned with `resolution`. Without `template.parameter_overrides` these are the inputs the selected language uses. With it they are every input the default language's content or the envelope uses, including names the selected language does not use.
+   * Input names `template.parameters` or `template.parameter_bindings` must hold, returned with `resolution`. Without either override map these are the inputs the selected language uses. With one they are every input the default language's content or the envelope uses, including names the selected language does not use.
    */
   base_parameters?: Array<string>;
   /**
-   * Input names only the selected language uses, returned with `resolution`. Each may come from that language's entry in `template.parameter_overrides` or from `template.parameters`. Always empty without `template.parameter_overrides`.
+   * Input names only the selected language uses, returned with `resolution`. Each may come from that language's entry in `template.parameter_overrides` or `template.parameter_binding_overrides`, or from `template.parameters` or `template.parameter_bindings`. Always empty without either override map.
    */
   override_parameters?: Array<string>;
 };
 
 export type EmailBroadcastPreviewContact = {
   /**
-   * The workspace contact whose values fill `bird.contact.` inputs. Required when the template or envelope reads contact data, unless a preview sets `validation` to `relaxed`. Present values are used as they are, and a property's fallback applies only when the contact has no value for it.
+   * The workspace contact whose values fill `bird.contact.` inputs. Required when the template, envelope or a used contact-field value reads contact data, unless a preview sets `validation` to `relaxed`. Present values are used as they are, and a property's fallback applies only when the contact has no value for it.
    */
   contact_id?: ContactId;
 };
@@ -6317,7 +6369,7 @@ export type EmailBroadcastPreviewRequest = EmailBroadcastInputOverrides &
   };
 
 /**
- * The broadcast inputs this render used, by name, each with the string, number, boolean or null value it used. It holds the values taken from `template.parameters` or the selected language's `template.parameter_overrides` entry, and only for names the rendered content or envelope uses. Contact values are never included. A number keeps the digits it was supplied with.
+ * The broadcast inputs this render used, by name, each with the string, number, boolean or null value it used. Each value comes from `template.parameters` or `template.parameter_bindings`, or from the selected language's entry in `template.parameter_overrides` or `template.parameter_binding_overrides`, and only names the rendered content or envelope uses are included. A value filled from contact fields is evaluated for the preview contact, so it can contain that contact's data. A number keeps the digits it was supplied with.
  *
  */
 export type EmailBroadcastResolvedParameters = {
@@ -8367,7 +8419,7 @@ export type SmsKeywordRule = {
    */
   reply?: string | null;
   /**
-   * Text appended to your reply that you cannot change: the rates and opt-out wording carriers require on a help response. Your reply is sent in front of it, and both count against the length a single message allows. Null when the operation carries none.
+   * Text appended to your reply that you cannot change: the rates and opt-out wording carriers require on a help response. Your reply is sent in front of it, and both count against the 12-segment SMS limit. Null when the operation carries none.
    *
    */
   readonly reply_suffix?: string | null;
@@ -8422,7 +8474,7 @@ export type SmsKeywordRuleCreate = {
    */
   keywords?: Array<string>;
   /**
-   * The message to send back when a keyword matches, except on a `confirm` rule, which never sends one whatever this is set to. Set it to null together with `confirmed_self_managed` to send nothing at all.
+   * The message to send back when a keyword matches, except on a `confirm` rule, which never sends one whatever this is set to. Must fit within 12 SMS segments (including any `reply_suffix` Bird appends on `help` rules), or the request fails with `422` `SMSBodyTooLong`. Set it to null together with `confirmed_self_managed` to send nothing at all.
    *
    */
   reply?: string | null;
@@ -8444,7 +8496,7 @@ export type SmsKeywordRuleUpdate = {
    */
   keywords?: Array<string>;
   /**
-   * Replaces the message sent back when a keyword matches, except on a `confirm` rule, which never sends one whatever this is set to. Set it to null together with `confirmed_self_managed` to switch the auto-reply off. Omit to leave it unchanged.
+   * Replaces the message sent back when a keyword matches, except on a `confirm` rule, which never sends one whatever this is set to. Must fit within 12 SMS segments (including any `reply_suffix` Bird appends on `help` rules), or the request fails with `422` `SMSBodyTooLong`. Set it to null together with `confirmed_self_managed` to switch the auto-reply off. Omit both `reply` and `confirmed_self_managed` to leave the stored reply unchanged.
    *
    */
   reply?: string | null;
@@ -25572,11 +25624,13 @@ export type EmailCompetitiveExploreEstimateStatus = "priced" | "no_price";
  * nothing would:
  *
  * - `exploration_days_used`: a target has used its days this month (`E24012`), and they
- *   reset on the 1st (UTC). Watching the domain's brand removes the limit only when the
- *   brand lookup lists this domain first, since a watched brand tracks only that domain;
- *   for any other of its domains, wait for the reset. Watching cannot unblock audience
- *   overlap or competing audiences, which refuse watched domains; wait for the reset
- *   or compare other domains instead.
+ *   reset on the 1st (UTC). Watching the domain's brand adds no days. Its watched
+ *   reports cover the last 7, 30, or 90 days, so they replace this read only when one
+ *   of them answers the same question and the brand tracks this domain. For a brand on
+ *   the watchlist, including a paused one, that means its `sending_domains` include
+ *   the domain. For a new brand, the brand lookup lists the domain first. Watched
+ *   domains are refused by audience overlap and competing audiences. For those, wait
+ *   for the reset or compare other domains.
  * - `insufficient_funds`: the wallet cannot pay (`E03000`). Top it up.
  * - `spend_cap_reached`: the caller's monthly spend cap would be passed (`E24007`). An
  *   organization admin must raise it, or set it again when it is in another currency
@@ -26754,7 +26808,7 @@ export type EmailTemplateUseConstraint = {
 };
 
 /**
- * A parameter the published content uses that the broadcast supplies in `template.parameters`, with what the template declares about it.
+ * A parameter the published content uses that the broadcast supplies in `template.parameters` or `template.parameter_bindings`, with what the template declares about it.
  */
 export type EmailTemplateParameter = {
   /**
@@ -29172,7 +29226,7 @@ export type WebhookEndpoint = {
    */
   destination?: WebhookDestination;
   /**
-   * What to do next with this endpoint. The responses that create or update a connector endpoint suggest testing it, which checks its fields with the connected platform. Other responses that return one endpoint return an empty list, and lists omit it.
+   * What to do next with this endpoint. The responses that create or update a connector endpoint suggest testing it. A test can trigger a real routine run or only read the connected platform, depending on the connector. Other responses that return one endpoint return an empty list, and lists omit it.
    */
   readonly next?: Array<NextAction>;
   /**
@@ -29360,7 +29414,7 @@ export type WebhookTestRequest = {
 };
 
 /**
- * What the test did. `delivery` sent the test event to the endpoint. `probe` read the connected platform instead, which checks a connector endpoint's fields, sends no event and starts nothing; the status, HTTP details and latency are then the platform's answer to that read. Absent when the test stopped before sending anything, with `error` saying why.
+ * `delivery` sends a test event. `probe` reads the connected platform without sending an event. A successful Claude Managed Agents probe checks only the API key and agent ID. Absent when the test stopped before sending anything, with `error` saying why.
  *
  */
 export type WebhookTestKind = "delivery" | "probe";
@@ -32226,16 +32280,16 @@ export type WebhookTestClientCertificate =
 export type WebhookTestResponse = {
   kind?: WebhookTestKind;
   /**
-   * Whether the test succeeded. For a `delivery`, `delivered` means your endpoint returned a `2xx` status to the test event. For a `probe`, `delivered` means the platform accepted the endpoint's fields, though no event was sent. `failed` means a non-`2xx` status or no answer at all (see `error` for the latter).
+   * `delivered` means the receiver returned a `2xx` status. For a delivery, the endpoint accepted the test event. For a probe, only the platform read succeeded. A Claude Managed Agents probe does not check the environment or vault. `failed` means a non-`2xx` status or no response. See `error` for the latter.
    *
    */
   status: "delivered" | "failed";
   /**
-   * HTTP status returned by your endpoint. Null when no response was received (timeout, connection error, DNS failure).
+   * HTTP status returned by the endpoint or the platform read. Null when no response was received (timeout, connection error, DNS failure).
    */
   response_status_code: number | null;
   /**
-   * Response body returned by your endpoint, truncated to the first 1024 bytes. Omitted when your endpoint returned no body or could not be reached.
+   * Response body from the endpoint or the platform read, truncated to the first 1024 bytes. Omitted when the receiver returned no body or could not be reached.
    *
    */
   response_body?: string;
@@ -36237,6 +36291,12 @@ export type EsimOrder = Timestamps & {
    */
   readonly price: Money;
   /**
+   * Your own key-value data supplied for this purchase. A top-up retains its own metadata without changing the existing eSIM metadata.
+   */
+  readonly metadata?: {
+    [key: string]: unknown;
+  };
+  /**
    * The wallet transaction that paid for this order, for reconciling against your billing transactions. Null until the charge lands, and always null for a `mode: test` order, which is never charged.
    */
   readonly wallet_transaction_id: WalletTransactionId | null;
@@ -37120,7 +37180,7 @@ export type EsimOrderCreate = unknown & {
    */
   tags?: Array<Tag>;
   /**
-   * Your own key-value data for the new eSIM, echoed on its lifecycle webhook events. Maximum 2 KB serialized. Ignored when esim_id is set.
+   * Your own key-value data for this order. Maximum 2 KB serialized. For a new eSIM, also copied to the eSIM and echoed on its lifecycle webhook events. When esim_id is set, retained only on this order; the existing eSIM metadata is unchanged.
    */
   metadata?: {
     [key: string]: unknown;
@@ -39003,14 +39063,14 @@ export type EmailEventListWritable = {
 } & ListEnvelope;
 
 /**
- * Complete template input map. Each value is a string, number, boolean or null and is used exactly as given, so text containing braces or code-like syntax is never evaluated. A value the template uses that opens Liquid (`{{`, or `{%` not followed by a digit) stops the broadcast from sending. Objects and lists are not accepted. Use bird.contact.first_name in the template for contact data. Names must be bare input names outside the bird namespace. Omission retains the map unless the template ID changes, which clears it; an empty object clears it, and null is invalid. The compact map is limited to 16384 UTF-8 bytes and 128 names. Individual email parameters keep their own format.
+ * Complete template input map. Each value is a string, number, boolean or null and is used exactly as given, so text containing braces or code-like syntax is never evaluated. A value the template uses that opens Liquid (`{{`, or `{%` not followed by a digit) stops the broadcast from sending. Objects and lists are not accepted. For contact data, use bird.contact.first_name in the template, or set the input in `parameter_bindings` to fill it for each recipient. Names must be bare input names outside the bird namespace. Omission retains the map unless the template ID changes, which clears it; an empty object clears it, and null is invalid. The compact map is limited to 16384 UTF-8 bytes and 128 names, counted together with `parameter_overrides`, `parameter_bindings` and `parameter_binding_overrides`. Individual email parameters keep their own format.
  */
 export type EmailBroadcastParametersWritable = {
   [key in EmailBroadcastParameterName]?: string | number | boolean | null;
 };
 
 /**
- * Complete map of per-language parameter values, keyed by a BCP-47 language tag of at most 35 characters such as `es` or `pt-BR`. Each language holds only the names whose value differs for that language; a name it leaves out uses the value in `parameters`, including later changes to it. A value that is present always applies, even when it is `""`, `0`, `false`, `null` or equal to the `parameters` value. To return a name to the `parameters` value, send the map without it. Sending this map, even as `{}`, applies language rules to the broadcast: `parameters` must hold every input the default language's content, sender name, reply-to or headers use, and an input only the selected language uses may come from that language's entry instead. A broadcast that never sends it keeps the selected-language rules. Values for the default language, or for a language the broadcast does not send, are kept but not used. Omission retains the map unless the template ID changes, which clears it; an empty object removes every override, null is invalid and a language with no names is removed. Tags are stored in canonical BCP-47 form, so two spellings of one tag are refused. The compact map is limited to 16384 UTF-8 bytes, and `parameters` and every language together are limited to 128 distinct names.
+ * Complete map of per-language parameter values, keyed by a BCP-47 language tag of at most 35 characters such as `es` or `pt-BR`. Each language holds only the names whose value differs for that language. A name absent from both override maps uses its value from `parameters` or `parameter_bindings`, including later changes. A supplied value applies even when it is `""`, `0`, `false`, or `null`. Supplying the same name in both this map and `parameter_binding_overrides` for one language returns `E04126`. To restore the base value, remove the name from both. Sending either override map, even as `{}`, applies language rules to the broadcast. Supply the inputs the default language's content, sender name, reply-to, or headers use in `parameters` or `parameter_bindings`. An input used only in the selected language may come from that language's entry. Without either override map, the selected language determines the required inputs. Values for the default language, or for a language the broadcast does not send, are kept but not used. Omission retains the map unless the template ID changes, which clears it; an empty object removes every override, null is invalid and a language with no names is removed. Tags are stored in canonical BCP-47 form, so two spellings of one tag are refused. The compact map is limited to 16384 UTF-8 bytes, and `parameters`, `parameter_bindings` and every language of both override maps together are limited to 128 distinct names.
  *
  */
 export type EmailBroadcastParameterOverridesWritable = {
@@ -39018,9 +39078,50 @@ export type EmailBroadcastParameterOverridesWritable = {
 };
 
 /**
+ * Template inputs to fill for each recipient from their contact fields, keyed by input name. Each
+ * value is text that inserts contact fields, such as
+ * `{{ bird.contact.first_name }} {{ bird.contact.last_name }}`. You can use filters such as
+ * `default` or `upcase`. Tags such as `{% if %}` and reads outside `bird.contact` are rejected.
+ *
+ * When a contact field has no value, its fallback value is used. Without a fallback, the field
+ * renders empty, as it does in the template. If the whole result is empty or only spaces, the input
+ * is sent empty.
+ *
+ * Each input takes either a fixed value in `parameters` or a contact-field value here. Send the complete map
+ * each time. If you leave it out, the saved map stays until you change the template, which clears
+ * it. Send `{}` to clear it. `null` is rejected. The map can be up to 16384 bytes as compact JSON,
+ * and each value up to 2000 characters.
+ *
+ */
+export type EmailBroadcastParameterBindingsWritable = {
+  [key in EmailBroadcastParameterName]?: string;
+};
+
+/**
+ * Contact-field expressions for specific languages. Key each language by a BCP-47 tag of up to
+ * 35 characters, such as `es` or `pt-BR`. Within each language, key each expression by the
+ * input name. A language override replaces the base value for the same name. To use the base
+ * value, leave the input out of both override maps for that language.
+ * An entry for the template's default language, or for a language the broadcast does
+ * not send, is kept but not used. A language with no names is removed. Within one language, each input takes either a fixed value in
+ * `parameter_overrides` or a contact-field value here.
+ *
+ * Sending this map, even as `{}`, turns on language rules for the broadcast. Send the complete map
+ * each time. If you leave it out, the saved map stays until you change the template, which clears
+ * it. Send `{}` to remove every language. `null` is rejected. Use one spelling per tag. Tags are
+ * stored in canonical BCP-47 form, so two spellings of the same tag are rejected. The map can be up
+ * to 16384 bytes as compact JSON. `parameters`, `parameter_bindings`, and both override maps
+ * share a limit of 128 distinct input names, counting a name once across languages.
+ *
+ */
+export type EmailBroadcastParameterBindingOverridesWritable = {
+  [key in LanguageTag]?: EmailBroadcastParameterBindingsWritable;
+};
+
+/**
  * The template a broadcast sends, the exact version of it the broadcast is fixed to, and which of that version's languages goes out.
  *
- * `parameters` and `parameter_overrides` are returned on customer detail and mutation responses when the caller has email_management read permission, and omitted without that permission and from list responses. They are also omitted from staff-only responses. Broadcasts created before parameters existed return `parameters` as an empty object. `parameter_overrides` is also omitted for a broadcast that has never sent it; an empty object means language rules apply with no overrides.
+ * `parameters`, `parameter_overrides`, `parameter_bindings` and `parameter_binding_overrides` are returned on customer detail and mutation responses when the caller has email_management read permission, and omitted without that permission and from list responses. They are also omitted from staff-only responses. Broadcasts created before parameters existed return `parameters` as an empty object. `parameter_bindings` is returned as an empty object when it has no saved entries. `parameter_overrides` and `parameter_binding_overrides` are also omitted for a broadcast that has never sent them; an empty object means language rules apply with no overrides in that map.
  *
  */
 export type EmailBroadcastTemplateWritable = {
@@ -39036,6 +39137,8 @@ export type EmailBroadcastTemplateWritable = {
   language?: LanguageTag | null;
   parameters?: EmailBroadcastParametersWritable;
   parameter_overrides?: EmailBroadcastParameterOverridesWritable;
+  parameter_bindings?: EmailBroadcastParameterBindingsWritable;
+  parameter_binding_overrides?: EmailBroadcastParameterBindingOverridesWritable;
 };
 
 /**
@@ -39237,7 +39340,7 @@ export type EmailBroadcastClickedLinkListWritable = {
 };
 
 /**
- * The broadcast inputs this render used, by name, each with the string, number, boolean or null value it used. It holds the values taken from `template.parameters` or the selected language's `template.parameter_overrides` entry, and only for names the rendered content or envelope uses. Contact values are never included. A number keeps the digits it was supplied with.
+ * The broadcast inputs this render used, by name, each with the string, number, boolean or null value it used. Each value comes from `template.parameters` or `template.parameter_bindings`, or from the selected language's entry in `template.parameter_overrides` or `template.parameter_binding_overrides`, and only names the rendered content or envelope uses are included. A value filled from contact fields is evaluated for the preview contact, so it can contain that contact's data. A number keeps the digits it was supplied with.
  *
  */
 export type EmailBroadcastResolvedParametersWritable = {
@@ -45019,16 +45122,16 @@ export type EventWhatsAppRejectedWritable = {
 export type WebhookTestResponseWritable = {
   kind?: WebhookTestKind;
   /**
-   * Whether the test succeeded. For a `delivery`, `delivered` means your endpoint returned a `2xx` status to the test event. For a `probe`, `delivered` means the platform accepted the endpoint's fields, though no event was sent. `failed` means a non-`2xx` status or no answer at all (see `error` for the latter).
+   * `delivered` means the receiver returned a `2xx` status. For a delivery, the endpoint accepted the test event. For a probe, only the platform read succeeded. A Claude Managed Agents probe does not check the environment or vault. `failed` means a non-`2xx` status or no response. See `error` for the latter.
    *
    */
   status: "delivered" | "failed";
   /**
-   * HTTP status returned by your endpoint. Null when no response was received (timeout, connection error, DNS failure).
+   * HTTP status returned by the endpoint or the platform read. Null when no response was received (timeout, connection error, DNS failure).
    */
   response_status_code: number | null;
   /**
-   * Response body returned by your endpoint, truncated to the first 1024 bytes. Omitted when your endpoint returned no body or could not be reached.
+   * Response body from the endpoint or the platform read, truncated to the first 1024 bytes. Omitted when the receiver returned no body or could not be reached.
    *
    */
   response_body?: string;
@@ -46502,7 +46605,7 @@ export type AutomaticSeedingRunIdPath = AutomaticSeedingRunId;
 export type EmailStatsTemplateFilter = string;
 
 /**
- * Whether to read the panel again rather than return the answer this workspace got for the same request in the last 24 hours. A returned answer is free. A fresh one uses one of each covered brand's monthly included requests, and is charged for brands that have none left. Repeating `refresh=true` after a lost response can buy another answer. To recover a saved answer, repeat the same request without `refresh=true`; simultaneous requests can still both buy. Dashboard views always read fresh and are never charged.
+ * Whether to read the panel again rather than return the answer this workspace got for the same request in the last 24 hours. A returned answer is free. A fresh one uses one of each covered brand's monthly included requests, and is charged for brands that have none left. Repeating `refresh=true` after a lost response can buy another answer. To recover a saved answer, repeat the same request without `refresh=true`; simultaneous requests can still both buy.
  *
  */
 export type EmailCompetitiveRefresh = boolean;
@@ -49500,6 +49603,10 @@ export type ValidateEmailBroadcastErrors = {
    */
   404: Error;
   /**
+   * Resource conflict
+   */
+  409: Error;
+  /**
    * The request has invalid field values, violates a business rule, or carries a query parameter the endpoint does not declare. Field validation errors use `type: validation_error` and include the affected fields in `details`. Business-rule errors identify the failed rule in `type`.
    *
    */
@@ -49595,6 +49702,10 @@ export type PreviewEmailBroadcastErrors = {
    * Resource not found
    */
   404: Error;
+  /**
+   * Resource conflict
+   */
+  409: Error;
   /**
    * The request has invalid field values, violates a business rule, or carries a query parameter the endpoint does not declare. Field validation errors use `type: validation_error` and include the affected fields in `details`. Business-rule errors identify the failed rule in `type`.
    *
@@ -79012,7 +79123,7 @@ export type GetEmailCompetitiveWatchlistData = {
   path?: never;
   query?: {
     /**
-     * Whether to read the panel again rather than return the answer this workspace got for the same request in the last 24 hours. A returned answer is free. A fresh one uses one of each covered brand's monthly included requests, and is charged for brands that have none left. Repeating `refresh=true` after a lost response can buy another answer. To recover a saved answer, repeat the same request without `refresh=true`; simultaneous requests can still both buy. Dashboard views always read fresh and are never charged.
+     * Whether to read the panel again rather than return the answer this workspace got for the same request in the last 24 hours. A returned answer is free. A fresh one uses one of each covered brand's monthly included requests, and is charged for brands that have none left. Repeating `refresh=true` after a lost response can buy another answer. To recover a saved answer, repeat the same request without `refresh=true`; simultaneous requests can still both buy.
      *
      */
     refresh?: boolean;
@@ -79094,7 +79205,7 @@ export type GetEmailCompetitiveNotableCampaignsData = {
   path?: never;
   query?: {
     /**
-     * Whether to read the panel again rather than return the answer this workspace got for the same request in the last 24 hours. A returned answer is free. A fresh one uses one of each covered brand's monthly included requests, and is charged for brands that have none left. Repeating `refresh=true` after a lost response can buy another answer. To recover a saved answer, repeat the same request without `refresh=true`; simultaneous requests can still both buy. Dashboard views always read fresh and are never charged.
+     * Whether to read the panel again rather than return the answer this workspace got for the same request in the last 24 hours. A returned answer is free. A fresh one uses one of each covered brand's monthly included requests, and is charged for brands that have none left. Repeating `refresh=true` after a lost response can buy another answer. To recover a saved answer, repeat the same request without `refresh=true`; simultaneous requests can still both buy.
      *
      */
     refresh?: boolean;
@@ -79376,7 +79487,7 @@ export type GetEmailCompetitiveBrandData = {
   };
   query?: {
     /**
-     * Whether to read the panel again rather than return the answer this workspace got for the same request in the last 24 hours. A returned answer is free. A fresh one uses one of each covered brand's monthly included requests, and is charged for brands that have none left. Repeating `refresh=true` after a lost response can buy another answer. To recover a saved answer, repeat the same request without `refresh=true`; simultaneous requests can still both buy. Dashboard views always read fresh and are never charged.
+     * Whether to read the panel again rather than return the answer this workspace got for the same request in the last 24 hours. A returned answer is free. A fresh one uses one of each covered brand's monthly included requests, and is charged for brands that have none left. Repeating `refresh=true` after a lost response can buy another answer. To recover a saved answer, repeat the same request without `refresh=true`; simultaneous requests can still both buy.
      *
      */
     refresh?: boolean;
@@ -79463,7 +79574,7 @@ export type GetEmailCompetitiveBrandCampaignsData = {
   };
   query?: {
     /**
-     * Whether to read the panel again rather than return the answer this workspace got for the same request in the last 24 hours. A returned answer is free. A fresh one uses one of each covered brand's monthly included requests, and is charged for brands that have none left. Repeating `refresh=true` after a lost response can buy another answer. To recover a saved answer, repeat the same request without `refresh=true`; simultaneous requests can still both buy. Dashboard views always read fresh and are never charged.
+     * Whether to read the panel again rather than return the answer this workspace got for the same request in the last 24 hours. A returned answer is free. A fresh one uses one of each covered brand's monthly included requests, and is charged for brands that have none left. Repeating `refresh=true` after a lost response can buy another answer. To recover a saved answer, repeat the same request without `refresh=true`; simultaneous requests can still both buy.
      *
      */
     refresh?: boolean;
@@ -79575,7 +79686,7 @@ export type GetEmailCompetitiveBrandCampaignData = {
   };
   query?: {
     /**
-     * Whether to read the panel again rather than return the answer this workspace got for the same request in the last 24 hours. A returned answer is free. A fresh one uses one of each covered brand's monthly included requests, and is charged for brands that have none left. Repeating `refresh=true` after a lost response can buy another answer. To recover a saved answer, repeat the same request without `refresh=true`; simultaneous requests can still both buy. Dashboard views always read fresh and are never charged.
+     * Whether to read the panel again rather than return the answer this workspace got for the same request in the last 24 hours. A returned answer is free. A fresh one uses one of each covered brand's monthly included requests, and is charged for brands that have none left. Repeating `refresh=true` after a lost response can buy another answer. To recover a saved answer, repeat the same request without `refresh=true`; simultaneous requests can still both buy.
      *
      */
     refresh?: boolean;
@@ -79657,7 +79768,7 @@ export type GetEmailCompetitiveBrandSendTimeData = {
   };
   query?: {
     /**
-     * Whether to read the panel again rather than return the answer this workspace got for the same request in the last 24 hours. A returned answer is free. A fresh one uses one of each covered brand's monthly included requests, and is charged for brands that have none left. Repeating `refresh=true` after a lost response can buy another answer. To recover a saved answer, repeat the same request without `refresh=true`; simultaneous requests can still both buy. Dashboard views always read fresh and are never charged.
+     * Whether to read the panel again rather than return the answer this workspace got for the same request in the last 24 hours. A returned answer is free. A fresh one uses one of each covered brand's monthly included requests, and is charged for brands that have none left. Repeating `refresh=true` after a lost response can buy another answer. To recover a saved answer, repeat the same request without `refresh=true`; simultaneous requests can still both buy.
      *
      */
     refresh?: boolean;
@@ -79811,7 +79922,7 @@ export type GetEmailCompetitiveVolumeSeriesData = {
   path?: never;
   query?: {
     /**
-     * Whether to read the panel again rather than return the answer this workspace got for the same request in the last 24 hours. A returned answer is free. A fresh one uses one of each covered brand's monthly included requests, and is charged for brands that have none left. Repeating `refresh=true` after a lost response can buy another answer. To recover a saved answer, repeat the same request without `refresh=true`; simultaneous requests can still both buy. Dashboard views always read fresh and are never charged.
+     * Whether to read the panel again rather than return the answer this workspace got for the same request in the last 24 hours. A returned answer is free. A fresh one uses one of each covered brand's monthly included requests, and is charged for brands that have none left. Repeating `refresh=true` after a lost response can buy another answer. To recover a saved answer, repeat the same request without `refresh=true`; simultaneous requests can still both buy.
      *
      */
     refresh?: boolean;

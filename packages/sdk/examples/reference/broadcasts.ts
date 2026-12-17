@@ -21,6 +21,9 @@ export async function broadcastsCreate() {
         discount: 20,
         featured: false,
       },
+      parameter_bindings: {
+        full_name: "{{ bird.contact.first_name }} {{ bird.contact.last_name }}",
+      },
     },
   });
   console.log(broadcast.id, broadcast.status); // "eb_…" "draft"

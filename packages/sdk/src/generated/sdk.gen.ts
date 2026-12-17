@@ -2987,7 +2987,7 @@ export const validateEmailBroadcast = <ThrowOnError extends boolean = false>(
 /**
  * Preview a broadcast for a contact
  *
- * Render the template's published content using the saved broadcast, the changes supplied in this request and contact values the caller can read. Supplied fields replace the saved values for this preview only. Requires template read permission. A template or envelope that reads contact data also requires contact read permission, and a `contact_id` unless `validation` is `relaxed`. Contact property fallbacks apply first. A missing value (a parameter with no value or contact data with no `contact_id`) returns `422` naming it, as a test or send would. Set `validation` to `relaxed` to preview a draft anyway, with each missing value blank and listed in `problems`. The preview's unsubscribe link does not unsubscribe a contact. This does not send mail. Each call renders a fresh result. An Idempotency-Key header is accepted but does not replay an earlier preview.
+ * Render the template's published content using the saved broadcast, the changes supplied in this request and contact values the caller can read. Supplied fields replace the saved values for this preview only. Requires template read permission. A template, envelope or contact-field value that reads contact data also requires contact read permission, and a `contact_id` unless `validation` is `relaxed`. A test needs the `contact_id` too. Contact property fallbacks apply first. A parameter with no value returns `422` naming it, as a test or send would. Set `validation` to `relaxed` to preview a draft anyway, with each missing value blank and listed in `problems`. The preview's unsubscribe link does not unsubscribe a contact. This does not send mail. Each call renders a fresh result. An Idempotency-Key header is accepted but does not replay an earlier preview.
  */
 export const previewEmailBroadcast = <ThrowOnError extends boolean = false>(
   options: Options<PreviewEmailBroadcastData, ThrowOnError>,
@@ -15049,8 +15049,7 @@ export const searchEmailCompetitiveBrands = <
  * Returns daily send volume for the watched brands you name, plus a line for your
  * own sending, over one shared axis. Intended for a chart comparing a handful of
  * competitors against yourself rather than the whole watchlist: each brand you name
- * and each month of range adds to how long the request takes, so ask for the few
- * you are plotting.
+ * adds to how long the request takes, so ask for the few you are plotting.
  *
  * Competitor volume is an estimate from an email panel, read when the answer is
  * fetched (`fetched_at`). Your own line counts messages accepted for delivery. The `source` field on each line records which of the two it is, and
@@ -16938,7 +16937,7 @@ export const duplicateEmailTemplate = <ThrowOnError extends boolean = false>(
 /**
  * Get published email template parameters
  *
- * Get the parameters and variables used by the template's published content in one language. The result describes the template and holds no saved values. Parameters are the names a broadcast supplies in `template.parameters`, and variables are the `bird.` references Bird fills in. The result identifies list values, which broadcast parameters cannot supply. It also includes a fingerprint that identifies the published content without exposing contact values. You cannot select an older template version. Requires email_marketing read permission in addition to email_management read. Parameter sites cover template subject, HTML and text; envelope overrides are checked by broadcast validation.
+ * Get the parameters and variables used by the template's published content in one language. The result describes the template and holds no saved values. Parameters are the names a broadcast supplies, as a fixed value in `template.parameters` or for each recipient from contact fields in `template.parameter_bindings`. Variables are the `bird.` references filled in for you. The result identifies list values, which broadcast parameters cannot supply. It also includes a fingerprint that identifies the published content without exposing contact values. You cannot select an older template version. Requires email_marketing read permission in addition to email_management read. Parameter sites cover template subject, HTML and text; envelope overrides are checked by broadcast validation.
  */
 export const getEmailTemplateParameters = <
   ThrowOnError extends boolean = false,
@@ -18248,7 +18247,7 @@ export const listWebhooks = <ThrowOnError extends boolean = false>(
  *
  * A non-HTTPS or non-public `url`, an unknown event type, or exceeding the organization's endpoint limit returns `422`.
  *
- * Creating a connector endpoint does not contact its platform. `next` suggests [testing the endpoint](/docs/api/reference/test-webhook), which checks its fields with the platform.
+ * Creating a connector endpoint does not contact its platform. `next` suggests [testing the endpoint](/docs/api/reference/test-webhook). A Grok Bot test starts a real routine run. A Claude Managed Agents probe checks only the API key and agent ID.
  *
  */
 export const createWebhook = <ThrowOnError extends boolean = false>(
@@ -18335,8 +18334,8 @@ export const getWebhook = <ThrowOnError extends boolean = false>(
  *
  * The `200` response is the updated endpoint. Invalid input (a non-HTTPS or non-public
  * `url`, an event type outside the catalog) returns a `422`. Updating a connector endpoint
- * does not contact its platform. `next` suggests [testing the endpoint](/docs/api/reference/test-webhook),
- * which checks its fields with the platform.
+ * does not contact its platform. `next` suggests [testing the endpoint](/docs/api/reference/test-webhook).
+ * A Grok Bot test starts a real routine run. A Claude Managed Agents probe checks only the API key and agent ID.
  *
  */
 export const updateWebhook = <ThrowOnError extends boolean = false>(
@@ -18403,11 +18402,13 @@ export const rotateWebhookSecret = <ThrowOnError extends boolean = false>(
 /**
  * Test a webhook with a sample event
  *
- * Sends a signed synthetic event and returns whether your endpoint accepted it, its HTTP status, and the round-trip latency. An unreachable endpoint returns `status: failed` in the response body. The endpoint has 15 seconds to respond.
+ * Tests the saved endpoint and returns the HTTP status and round-trip time. The receiver has 15 seconds to respond. An unreachable receiver returns `status: failed` in the response body. Tests work on paused endpoints and do not appear in [List delivery attempts](/docs/api/reference/list-webhook-attempts).
  *
- * The body is a minimal JSON object with the event `type` and `test: true`, signed like a real delivery. When the endpoint has a filter, `data` contains its configured equality values. It does not mirror that event's payload. Tests work on paused endpoints and do not appear in [List delivery attempts](/docs/api/reference/list-webhook-attempts). When a test event is delivered, a `degraded` endpoint returns to `active` and its failure count resets, as after a successful live delivery; the test changes nothing else.
+ * For `kind: delivery`, Bird sends a synthetic event. A plain endpoint receives a signed JSON body with the event `type`, `test: true` and any filter equality values in `data`. A Grok Bot test starts a real routine run. A successful delivery returns a `degraded` endpoint to `active` and resets its failure count.
  *
- * For a connector endpoint, the test checks the endpoint's fields with the connected platform. Where the platform can be read without starting anything, as with Claude Managed Agents, Bird reads it instead of sending an event and returns `kind: probe`. The status, body and latency are then the platform's answer, and `delivered` means it accepted the fields, not that an event was delivered. When the platform's answer identifies a wrong field, `field` names it.
+ * For `kind: probe`, Bird reads the connected platform without sending an event. A `delivered` probe means only that the read succeeded. For Claude Managed Agents, Bird uses the API key to read the agent by ID. This check skips the environment and vault and starts no session. Use a real message to verify the full setup.
+ *
+ * If the platform identifies an incorrect field, `field` names it.
  *
  * The operation returns `412` if, when `event_type` is omitted, the endpoint has no subscribed event type to use, or, for a test that sends an event, the endpoint lacks a valid signing secret; a `probe` needs no signing secret.
  *
@@ -20991,9 +20992,8 @@ export const getVoiceLegRecordingAudio = <ThrowOnError extends boolean = false>(
  * of `sequence.id`, to run the active publication of a saved sequence, or
  * `sequence.definition`, to run a complete definition once without saving
  * it. Production availability rules and normal calling charges apply.
- * Requires both voice management write and voice calling write permissions
- * and a permitted calling number. Browser users, API keys and OAuth apps
- * acting for a member are supported.
+ * Requires voice calling write permission and a permitted calling number.
+ * Browser users, API keys and OAuth apps acting for a member are supported.
  * Draft and test selectors are not accepted. See the
  * [Create Call guide](https://bird.com/docs/guides/voice/create-calls).
  *

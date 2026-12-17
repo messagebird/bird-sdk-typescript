@@ -70,9 +70,9 @@ suggestions are empty, so ask the person to confirm their company is not in
 the panel and, on that confirmation, declare `not_in_panel`. `E24015`: the
 workspace watches the brand or domain; use
 `email.competitive.watchlist.brands.campaigns.list` (no text search). `E24012`: a narrowing
-domain's days are used this month; days reset on the 1st (UTC). Offer to watch
-its brand only when `email.competitive.explore.brands.get` lists that domain
-first, since a watched brand tracks only that domain. `E24014`: a narrowing
+domain's days are used this month; days reset on the 1st (UTC). Offer to watch its brand only if its 7-,
+30- or 90-day reports answer this and it would track this domain, as the
+estimate's `blocked_by` explains. `E24014`: a narrowing
 domain is the workspace's own. `E24016`: the panel knows no sending domain for
 the brand.
    *

@@ -31,9 +31,9 @@ sending domains the declaration suggestions come back empty, so ask the person
 to confirm their company is not in the panel and, on that confirmation, declare
 `not_in_panel`. `E24015`: the workspace watches the domain, so read it through
 `email.competitive.watchlist.brands.get` instead. `E24012`: the domain's days
-are used this month; days reset on the 1st (UTC). Offer to watch its brand only
-when `email.competitive.explore.brands.get` lists this domain first, since a
-watched brand tracks only that domain. `E24014`: the domain is the workspace's
+are used this month; days reset on the 1st (UTC). Offer to watch its brand only if its 7-,
+30- or 90-day reports answer this and it would track this domain, as the
+estimate's `blocked_by` explains. `E24014`: the domain is the workspace's
 own. `E24016`: the panel does not know the domain. `E03000`: the wallet cannot
 pay; ask the person to top it up. `E24007` (also HTTP 402): the caller's monthly
 spend cap would be passed; an organization admin must raise it, or set it again

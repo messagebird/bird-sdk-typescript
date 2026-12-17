@@ -9265,7 +9265,7 @@ export const EmailBroadcastParametersSchema = {
     type: ["string", "number", "boolean", "null"],
   },
   description:
-    "Complete template input map. Each value is a string, number, boolean or null and is used exactly as given, so text containing braces or code-like syntax is never evaluated. A value the template uses that opens Liquid (`{{`, or `{%` not followed by a digit) stops the broadcast from sending. Objects and lists are not accepted. Use bird.contact.first_name in the template for contact data. Names must be bare input names outside the bird namespace. Omission retains the map unless the template ID changes, which clears it; an empty object clears it, and null is invalid. The compact map is limited to 16384 UTF-8 bytes and 128 names. Individual email parameters keep their own format.",
+    "Complete template input map. Each value is a string, number, boolean or null and is used exactly as given, so text containing braces or code-like syntax is never evaluated. A value the template uses that opens Liquid (`{{`, or `{%` not followed by a digit) stops the broadcast from sending. Objects and lists are not accepted. For contact data, use bird.contact.first_name in the template, or set the input in `parameter_bindings` to fill it for each recipient. Names must be bare input names outside the bird namespace. Omission retains the map unless the template ID changes, which clears it; an empty object clears it, and null is invalid. The compact map is limited to 16384 UTF-8 bytes and 128 names, counted together with `parameter_overrides`, `parameter_bindings` and `parameter_binding_overrides`. Individual email parameters keep their own format.",
 } as const;
 
 export const EmailBroadcastParameterOverridesSchema = {
@@ -9278,7 +9278,47 @@ export const EmailBroadcastParameterOverridesSchema = {
     $ref: "#/components/schemas/EmailBroadcastParameters",
   },
   description:
-    "Complete map of per-language parameter values, keyed by a BCP-47 language tag of at most 35 characters such as `es` or `pt-BR`. Each language holds only the names whose value differs for that language; a name it leaves out uses the value in `parameters`, including later changes to it. A value that is present always applies, even when it is `\"\"`, `0`, `false`, `null` or equal to the `parameters` value. To return a name to the `parameters` value, send the map without it. Sending this map, even as `{}`, applies language rules to the broadcast: `parameters` must hold every input the default language's content, sender name, reply-to or headers use, and an input only the selected language uses may come from that language's entry instead. A broadcast that never sends it keeps the selected-language rules. Values for the default language, or for a language the broadcast does not send, are kept but not used. Omission retains the map unless the template ID changes, which clears it; an empty object removes every override, null is invalid and a language with no names is removed. Tags are stored in canonical BCP-47 form, so two spellings of one tag are refused. The compact map is limited to 16384 UTF-8 bytes, and `parameters` and every language together are limited to 128 distinct names.\n",
+    "Complete map of per-language parameter values, keyed by a BCP-47 language tag of at most 35 characters such as `es` or `pt-BR`. Each language holds only the names whose value differs for that language. A name absent from both override maps uses its value from `parameters` or `parameter_bindings`, including later changes. A supplied value applies even when it is `\"\"`, `0`, `false`, or `null`. Supplying the same name in both this map and `parameter_binding_overrides` for one language returns `E04126`. To restore the base value, remove the name from both. Sending either override map, even as `{}`, applies language rules to the broadcast. Supply the inputs the default language's content, sender name, reply-to, or headers use in `parameters` or `parameter_bindings`. An input used only in the selected language may come from that language's entry. Without either override map, the selected language determines the required inputs. Values for the default language, or for a language the broadcast does not send, are kept but not used. Omission retains the map unless the template ID changes, which clears it; an empty object removes every override, null is invalid and a language with no names is removed. Tags are stored in canonical BCP-47 form, so two spellings of one tag are refused. The compact map is limited to 16384 UTF-8 bytes, and `parameters`, `parameter_bindings` and every language of both override maps together are limited to 128 distinct names.\n",
+} as const;
+
+export const EmailBroadcastParameterBindingsSchema = {
+  type: "object",
+  "x-sensitive": true,
+  maxProperties: 128,
+  propertyNames: {
+    $ref: "#/components/schemas/EmailBroadcastParameterName",
+  },
+  additionalProperties: {
+    type: "string",
+    minLength: 1,
+    maxLength: 2000,
+  },
+  description:
+    "Template inputs to fill for each recipient from their contact fields, keyed by input name. Each\nvalue is text that inserts contact fields, such as\n`{{ bird.contact.first_name }} {{ bird.contact.last_name }}`. You can use filters such as\n`default` or `upcase`. Tags such as `{% if %}` and reads outside `bird.contact` are rejected.\n\nWhen a contact field has no value, its fallback value is used. Without a fallback, the field\nrenders empty, as it does in the template. If the whole result is empty or only spaces, the input\nis sent empty.\n\nEach input takes either a fixed value in `parameters` or a contact-field value here. Send the complete map\neach time. If you leave it out, the saved map stays until you change the template, which clears\nit. Send `{}` to clear it. `null` is rejected. The map can be up to 16384 bytes as compact JSON,\nand each value up to 2000 characters.\n",
+  example: {
+    full_name: "{{ bird.contact.first_name }} {{ bird.contact.last_name }}",
+    home_store:
+      "{{ bird.contact.home_store | default: 'our Amsterdam store' }}",
+  },
+} as const;
+
+export const EmailBroadcastParameterBindingOverridesSchema = {
+  type: "object",
+  "x-sensitive": true,
+  propertyNames: {
+    $ref: "#/components/schemas/LanguageTag",
+  },
+  additionalProperties: {
+    $ref: "#/components/schemas/EmailBroadcastParameterBindings",
+  },
+  description:
+    "Contact-field expressions for specific languages. Key each language by a BCP-47 tag of up to\n35 characters, such as `es` or `pt-BR`. Within each language, key each expression by the\ninput name. A language override replaces the base value for the same name. To use the base\nvalue, leave the input out of both override maps for that language.\nAn entry for the template's default language, or for a language the broadcast does\nnot send, is kept but not used. A language with no names is removed. Within one language, each input takes either a fixed value in\n`parameter_overrides` or a contact-field value here.\n\nSending this map, even as `{}`, turns on language rules for the broadcast. Send the complete map\neach time. If you leave it out, the saved map stays until you change the template, which clears\nit. Send `{}` to remove every language. `null` is rejected. Use one spelling per tag. Tags are\nstored in canonical BCP-47 form, so two spellings of the same tag are rejected. The map can be up\nto 16384 bytes as compact JSON. `parameters`, `parameter_bindings`, and both override maps\nshare a limit of 128 distinct input names, counting a name once across languages.\n",
+  example: {
+    es: {
+      home_store:
+        "{{ bird.contact.home_store | default: 'nuestra tienda de Ámsterdam' }}",
+    },
+  },
 } as const;
 
 export const EmailBroadcastTemplateSchema = {
@@ -9286,7 +9326,7 @@ export const EmailBroadcastTemplateSchema = {
   additionalProperties: false,
   required: ["id"],
   description:
-    "The template a broadcast sends, the exact version of it the broadcast is fixed to, and which of that version's languages goes out.\n\n`parameters` and `parameter_overrides` are returned on customer detail and mutation responses when the caller has email_management read permission, and omitted without that permission and from list responses. They are also omitted from staff-only responses. Broadcasts created before parameters existed return `parameters` as an empty object. `parameter_overrides` is also omitted for a broadcast that has never sent it; an empty object means language rules apply with no overrides.\n",
+    "The template a broadcast sends, the exact version of it the broadcast is fixed to, and which of that version's languages goes out.\n\n`parameters`, `parameter_overrides`, `parameter_bindings` and `parameter_binding_overrides` are returned on customer detail and mutation responses when the caller has email_management read permission, and omitted without that permission and from list responses. They are also omitted from staff-only responses. Broadcasts created before parameters existed return `parameters` as an empty object. `parameter_bindings` is returned as an empty object when it has no saved entries. `parameter_overrides` and `parameter_binding_overrides` are also omitted for a broadcast that has never sent them; an empty object means language rules apply with no overrides in that map.\n",
   properties: {
     id: {
       $ref: "#/components/schemas/EmailTemplateID",
@@ -9323,6 +9363,12 @@ export const EmailBroadcastTemplateSchema = {
     },
     parameter_overrides: {
       $ref: "#/components/schemas/EmailBroadcastParameterOverrides",
+    },
+    parameter_bindings: {
+      $ref: "#/components/schemas/EmailBroadcastParameterBindings",
+    },
+    parameter_binding_overrides: {
+      $ref: "#/components/schemas/EmailBroadcastParameterBindingOverrides",
     },
   },
 } as const;
@@ -9486,13 +9532,15 @@ export const EmailBroadcastParameterProblemCodeSchema = {
   type: "string",
   minLength: 1,
   description:
-    "What a broadcast input diagnostic found.\n\n- `parameter_json_invalid`: the request body or an input map is not valid JSON.\n- `parameter_map_invalid`: `template.parameters` or `template.parameter_overrides` is not a JSON object of input names.\n- `parameter_name_invalid`: an input name is not a bare name outside the `bird` namespace.\n- `parameter_value_unsupported`: an input value is an object or a list. Values must be a string, number, boolean or null.\n- `parameter_liquid_unsupported`: an input value the email uses contains Liquid, such as `{{` or `{%`. Values are sent as written, so the broadcast cannot send; put Liquid in the template instead.\n- `parameter_duplicate_key`: an input name, or two spellings of one language tag, appears twice.\n- `parameter_bytes_exceeded`: an input map is larger than 16384 UTF-8 bytes.\n- `parameter_names_exceeded`: `template.parameters` and every language together hold more than 128 distinct names.\n- `parameter_depth_exceeded`: an input value is nested too deeply.\n- `parameter_language_invalid`: a `template.parameter_overrides` key is not a valid BCP-47 language tag.\n- `parameter_required`: the template or envelope uses an input that has no value.\n- `sensitive_input_unsupported`: the template uses an input it marks sensitive, which a broadcast cannot supply.\n- `render_profile_unsupported`: the template uses a Liquid operation that rendering with broadcast inputs does not support.\n- `rendered_envelope_invalid`: the rendered subject, sender name, reply-to addresses or a header is not valid for an email, for example because it contains a line break.\n- `contact_property_unknown`: the template reads a contact property this workspace has not defined.\n- `template_unavailable`: the broadcast has no template, or its template no longer exists or has no published version.\n- `language_unavailable`: the published version has no content in the selected language.\n- `sender_unavailable`: the broadcast cannot send from its `from` address or IP pool.\n- `brand_unavailable`: the saved Brand is archived or unavailable for selection. Preview with an available Brand override before sending a test.\n- `audience_unavailable`: the broadcast's audience cannot be used for this send.\n- `recipient_render_failed`: content could not be rendered for a recipient while the broadcast was sending.\n- `render_budget_exceeded`: rendering went over a limit, named by `budget` with its `limit`.\n- `transport_missing`: the saved content of a prepared broadcast is unavailable. Contact Bird support.\n- `transport_invalid`: the saved content of a prepared broadcast no longer matches what was prepared. Contact Bird support.\n- `seed_example_value_missing`: automatic seeding has no example contact, and the template requires the contact field at `pointer`, which has no fallback value. Choose an example contact or give the field a fallback value. Seed copies are not sent until then.\n- `seeding_not_configured`: automatic seeding is on, but the workspace's automatic seeding settings are not saved or are turned off. Save them before sending, or no seed copies are sent.\n- `seed_tests_exhausted`: automatic seeding is on, but the organization has no seed tests left this period, so no seed copies are sent.\n",
+    "What a broadcast input diagnostic found.\n\n- `parameter_json_invalid`: the request body or an input map is not valid JSON.\n- `parameter_map_invalid`: `template.parameters`, `template.parameter_overrides`, `template.parameter_bindings` or `template.parameter_binding_overrides` is not a JSON object of input names.\n- `parameter_name_invalid`: an input name is not a bare name outside the `bird` namespace.\n- `parameter_value_unsupported`: an input value is an object or a list. Values must be a string, number, boolean or null.\n- `parameter_liquid_unsupported`: an input value the email uses contains Liquid, such as `{{` or `{%`. Values are sent as written, so the broadcast can't send. To fill it from contact fields, move it to `template.parameter_bindings` or `template.parameter_binding_overrides` instead, or put the Liquid in the template.\n- `parameter_binding_invalid`: a value in `template.parameter_bindings` or `template.parameter_binding_overrides` can't be used. For example, it isn't text, leaves a `{{` open, uses a tag such as `{% if %}`, or reads something outside `bird.contact`. During validation, it can also mean the template uses the input as something other than plain output at the problem's `site`, such as in `{% if %}`, a loop, an assignment or with a property. In a preview or test, it can also mean the value couldn't be filled for the chosen contact.\n- `parameter_source_conflict`: an input has both a fixed value and a contact-field value for the same language.\n- `parameter_duplicate_key`: an input name, or two spellings of one language tag, appears twice.\n- `parameter_bytes_exceeded`: an input map is larger than 16384 UTF-8 bytes.\n- `parameter_names_exceeded`: the fixed values, the contact-field values and every language's entries together hold more than 128 distinct names.\n- `parameter_depth_exceeded`: an input value is nested too deeply.\n- `parameter_language_invalid`: a `template.parameter_overrides` or `template.parameter_binding_overrides` key is not a valid BCP-47 language tag.\n- `parameter_required`: the template or envelope uses an input that has no value.\n- `sensitive_input_unsupported`: the template uses an input it marks sensitive, which a broadcast cannot supply.\n- `render_profile_unsupported`: the template uses a Liquid operation that rendering with broadcast inputs does not support.\n- `rendered_envelope_invalid`: the rendered subject, sender name, reply-to addresses or a header is not valid for an email, for example because it contains a line break.\n- `contact_property_unknown`: the template or a contact-field value reads a contact property this workspace has not defined. When only a contact-field value reads it, `pointer` names that value's input.\n- `template_unavailable`: the broadcast has no template, or its template no longer exists or has no published version.\n- `language_unavailable`: the published version has no content in the selected language.\n- `sender_unavailable`: the broadcast cannot send from its `from` address or IP pool.\n- `brand_unavailable`: the saved Brand is archived or unavailable for selection. Preview with an available Brand override before sending a test.\n- `audience_unavailable`: the broadcast's audience cannot be used for this send.\n- `recipient_render_failed`: content could not be rendered for a recipient while the broadcast was sending.\n- `render_budget_exceeded`: rendering went over a limit, named by `budget` with its `limit`.\n- `transport_missing`: the saved content of a prepared broadcast is unavailable. Contact Bird support.\n- `transport_invalid`: the saved content of a prepared broadcast no longer matches what was prepared. Contact Bird support.\n- `seed_example_value_missing`: automatic seeding has no example contact, and the template requires the contact field at `pointer`, which has no fallback value. Choose an example contact or give the field a fallback value. Seed copies are not sent until then.\n- `seeding_not_configured`: automatic seeding is on, but the workspace's automatic seeding settings are not saved or are turned off. Save them before sending, or no seed copies are sent.\n- `seed_tests_exhausted`: automatic seeding is on, but the organization has no seed tests left this period, so no seed copies are sent.\n",
   "x-extensible-enum": [
     "parameter_json_invalid",
     "parameter_map_invalid",
     "parameter_name_invalid",
     "parameter_value_unsupported",
     "parameter_liquid_unsupported",
+    "parameter_binding_invalid",
+    "parameter_source_conflict",
     "parameter_duplicate_key",
     "parameter_bytes_exceeded",
     "parameter_names_exceeded",
@@ -9541,7 +9589,7 @@ export const EmailBroadcastParameterProblemSiteSchema = {
   type: "string",
   minLength: 1,
   description:
-    "The part of the email where the input is used.\n\n- `subject`: the subject line.\n- `html`: the HTML body, including its inbox preview text.\n- `text`: the plain-text body.\n- `from_name`: the sender display name.\n- `reply_to`: the reply-to addresses.\n\nA custom header is reported as `header:` followed by the header name as the broadcast sets it, for example `header:X-Campaign`.\n",
+    "The part of the email where the input is used.\n\n- `subject`: the subject line.\n- `html`: the HTML body, including its inbox preview text.\n- `text`: the plain-text body.\n- `from_name`: the sender display name.\n- `reply_to`: the reply-to addresses.\n\nA custom header is reported as `header:` followed by the header name as the broadcast sets it, for example `header:X-Campaign`.\nWhen a contact-field value can't be filled for a recipient, the site is `parameter:` followed by the input name, for example `parameter:full_name`. The site is absent when the failure isn't tied to one input.\n",
   "x-extensible-enum": ["subject", "html", "text", "from_name", "reply_to"],
   example: "subject",
 } as const;
@@ -9571,13 +9619,13 @@ export const EmailBroadcastParameterProblemSchema = {
     site: {
       $ref: "#/components/schemas/EmailBroadcastParameterProblemSite",
       description:
-        "Where in the email the input is used. Absent when the problem is not tied to one place.",
+        "Where in the email the input is used. When a contact-field value can't be filled for a recipient, it is `parameter:` followed by the input name, such as `parameter:full_name`. Absent when the problem is not tied to one place.",
     },
     budget: {
       type: "string",
       minLength: 1,
       description:
-        "The rendering limit that was exceeded, such as `output_bytes` or `nesting`, when `code` is `render_budget_exceeded`. It is reported with `limit` on problems from sending a broadcast, in `failure_parameters`.",
+        "The rendering limit that was exceeded, such as `output_bytes` or `nesting`, when `code` is `render_budget_exceeded`. `bound_parameter_bytes` means the values filled from one recipient's contact fields added up to more than `limit` bytes. It is reported with `limit` on problems from sending a broadcast, in `failure_parameters`.",
       example: "output_bytes",
     },
     limit: {
@@ -10080,6 +10128,12 @@ export const EmailBroadcastTemplateCreateSchema = {
     parameter_overrides: {
       $ref: "#/components/schemas/EmailBroadcastParameterOverrides",
     },
+    parameter_bindings: {
+      $ref: "#/components/schemas/EmailBroadcastParameterBindings",
+    },
+    parameter_binding_overrides: {
+      $ref: "#/components/schemas/EmailBroadcastParameterBindingOverrides",
+    },
   },
 } as const;
 
@@ -10211,6 +10265,9 @@ export const EmailBroadcastCreateRequestSchema = {
     template: {
       id: "emt_01krdgeqcxet5s7t44vh8rt9mg",
       language: "nl",
+      parameter_bindings: {
+        full_name: "{{ bird.contact.first_name }} {{ bird.contact.last_name }}",
+      },
     },
     category: "marketing",
     tags: [
@@ -10330,7 +10387,7 @@ export const EmailBroadcastTemplateUpdateSchema = {
   type: "object",
   additionalProperties: false,
   description:
-    "A change to the template, language, or parameter maps a broadcast sends. Omitted properties retain their values unless the template ID changes. A changed ID clears the old language, parameters and parameter overrides before applying supplied replacements; repeating the same ID retains them.\n",
+    "A change to the template, language, or parameter maps a broadcast sends. Omitted properties retain their values unless the template ID changes. A changed ID clears the old language, parameters, parameter overrides, `parameter_bindings` and `parameter_binding_overrides` before applying supplied replacements; repeating the same ID retains them.\n",
   properties: {
     id: {
       allOf: [
@@ -10339,7 +10396,7 @@ export const EmailBroadcastTemplateUpdateSchema = {
         },
       ],
       description:
-        "Select this template. Changing the ID clears the old language, parameters and parameter overrides before supplied replacements. Repeating the same ID retains those values and clears the selected template version, so the next preparation uses the template's latest published version. Omit id to retain the selected template. Adding parameters to a draft created before parameters existed may clear its selected version so it uses the template's latest published version. To clear a draft's selection, set template itself to null.\n",
+        "Select this template. Changing the ID clears the old language, parameters, parameter overrides, `parameter_bindings` and `parameter_binding_overrides` before supplied replacements. Repeating the same ID retains those values and clears the selected template version, so the next preparation uses the template's latest published version. Omit id to retain the selected template. Adding parameters to a draft created before parameters existed may clear its selected version so it uses the template's latest published version. To clear a draft's selection, set template itself to null.\n",
     },
     language: {
       oneOf: [
@@ -10358,6 +10415,12 @@ export const EmailBroadcastTemplateUpdateSchema = {
     },
     parameter_overrides: {
       $ref: "#/components/schemas/EmailBroadcastParameterOverrides",
+    },
+    parameter_bindings: {
+      $ref: "#/components/schemas/EmailBroadcastParameterBindings",
+    },
+    parameter_binding_overrides: {
+      $ref: "#/components/schemas/EmailBroadcastParameterBindingOverrides",
     },
   },
 } as const;
@@ -10830,7 +10893,7 @@ export const EmailBroadcastResolutionSchema = {
     default_language: {
       $ref: "#/components/schemas/LanguageTag",
       description:
-        "The published version's default language. When the broadcast has `template.parameter_overrides`, `template.parameters` must hold every input this language's content and the broadcast's sender name, reply-to and headers use; without it the selected language's rules apply. Read the complete lists from `base_parameters` and `override_parameters` on the validation result. Template inputs describe template content only and do not include the sender name, reply-to or headers.\n",
+        "The published version's default language. When the broadcast has either `template.parameter_overrides` or `template.parameter_binding_overrides`, supply the inputs this language's content and the broadcast's sender name, reply-to, and headers use in `template.parameters` or `template.parameter_bindings`. Without either override map, the selected language determines the required inputs. Read the complete lists from `base_parameters` and `override_parameters` on the validation result. Template inputs describe template content only and do not include the sender name, reply-to or headers.\n",
     },
   },
 } as const;
@@ -10866,7 +10929,7 @@ export const EmailBroadcastValidationResultSchema = {
         type: "string",
       },
       description:
-        "Names supplied in `template.parameters`, or in the selected language's `template.parameter_overrides` entry, that the selected content and envelope do not use. Rendering the selected content ignores them. With `template.parameter_overrides`, this can include a name in `base_parameters` that only the default language uses, and `template.parameters` must still hold its value.\n",
+        "Names supplied in `template.parameters` or `template.parameter_bindings`, or in the selected language's entry in `template.parameter_overrides` or `template.parameter_binding_overrides`, that the selected content and envelope do not use. Rendering the selected content ignores them. With either override map, a name in `base_parameters` can appear here when only the default language uses it. Keep supplying it in `template.parameters` or `template.parameter_bindings`.\n",
     },
     base_parameters: {
       type: "array",
@@ -10874,7 +10937,7 @@ export const EmailBroadcastValidationResultSchema = {
         type: "string",
       },
       description:
-        "Input names `template.parameters` must hold, returned with `resolution`. Without `template.parameter_overrides` these are the inputs the selected language uses. With it they are every input the default language's content or the envelope uses, including names the selected language does not use.",
+        "Input names `template.parameters` or `template.parameter_bindings` must hold, returned with `resolution`. Without either override map these are the inputs the selected language uses. With one they are every input the default language's content or the envelope uses, including names the selected language does not use.",
     },
     override_parameters: {
       type: "array",
@@ -10882,7 +10945,7 @@ export const EmailBroadcastValidationResultSchema = {
         type: "string",
       },
       description:
-        "Input names only the selected language uses, returned with `resolution`. Each may come from that language's entry in `template.parameter_overrides` or from `template.parameters`. Always empty without `template.parameter_overrides`.",
+        "Input names only the selected language uses, returned with `resolution`. Each may come from that language's entry in `template.parameter_overrides` or `template.parameter_binding_overrides`, or from `template.parameters` or `template.parameter_bindings`. Always empty without either override map.",
     },
   },
 } as const;
@@ -10893,7 +10956,7 @@ export const EmailBroadcastPreviewContactSchema = {
     contact_id: {
       $ref: "#/components/schemas/ContactID",
       description:
-        "The workspace contact whose values fill `bird.contact.` inputs. Required when the template or envelope reads contact data, unless a preview sets `validation` to `relaxed`. Present values are used as they are, and a property's fallback applies only when the contact has no value for it.",
+        "The workspace contact whose values fill `bird.contact.` inputs. Required when the template, envelope or a used contact-field value reads contact data, unless a preview sets `validation` to `relaxed`. Present values are used as they are, and a property's fallback applies only when the contact has no value for it.",
     },
   },
 } as const;
@@ -10955,7 +11018,7 @@ export const EmailBroadcastResolvedParametersSchema = {
     type: ["string", "number", "boolean", "null"],
   },
   description:
-    "The broadcast inputs this render used, by name, each with the string, number, boolean or null value it used. It holds the values taken from `template.parameters` or the selected language's `template.parameter_overrides` entry, and only for names the rendered content or envelope uses. Contact values are never included. A number keeps the digits it was supplied with.\n",
+    "The broadcast inputs this render used, by name, each with the string, number, boolean or null value it used. Each value comes from `template.parameters` or `template.parameter_bindings`, or from the selected language's entry in `template.parameter_overrides` or `template.parameter_binding_overrides`, and only names the rendered content or envelope uses are included. A value filled from contact fields is evaluated for the preview contact, so it can contain that contact's data. A number keeps the digits it was supplied with.\n",
 } as const;
 
 export const EmailBroadcastPreviewResultSchema = {
@@ -14977,7 +15040,7 @@ export const SMSKeywordRuleSchema = {
       readOnly: true,
       minLength: 1,
       description:
-        "Text appended to your reply that you cannot change: the rates and opt-out wording carriers require on a help response. Your reply is sent in front of it, and both count against the length a single message allows. Null when the operation carries none.\n",
+        "Text appended to your reply that you cannot change: the rates and opt-out wording carriers require on a help response. Your reply is sent in front of it, and both count against the 12-segment SMS limit. Null when the operation carries none.\n",
       example: "Msg&data rates may apply. Reply STOP to unsubscribe.",
     },
     reply_disabled_at: {
@@ -15075,7 +15138,7 @@ export const SMSKeywordRuleCreateSchema = {
       type: ["string", "null"],
       minLength: 1,
       description:
-        "The message to send back when a keyword matches, except on a `confirm` rule, which never sends one whatever this is set to. Set it to null together with `confirmed_self_managed` to send nothing at all.\n",
+        "The message to send back when a keyword matches, except on a `confirm` rule, which never sends one whatever this is set to. Must fit within 12 SMS segments (including any `reply_suffix` Bird appends on `help` rules), or the request fails with `422` `SMSBodyTooLong`. Set it to null together with `confirmed_self_managed` to send nothing at all.\n",
       example:
         "You have been unsubscribed and will receive no further messages.",
     },
@@ -15108,7 +15171,7 @@ export const SMSKeywordRuleUpdateSchema = {
       type: ["string", "null"],
       minLength: 1,
       description:
-        "Replaces the message sent back when a keyword matches, except on a `confirm` rule, which never sends one whatever this is set to. Set it to null together with `confirmed_self_managed` to switch the auto-reply off. Omit to leave it unchanged.\n",
+        "Replaces the message sent back when a keyword matches, except on a `confirm` rule, which never sends one whatever this is set to. Must fit within 12 SMS segments (including any `reply_suffix` Bird appends on `help` rules), or the request fails with `422` `SMSBodyTooLong`. Set it to null together with `confirmed_self_managed` to switch the auto-reply off. Omit both `reply` and `confirmed_self_managed` to leave the stored reply unchanged.\n",
       example:
         "You have been unsubscribed and will receive no further messages.",
     },
@@ -46828,7 +46891,7 @@ export const EmailCompetitiveExploreEstimateStatusSchema = {
 export const EmailCompetitiveExploreBlockedBySchema = {
   type: ["string", "null"],
   description:
-    "What would refuse the run now, the first in the order the run checks them; `null` when\nnothing would:\n\n- `exploration_days_used`: a target has used its days this month (`E24012`), and they\n  reset on the 1st (UTC). Watching the domain's brand removes the limit only when the\n  brand lookup lists this domain first, since a watched brand tracks only that domain;\n  for any other of its domains, wait for the reset. Watching cannot unblock audience\n  overlap or competing audiences, which refuse watched domains; wait for the reset\n  or compare other domains instead.\n- `insufficient_funds`: the wallet cannot pay (`E03000`). Top it up.\n- `spend_cap_reached`: the caller's monthly spend cap would be passed (`E24007`). An\n  organization admin must raise it, or set it again when it is in another currency\n  than the wallet.\n",
+    "What would refuse the run now, the first in the order the run checks them; `null` when\nnothing would:\n\n- `exploration_days_used`: a target has used its days this month (`E24012`), and they\n  reset on the 1st (UTC). Watching the domain's brand adds no days. Its watched\n  reports cover the last 7, 30, or 90 days, so they replace this read only when one\n  of them answers the same question and the brand tracks this domain. For a brand on\n  the watchlist, including a paused one, that means its `sending_domains` include\n  the domain. For a new brand, the brand lookup lists the domain first. Watched\n  domains are refused by audience overlap and competing audiences. For those, wait\n  for the reset or compare other domains.\n- `insufficient_funds`: the wallet cannot pay (`E03000`). Top it up.\n- `spend_cap_reached`: the caller's monthly spend cap would be passed (`E24007`). An\n  organization admin must raise it, or set it again when it is in another currency\n  than the wallet.\n",
   enum: [
     "exploration_days_used",
     "insufficient_funds",
@@ -49155,7 +49218,7 @@ export const EmailTemplateParameterSchema = {
   additionalProperties: false,
   required: ["name", "type", "value_domain", "required", "use_constraints"],
   description:
-    "A parameter the published content uses that the broadcast supplies in `template.parameters`, with what the template declares about it.",
+    "A parameter the published content uses that the broadcast supplies in `template.parameters` or `template.parameter_bindings`, with what the template declares about it.",
   properties: {
     name: {
       type: "string",
@@ -53414,7 +53477,7 @@ export const WebhookEndpointSchema = {
           type: "array",
           readOnly: true,
           description:
-            "What to do next with this endpoint. The responses that create or update a connector endpoint suggest testing it, which checks its fields with the connected platform. Other responses that return one endpoint return an empty list, and lists omit it.",
+            "What to do next with this endpoint. The responses that create or update a connector endpoint suggest testing it. A test can trigger a real routine run or only read the connected platform, depending on the connector. Other responses that return one endpoint return an empty list, and lists omit it.",
           items: {
             $ref: "#/components/schemas/NextAction",
           },
@@ -53819,7 +53882,7 @@ export const WebhookTestKindSchema = {
   minLength: 1,
   enum: ["delivery", "probe"],
   description:
-    "What the test did. `delivery` sent the test event to the endpoint. `probe` read the connected platform instead, which checks a connector endpoint's fields, sends no event and starts nothing; the status, HTTP details and latency are then the platform's answer to that read. Absent when the test stopped before sending anything, with `error` saying why.\n",
+    "`delivery` sends a test event. `probe` reads the connected platform without sending an event. A successful Claude Managed Agents probe checks only the API key and agent ID. Absent when the test stopped before sending anything, with `error` saying why.\n",
 } as const;
 
 export const AMBAcceptedEventTypeSchema = {
@@ -59002,18 +59065,18 @@ export const WebhookTestResponseSchema = {
       minLength: 1,
       enum: ["delivered", "failed"],
       description:
-        "Whether the test succeeded. For a `delivery`, `delivered` means your endpoint returned a `2xx` status to the test event. For a `probe`, `delivered` means the platform accepted the endpoint's fields, though no event was sent. `failed` means a non-`2xx` status or no answer at all (see `error` for the latter).\n",
+        "`delivered` means the receiver returned a `2xx` status. For a delivery, the endpoint accepted the test event. For a probe, only the platform read succeeded. A Claude Managed Agents probe does not check the environment or vault. `failed` means a non-`2xx` status or no response. See `error` for the latter.\n",
     },
     response_status_code: {
       type: ["integer", "null"],
       description:
-        "HTTP status returned by your endpoint. Null when no response was received (timeout, connection error, DNS failure).",
+        "HTTP status returned by the endpoint or the platform read. Null when no response was received (timeout, connection error, DNS failure).",
       example: 200,
     },
     response_body: {
       type: "string",
       description:
-        "Response body returned by your endpoint, truncated to the first 1024 bytes. Omitted when your endpoint returned no body or could not be reached.\n",
+        "Response body from the endpoint or the platform read, truncated to the first 1024 bytes. Omitted when the receiver returned no body or could not be reached.\n",
       example: "OK",
     },
     response_duration_ms: {
@@ -66571,6 +66634,13 @@ export const EsimOrderSchema = {
           description:
             "The quoted price, locked at creation in your billing currency. A `mode: test` order quotes this price and is never charged it, so its `wallet_transaction_id` stays null.",
         },
+        metadata: {
+          type: "object",
+          readOnly: true,
+          additionalProperties: true,
+          description:
+            "Your own key-value data supplied for this purchase. A top-up retains its own metadata without changing the existing eSIM metadata.",
+        },
         wallet_transaction_id: {
           readOnly: true,
           description:
@@ -68458,7 +68528,7 @@ export const EsimOrderCreateSchema = {
       type: "object",
       additionalProperties: true,
       description:
-        "Your own key-value data for the new eSIM, echoed on its lifecycle webhook events. Maximum 2 KB serialized. Ignored when esim_id is set.",
+        "Your own key-value data for this order. Maximum 2 KB serialized. For a new eSIM, also copied to the eSIM and echoed on its lifecycle webhook events. When esim_id is set, retained only on this order; the existing eSIM metadata is unchanged.",
     },
     acknowledge_shortened_validity: {
       type: "boolean",
@@ -71672,7 +71742,7 @@ export const EmailBroadcastParametersWritableSchema = {
     type: ["string", "number", "boolean", "null"],
   },
   description:
-    "Complete template input map. Each value is a string, number, boolean or null and is used exactly as given, so text containing braces or code-like syntax is never evaluated. A value the template uses that opens Liquid (`{{`, or `{%` not followed by a digit) stops the broadcast from sending. Objects and lists are not accepted. Use bird.contact.first_name in the template for contact data. Names must be bare input names outside the bird namespace. Omission retains the map unless the template ID changes, which clears it; an empty object clears it, and null is invalid. The compact map is limited to 16384 UTF-8 bytes and 128 names. Individual email parameters keep their own format.",
+    "Complete template input map. Each value is a string, number, boolean or null and is used exactly as given, so text containing braces or code-like syntax is never evaluated. A value the template uses that opens Liquid (`{{`, or `{%` not followed by a digit) stops the broadcast from sending. Objects and lists are not accepted. For contact data, use bird.contact.first_name in the template, or set the input in `parameter_bindings` to fill it for each recipient. Names must be bare input names outside the bird namespace. Omission retains the map unless the template ID changes, which clears it; an empty object clears it, and null is invalid. The compact map is limited to 16384 UTF-8 bytes and 128 names, counted together with `parameter_overrides`, `parameter_bindings` and `parameter_binding_overrides`. Individual email parameters keep their own format.",
 } as const;
 
 export const EmailBroadcastParameterOverridesWritableSchema = {
@@ -71685,7 +71755,47 @@ export const EmailBroadcastParameterOverridesWritableSchema = {
     $ref: "#/components/schemas/EmailBroadcastParametersWritable",
   },
   description:
-    "Complete map of per-language parameter values, keyed by a BCP-47 language tag of at most 35 characters such as `es` or `pt-BR`. Each language holds only the names whose value differs for that language; a name it leaves out uses the value in `parameters`, including later changes to it. A value that is present always applies, even when it is `\"\"`, `0`, `false`, `null` or equal to the `parameters` value. To return a name to the `parameters` value, send the map without it. Sending this map, even as `{}`, applies language rules to the broadcast: `parameters` must hold every input the default language's content, sender name, reply-to or headers use, and an input only the selected language uses may come from that language's entry instead. A broadcast that never sends it keeps the selected-language rules. Values for the default language, or for a language the broadcast does not send, are kept but not used. Omission retains the map unless the template ID changes, which clears it; an empty object removes every override, null is invalid and a language with no names is removed. Tags are stored in canonical BCP-47 form, so two spellings of one tag are refused. The compact map is limited to 16384 UTF-8 bytes, and `parameters` and every language together are limited to 128 distinct names.\n",
+    "Complete map of per-language parameter values, keyed by a BCP-47 language tag of at most 35 characters such as `es` or `pt-BR`. Each language holds only the names whose value differs for that language. A name absent from both override maps uses its value from `parameters` or `parameter_bindings`, including later changes. A supplied value applies even when it is `\"\"`, `0`, `false`, or `null`. Supplying the same name in both this map and `parameter_binding_overrides` for one language returns `E04126`. To restore the base value, remove the name from both. Sending either override map, even as `{}`, applies language rules to the broadcast. Supply the inputs the default language's content, sender name, reply-to, or headers use in `parameters` or `parameter_bindings`. An input used only in the selected language may come from that language's entry. Without either override map, the selected language determines the required inputs. Values for the default language, or for a language the broadcast does not send, are kept but not used. Omission retains the map unless the template ID changes, which clears it; an empty object removes every override, null is invalid and a language with no names is removed. Tags are stored in canonical BCP-47 form, so two spellings of one tag are refused. The compact map is limited to 16384 UTF-8 bytes, and `parameters`, `parameter_bindings` and every language of both override maps together are limited to 128 distinct names.\n",
+} as const;
+
+export const EmailBroadcastParameterBindingsWritableSchema = {
+  type: "object",
+  "x-sensitive": true,
+  maxProperties: 128,
+  propertyNames: {
+    $ref: "#/components/schemas/EmailBroadcastParameterName",
+  },
+  additionalProperties: {
+    type: "string",
+    minLength: 1,
+    maxLength: 2000,
+  },
+  description:
+    "Template inputs to fill for each recipient from their contact fields, keyed by input name. Each\nvalue is text that inserts contact fields, such as\n`{{ bird.contact.first_name }} {{ bird.contact.last_name }}`. You can use filters such as\n`default` or `upcase`. Tags such as `{% if %}` and reads outside `bird.contact` are rejected.\n\nWhen a contact field has no value, its fallback value is used. Without a fallback, the field\nrenders empty, as it does in the template. If the whole result is empty or only spaces, the input\nis sent empty.\n\nEach input takes either a fixed value in `parameters` or a contact-field value here. Send the complete map\neach time. If you leave it out, the saved map stays until you change the template, which clears\nit. Send `{}` to clear it. `null` is rejected. The map can be up to 16384 bytes as compact JSON,\nand each value up to 2000 characters.\n",
+  example: {
+    full_name: "{{ bird.contact.first_name }} {{ bird.contact.last_name }}",
+    home_store:
+      "{{ bird.contact.home_store | default: 'our Amsterdam store' }}",
+  },
+} as const;
+
+export const EmailBroadcastParameterBindingOverridesWritableSchema = {
+  type: "object",
+  "x-sensitive": true,
+  propertyNames: {
+    $ref: "#/components/schemas/LanguageTag",
+  },
+  additionalProperties: {
+    $ref: "#/components/schemas/EmailBroadcastParameterBindingsWritable",
+  },
+  description:
+    "Contact-field expressions for specific languages. Key each language by a BCP-47 tag of up to\n35 characters, such as `es` or `pt-BR`. Within each language, key each expression by the\ninput name. A language override replaces the base value for the same name. To use the base\nvalue, leave the input out of both override maps for that language.\nAn entry for the template's default language, or for a language the broadcast does\nnot send, is kept but not used. A language with no names is removed. Within one language, each input takes either a fixed value in\n`parameter_overrides` or a contact-field value here.\n\nSending this map, even as `{}`, turns on language rules for the broadcast. Send the complete map\neach time. If you leave it out, the saved map stays until you change the template, which clears\nit. Send `{}` to remove every language. `null` is rejected. Use one spelling per tag. Tags are\nstored in canonical BCP-47 form, so two spellings of the same tag are rejected. The map can be up\nto 16384 bytes as compact JSON. `parameters`, `parameter_bindings`, and both override maps\nshare a limit of 128 distinct input names, counting a name once across languages.\n",
+  example: {
+    es: {
+      home_store:
+        "{{ bird.contact.home_store | default: 'nuestra tienda de Ámsterdam' }}",
+    },
+  },
 } as const;
 
 export const EmailBroadcastTemplateWritableSchema = {
@@ -71693,7 +71803,7 @@ export const EmailBroadcastTemplateWritableSchema = {
   additionalProperties: false,
   required: ["id"],
   description:
-    "The template a broadcast sends, the exact version of it the broadcast is fixed to, and which of that version's languages goes out.\n\n`parameters` and `parameter_overrides` are returned on customer detail and mutation responses when the caller has email_management read permission, and omitted without that permission and from list responses. They are also omitted from staff-only responses. Broadcasts created before parameters existed return `parameters` as an empty object. `parameter_overrides` is also omitted for a broadcast that has never sent it; an empty object means language rules apply with no overrides.\n",
+    "The template a broadcast sends, the exact version of it the broadcast is fixed to, and which of that version's languages goes out.\n\n`parameters`, `parameter_overrides`, `parameter_bindings` and `parameter_binding_overrides` are returned on customer detail and mutation responses when the caller has email_management read permission, and omitted without that permission and from list responses. They are also omitted from staff-only responses. Broadcasts created before parameters existed return `parameters` as an empty object. `parameter_bindings` is returned as an empty object when it has no saved entries. `parameter_overrides` and `parameter_binding_overrides` are also omitted for a broadcast that has never sent them; an empty object means language rules apply with no overrides in that map.\n",
   properties: {
     id: {
       $ref: "#/components/schemas/EmailTemplateID",
@@ -71717,6 +71827,12 @@ export const EmailBroadcastTemplateWritableSchema = {
     },
     parameter_overrides: {
       $ref: "#/components/schemas/EmailBroadcastParameterOverridesWritable",
+    },
+    parameter_bindings: {
+      $ref: "#/components/schemas/EmailBroadcastParameterBindingsWritable",
+    },
+    parameter_binding_overrides: {
+      $ref: "#/components/schemas/EmailBroadcastParameterBindingOverridesWritable",
     },
   },
 } as const;
@@ -72075,7 +72191,7 @@ export const EmailBroadcastResolvedParametersWritableSchema = {
     type: ["string", "number", "boolean", "null"],
   },
   description:
-    "The broadcast inputs this render used, by name, each with the string, number, boolean or null value it used. It holds the values taken from `template.parameters` or the selected language's `template.parameter_overrides` entry, and only for names the rendered content or envelope uses. Contact values are never included. A number keeps the digits it was supplied with.\n",
+    "The broadcast inputs this render used, by name, each with the string, number, boolean or null value it used. Each value comes from `template.parameters` or `template.parameter_bindings`, or from the selected language's entry in `template.parameter_overrides` or `template.parameter_binding_overrides`, and only names the rendered content or envelope uses are included. A value filled from contact fields is evaluated for the preview contact, so it can contain that contact's data. A number keeps the digits it was supplied with.\n",
 } as const;
 
 export const EmailBroadcastTestResultWritableSchema = {
@@ -83610,18 +83726,18 @@ export const WebhookTestResponseWritableSchema = {
       minLength: 1,
       enum: ["delivered", "failed"],
       description:
-        "Whether the test succeeded. For a `delivery`, `delivered` means your endpoint returned a `2xx` status to the test event. For a `probe`, `delivered` means the platform accepted the endpoint's fields, though no event was sent. `failed` means a non-`2xx` status or no answer at all (see `error` for the latter).\n",
+        "`delivered` means the receiver returned a `2xx` status. For a delivery, the endpoint accepted the test event. For a probe, only the platform read succeeded. A Claude Managed Agents probe does not check the environment or vault. `failed` means a non-`2xx` status or no response. See `error` for the latter.\n",
     },
     response_status_code: {
       type: ["integer", "null"],
       description:
-        "HTTP status returned by your endpoint. Null when no response was received (timeout, connection error, DNS failure).",
+        "HTTP status returned by the endpoint or the platform read. Null when no response was received (timeout, connection error, DNS failure).",
       example: 200,
     },
     response_body: {
       type: "string",
       description:
-        "Response body returned by your endpoint, truncated to the first 1024 bytes. Omitted when your endpoint returned no body or could not be reached.\n",
+        "Response body from the endpoint or the platform read, truncated to the first 1024 bytes. Omitted when the receiver returned no body or could not be reached.\n",
       example: "OK",
     },
     response_duration_ms: {
