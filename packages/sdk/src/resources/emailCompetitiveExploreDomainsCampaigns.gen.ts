@@ -9,7 +9,8 @@ export type EmailCompetitiveExploreDomainsCampaignsListQuery = NonNullable<ListE
 
 export class EmailCompetitiveExploreDomainsCampaignsResource extends Resource {
   /**
-   * Charged one unit per page, even when the page is empty. Price the first page
+   * List campaigns the panel observed for one sending domain.
+Charged one unit per page, even when the page is empty. Price the first page
 with `email.competitive.explore.estimate_read` (`operation=domain_campaigns`,
 the same `domain`, `from` and `to`) and ask the person before spending more
 than 1 in the wallet currency. Each further page is charged one unit again.

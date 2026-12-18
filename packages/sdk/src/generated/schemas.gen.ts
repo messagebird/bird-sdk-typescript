@@ -535,6 +535,61 @@ export const QuotaErrorContextSchema = {
   },
 } as const;
 
+export const IncompletePeriodReasonSchema = {
+  type: "string",
+  description:
+    "Why per-value tag statistics are unavailable across `[from, to)`: `value_limit_exceeded` when distinct values for `tag_name` exceeded its monthly share, `pair_budget_exceeded` when the workspace exhausted its monthly `(tag_name, tag_value)` pair budget before admitting `tag_name`, or `window_incomplete` when an ingestion gap or cold restore prevented exact per-value verification.\n",
+  enum: ["value_limit_exceeded", "pair_budget_exceeded", "window_incomplete"],
+  example: "value_limit_exceeded",
+} as const;
+
+export const IncompletePeriodWindowSchema = {
+  type: "string",
+  description:
+    "Which period failed completeness verification: `current` for the primary `[from, to]` request window, or `previous_comparison` when `compare=previous_period` was requested and only the prior comparison window was incomplete.\n",
+  enum: ["current", "previous_comparison"],
+  example: "current",
+} as const;
+
+export const IncompletePeriodErrorContextSchema = {
+  type: "object",
+  additionalProperties: false,
+  description:
+    "Time range and cause for an `E01038` refusal when requested tag statistics span buckets affected by monthly tag cardinality caps or an ingestion gap.\n",
+  required: ["from", "to", "reason", "window"],
+  properties: {
+    tag_name: {
+      type: "string",
+      minLength: 1,
+      example: "order_id",
+      description:
+        "Tag name whose statistics were incomplete in the window. Omitted when the incomplete window is not scoped to a single tag name.",
+    },
+    from: {
+      type: "string",
+      format: "date-time",
+      minLength: 1,
+      example: "2026-11-30T08:00:00Z",
+      description:
+        "Inclusive UTC start of the incomplete sub-range inside the requested window.",
+    },
+    to: {
+      type: "string",
+      format: "date-time",
+      minLength: 1,
+      example: "2026-11-30T09:00:00Z",
+      description:
+        "Exclusive UTC end of the incomplete sub-range inside the requested window.",
+    },
+    reason: {
+      $ref: "#/components/schemas/IncompletePeriodReason",
+    },
+    window: {
+      $ref: "#/components/schemas/IncompletePeriodWindow",
+    },
+  },
+} as const;
+
 export const ErrorBodySchema = {
   type: "object",
   additionalProperties: false,
@@ -633,6 +688,9 @@ export const ErrorBodySchema = {
     },
     quota: {
       $ref: "#/components/schemas/QuotaErrorContext",
+    },
+    incomplete_period: {
+      $ref: "#/components/schemas/IncompletePeriodErrorContext",
     },
   },
 } as const;
@@ -2764,7 +2822,7 @@ export const EmailStatsTagsResponseSchema = {
       type: "array",
       readOnly: true,
       description:
-        "Tag breakdown rows, ranked by the `sort` metric (default `processed`) descending. Empty when no tagged sends occurred in the period.",
+        "Retained tag breakdown rows, ranked by the `sort` metric (default `processed`) descending. Empty when no retained tagged sends appear in the period; a missing pair does not prove zero activity because monthly tag cardinality limits may omit high-cardinality values.",
       items: {
         $ref: "#/components/schemas/EmailTagStatsPoint",
       },
@@ -2774,7 +2832,7 @@ export const EmailStatsTagsResponseSchema = {
       minimum: 0,
       readOnly: true,
       description:
-        "Total number of distinct tags (name and value pairs) with activity in the period, regardless of `limit`. Pass `next_cursor` as `starting_after` to request the next page.\n",
+        "Total number of distinct retained tag pairs (`name` and `value`) with activity in the period before pagination, regardless of `limit`. Subject to monthly tag cardinality limits, so high-cardinality values beyond the cap are not included. Pass `next_cursor` as `starting_after` to request the next page.\n",
       example: 173,
     },
     next_cursor: {
@@ -4219,7 +4277,7 @@ export const SMSStatsByTagResponseSchema = {
       type: "array",
       readOnly: true,
       description:
-        "Tag breakdown rows, ranked by the `sort` metric (default `accepted`) descending. Empty when no tagged messages were sent in the period.",
+        "Retained tag breakdown rows, ranked by the `sort` metric (default `accepted`) descending. Empty when no retained tagged messages appear in the period; a missing pair does not prove zero activity because monthly tag cardinality limits may omit high-cardinality values.",
       items: {
         $ref: "#/components/schemas/SMSTagStatsPoint",
       },
@@ -4229,7 +4287,7 @@ export const SMSStatsByTagResponseSchema = {
       minimum: 0,
       readOnly: true,
       description:
-        "Total number of distinct tags with activity in the period, regardless of `limit`. When it exceeds the number of rows returned, the ranking was capped; raise `limit` (up to 200) or narrow the window to see more.\n",
+        "Total number of distinct retained tag pairs with activity in the period before `limit`, subject to monthly tag cardinality limits. When it exceeds the number of rows returned, the ranking was capped; raise `limit` (up to 200) or narrow the window to see more.\n",
       example: 18,
     },
   },
@@ -5294,7 +5352,8 @@ export const WhatsAppStatsByTagResponseSchema = {
     data: {
       type: "array",
       readOnly: true,
-      description: "Tag rows ranked by accepted volume descending.",
+      description:
+        "Retained tag rows ranked by accepted volume descending. A missing pair does not prove zero activity because monthly tag cardinality limits may omit high-cardinality values.",
       items: {
         $ref: "#/components/schemas/WhatsAppTagStatsPoint",
       },
@@ -5304,7 +5363,7 @@ export const WhatsAppStatsByTagResponseSchema = {
       minimum: 0,
       readOnly: true,
       description:
-        "Total distinct tags with activity in the period, regardless of `limit`.",
+        "Total distinct retained tag pairs with activity in the period before `limit`, subject to monthly tag cardinality limits.",
       example: 12,
     },
   },
@@ -6118,7 +6177,8 @@ export const AMBStatsByTagResponseSchema = {
     data: {
       type: "array",
       readOnly: true,
-      description: "Tag rows ranked by accepted volume descending.",
+      description:
+        "Retained tag rows ranked by accepted volume descending. A missing pair does not prove zero activity because monthly tag cardinality limits may omit high-cardinality values.",
       items: {
         $ref: "#/components/schemas/AMBTagStatsPoint",
       },
@@ -6128,7 +6188,7 @@ export const AMBStatsByTagResponseSchema = {
       minimum: 0,
       readOnly: true,
       description:
-        "Total distinct tags with activity in the period, regardless of `limit`.",
+        "Total distinct retained tag pairs with activity in the period before `limit`, subject to monthly tag cardinality limits.",
       example: 9,
     },
   },
@@ -60090,6 +60150,13 @@ export const VoicePartyEndpointSchema = {
   },
 } as const;
 
+export const VoiceSIPUserIDSchema = {
+  type: "string",
+  minLength: 1,
+  pattern: "^vsu_[0-9a-hjkmnp-tv-z]{26}$",
+  example: "vsu_01krdgeqcxet5s7t44vh8rt9mg",
+} as const;
+
 export const VoicePartySchema = {
   type: "object",
   additionalProperties: false,
@@ -65605,6 +65672,668 @@ export const VoiceRingGroupMemberCreateSchema = {
     },
   },
   required: ["user_id"],
+} as const;
+
+export const VoiceRegistrationSortFieldSchema = {
+  type: "string",
+  enum: ["created_at"],
+  default: "created_at",
+  description: "Field used to sort the list.",
+} as const;
+
+export const VoiceRingGroupSummarySchema = {
+  type: "object",
+  readOnly: true,
+  additionalProperties: false,
+  required: ["id", "name", "online_member_count"],
+  description: "A ring group's ID, name and online member count.",
+  properties: {
+    id: {
+      $ref: "#/components/schemas/VoiceRingGroupID",
+      description: "ID of the ring group.",
+    },
+    name: {
+      type: "string",
+      minLength: 1,
+      maxLength: 100,
+      description: "The ring group's name.",
+      example: "Support",
+    },
+    online_member_count: {
+      type: "integer",
+      minimum: 0,
+      description:
+        "How many of the group's members are connected to the browser phone and accepting calls, read live, as the ring group's own `online_member_count` counts them.",
+      example: 3,
+    },
+  },
+} as const;
+
+export const VoiceRegistrationBaseSchema = {
+  type: "object",
+  description: "The fields every kind of registration has.",
+  required: ["id", "connected", "ring_groups", "created_at", "expires_at"],
+  properties: {
+    id: {
+      $ref: "#/components/schemas/VoiceRegistrationID",
+      description: "The registration's ID.",
+    },
+    connected: {
+      type: "boolean",
+      description:
+        "Whether the registration is live. False once `expires_at` passes without the device refreshing it; calls do not ring it then.",
+      example: true,
+    },
+    ring_groups: {
+      type: "array",
+      items: {
+        $ref: "#/components/schemas/VoiceRingGroupSummary",
+      },
+      description:
+        "The ring groups the registration's user or SIP user is a member of, in the ring group list's order: the default group first while a user's registration is connected, then the others, oldest first. The default group never rings SIP users.",
+    },
+    created_at: {
+      type: "string",
+      format: "date-time",
+      minLength: 1,
+      description: "When the registration was created.",
+      example: "2026-10-28T09:14:52Z",
+    },
+    expires_at: {
+      type: "string",
+      format: "date-time",
+      minLength: 1,
+      description:
+        "When the registration lapses unless the device refreshes it.",
+      example: "2026-10-28T09:19:52Z",
+    },
+  },
+} as const;
+
+export const VoiceRegistrationDeviceSchema = {
+  type: "object",
+  additionalProperties: false,
+  description:
+    "The device that holds the registration. Calls ring only that device.",
+  required: ["label"],
+  properties: {
+    label: {
+      type: ["string", "null"],
+      description:
+        "The device's browser and operating system. Null when the browser did not name them.",
+      example: "Chrome on macOS",
+    },
+  },
+} as const;
+
+export const VoiceRegistrationNotAcceptingReasonSchema = {
+  type: "string",
+  minLength: 1,
+  "x-extensible-enum": ["busy", "not_responding"],
+  description:
+    "Why a user is not accepting calls.\n\n- `busy`: the user chose not to accept calls.\n- `not_responding`: the user missed or declined three calls in a row.",
+  example: "busy",
+} as const;
+
+export const VoiceUserRegistrationSchema = {
+  type: "object",
+  readOnly: true,
+  unevaluatedProperties: false,
+  description:
+    "A user's registration in the browser phone: the device that receives their calls, and the stored facts that decide whether a call rings it. A registration that lapses is deleted within about a minute.",
+  allOf: [
+    {
+      $ref: "#/components/schemas/VoiceRegistrationBase",
+    },
+    {
+      type: "object",
+      required: [
+        "type",
+        "user_id",
+        "device",
+        "accepting_calls",
+        "not_accepting_reason",
+        "missed_calls",
+        "active_call_id",
+      ],
+      properties: {
+        type: {
+          type: "string",
+          minLength: 1,
+          const: "user",
+          example: "user",
+        },
+        user_id: {
+          $ref: "#/components/schemas/UserID",
+          description: "The user the registration belongs to.",
+        },
+        device: {
+          $ref: "#/components/schemas/VoiceRegistrationDevice",
+        },
+        accepting_calls: {
+          type: "boolean",
+          description:
+            "Whether the user accepts calls. False when `not_accepting_reason` is set: `busy` or `not_responding`. Calls do not ring them until they set it back to true or go offline and online again. A call already on its way when they set `busy` can still ring.",
+          example: false,
+        },
+        not_accepting_reason: {
+          oneOf: [
+            {
+              $ref: "#/components/schemas/VoiceRegistrationNotAcceptingReason",
+            },
+            {
+              type: "null",
+            },
+          ],
+          description:
+            "Why the user is not accepting calls, or null when they are accepting calls. Busy takes precedence when both reasons apply.",
+        },
+        missed_calls: {
+          type: "integer",
+          minimum: 0,
+          description:
+            "How many calls in a row the user missed or declined. Answering any call sets it back to 0. Setting `accepting_calls` to true resets it only after three consecutive misses or declines.",
+          example: 0,
+        },
+        active_call_id: {
+          oneOf: [
+            {
+              $ref: "#/components/schemas/VoiceCallID",
+            },
+            {
+              type: "null",
+            },
+          ],
+          description:
+            "A call the user is on. Calls do not ring them while it is set. Null when they are on no call.",
+        },
+      },
+    },
+  ],
+} as const;
+
+export const VoiceSIPUserRegistrationTransportSchema = {
+  type: "string",
+  minLength: 1,
+  enum: ["udp", "tcp", "tls", "ws"],
+  description:
+    "Transport used by the device. `ws` is a WebSocket to the WebRTC edge.",
+} as const;
+
+export const VoiceSIPUserRegistrationSchema = {
+  type: "object",
+  readOnly: true,
+  unevaluatedProperties: false,
+  description:
+    "A SIP user's registration: one device registered on one of the workspace's trunks. A SIP user can hold several. It is listed while its last REGISTER has not expired; Bird keeps no Busy or missed-call state for SIP users.",
+  allOf: [
+    {
+      $ref: "#/components/schemas/VoiceRegistrationBase",
+    },
+    {
+      type: "object",
+      required: [
+        "type",
+        "sip_user_id",
+        "trunk_id",
+        "transport",
+        "credential_expires_at",
+      ],
+      properties: {
+        type: {
+          type: "string",
+          minLength: 1,
+          const: "sip_user",
+          example: "sip_user",
+        },
+        sip_user_id: {
+          $ref: "#/components/schemas/VoiceSIPUserID",
+          description: "The SIP user the registration belongs to.",
+        },
+        trunk_id: {
+          $ref: "#/components/schemas/SIPTrunkID",
+          description: "The trunk whose domain the device registered on.",
+        },
+        transport: {
+          $ref: "#/components/schemas/VoiceSIPUserRegistrationTransport",
+        },
+        credential_expires_at: {
+          type: "string",
+          format: "date-time",
+          minLength: 1,
+          description:
+            "When the credential used for this registration expires. For a static credential, which has no expiry, this is the registration's own `expires_at` as of its last refresh.",
+          example: "2026-10-28T10:14:52Z",
+        },
+        deliverable_until: {
+          type: "string",
+          format: "date-time",
+          minLength: 1,
+          description:
+            "Latest time the registration and its credentials allow calls to this device. Bird omits this field when the registration or its credentials no longer allow calls. A disconnect can make the device unreachable before this time.",
+          example: "2026-10-28T10:14:52Z",
+        },
+      },
+    },
+  ],
+} as const;
+
+export const VoiceRegistrationSchema = {
+  description:
+    "A registration that receives calls, with the stored facts that decide whether a call rings it. `type` names what holds it: `user` for a user's browser phone, `sip_user` for a SIP user's device.",
+  oneOf: [
+    {
+      $ref: "#/components/schemas/VoiceUserRegistration",
+    },
+    {
+      $ref: "#/components/schemas/VoiceSIPUserRegistration",
+    },
+  ],
+  discriminator: {
+    propertyName: "type",
+    mapping: {
+      user: "#/components/schemas/VoiceUserRegistration",
+      sip_user: "#/components/schemas/VoiceSIPUserRegistration",
+    },
+  },
+} as const;
+
+export const VoiceRegistrationListSchema = {
+  allOf: [
+    {
+      type: "object",
+      required: ["data"],
+      properties: {
+        data: {
+          type: "array",
+          items: {
+            $ref: "#/components/schemas/VoiceRegistration",
+          },
+        },
+      },
+    },
+    {
+      $ref: "#/components/schemas/_ListEnvelope",
+    },
+  ],
+} as const;
+
+export const VoiceRegistrationUpdateSchema = {
+  type: "object",
+  additionalProperties: false,
+  required: ["accepting_calls"],
+  description: "A change to your registration.",
+  properties: {
+    accepting_calls: {
+      type: "boolean",
+      description:
+        "`false` stops calls ringing you and sets `not_accepting_reason` to `busy`. `true` makes you available again and clears `busy` and `not_responding`. It resets `missed_calls` if you had missed or declined three calls in a row, even while `not_accepting_reason` showed `busy`. A call already on its way to you can still ring, and missing or declining it still counts.",
+      example: true,
+    },
+  },
+} as const;
+
+export const VoiceSIPUserSortFieldSchema = {
+  type: "string",
+  enum: ["created_at"],
+  default: "created_at",
+  description: "Field used to sort the list.",
+} as const;
+
+export const VoiceSIPUserRoutingDataSchema = {
+  type: "object",
+  maxProperties: 20,
+  propertyNames: {
+    pattern: "^[a-z][a-z0-9_]{0,31}$",
+  },
+  additionalProperties: {
+    oneOf: [
+      {
+        type: "string",
+        minLength: 1,
+        maxLength: 64,
+        pattern: "^[A-Za-z0-9\\-_.!~*'()&=+$,;?/%#]+$",
+      },
+      {
+        type: "number",
+        minimum: -9007199254740991,
+        maximum: 9007199254740991,
+      },
+      {
+        type: "boolean",
+      },
+    ],
+  },
+  description:
+    "Values your trunk's routing rules read as `caller.data.<key>` for calls this SIP user makes.\n\nUp to 20 keys of 1 to 32 lowercase letters, digits and underscores, starting\nwith a letter. Each value is a string, a number or a boolean. A string is 1 to\n64 SIP user characters: letters, digits and `-_.!~*'()&=+$,;?/%#`. A number\nlies between -(2^53-1) and 2^53-1.\n",
+  example: {
+    team: "support",
+    priority: 2,
+  },
+} as const;
+
+export const VoiceSIPUserSchema = {
+  type: "object",
+  additionalProperties: false,
+  description:
+    "A customer-managed calling identity. Devices register and place calls with a Digest credential. To place calls, turn on SIP users in the trunk's settings in the dashboard; the trunk's routing rules, also set in the dashboard, decide where those calls go. A SIP user is not a workspace member and has no access to the dashboard.\n",
+  required: [
+    "id",
+    "external_id",
+    "display_name",
+    "routing_data",
+    "enabled",
+    "not_before",
+    "credential_version",
+    "created_at",
+    "updated_at",
+  ],
+  properties: {
+    id: {
+      readOnly: true,
+      $ref: "#/components/schemas/VoiceSIPUserID",
+      description:
+        "Unique identifier for this SIP user. It never changes and is never reused.",
+    },
+    external_id: {
+      type: "string",
+      minLength: 1,
+      maxLength: 64,
+      pattern: "^[a-z0-9][a-z0-9._-]{0,63}$",
+      readOnly: true,
+      description:
+        "Your own reference for this user, unique in the workspace. It is the user part of its SIP address and the subject your signed credentials name, and it cannot be changed. The address host and Digest realm are the chosen workspace SIP trunk's domain. Register on that domain; no separate outbound proxy is needed. A trunk's `sip_trunking_enabled`, `did_delivery_enabled` and `ip_acls` do not restrict registration.\n",
+      example: "agent-1042",
+    },
+    display_name: {
+      type: ["string", "null"],
+      description:
+        "The name shown for this user, or null when it has none. A device's REGISTER that adds or refreshes its registration with a non-empty `From` display name replaces this value; phones with different names can alternate it on refresh.\n",
+      example: "Ada Lovelace",
+    },
+    routing_data: {
+      readOnly: true,
+      $ref: "#/components/schemas/VoiceSIPUserRoutingData",
+    },
+    enabled: {
+      type: "boolean",
+      description:
+        "Whether the user is enabled. Disabled users cannot register.\n",
+      example: true,
+    },
+    not_before: {
+      type: ["string", "null"],
+      format: "date-time",
+      readOnly: true,
+      description:
+        "Cutoff for `token` credentials, set when you revoke the user's credentials or recreate a deleted external ID. Null until then. Wait at least six seconds after `not_before` before signing a replacement token; Bird refuses a token issued too soon after the cutoff.\n",
+      example: null,
+    },
+    credential_version: {
+      type: "integer",
+      minimum: 0,
+      readOnly: true,
+      description:
+        "The version `static` passwords are derived from. Revoking the user's credentials increments it, which ends every static password at once. Recreating a deleted `external_id` starts it at a higher value, so the deleted user's passwords stay refused.\n",
+      example: 0,
+    },
+    created_at: {
+      type: "string",
+      format: "date-time",
+      minLength: 1,
+      readOnly: true,
+      description: "When the SIP user was created.",
+      example: "2026-11-10T12:00:00Z",
+    },
+    updated_at: {
+      type: "string",
+      format: "date-time",
+      minLength: 1,
+      readOnly: true,
+      description: "When the SIP user last changed.",
+      example: "2026-11-10T12:00:00Z",
+    },
+  },
+} as const;
+
+export const VoiceSIPUserListSchema = {
+  unevaluatedProperties: false,
+  allOf: [
+    {
+      type: "object",
+      required: ["data"],
+      properties: {
+        data: {
+          type: "array",
+          items: {
+            $ref: "#/components/schemas/VoiceSIPUser",
+          },
+        },
+      },
+    },
+    {
+      $ref: "#/components/schemas/_ListEnvelope",
+    },
+  ],
+} as const;
+
+export const VoiceSIPUserCreateSchema = {
+  type: "object",
+  additionalProperties: false,
+  required: ["external_id"],
+  properties: {
+    external_id: {
+      type: "string",
+      minLength: 1,
+      maxLength: 64,
+      pattern: "^[a-z0-9][a-z0-9._-]{0,63}$",
+      description:
+        "Your own reference for this user, used as the user part of its SIP address: 1 to 64 lowercase letters, digits, dots, hyphens or underscores, starting with a letter or digit. It cannot be an emergency number, such as `112`, because a call to it would reach the emergency number instead. It cannot have the form of a Bird ID, a prefix, `_` and a 26-character suffix such as a `vsu_` ID, which is reserved for Bird's own IDs. It is unique in the workspace and cannot be changed later.\n",
+      example: "agent-1042",
+    },
+    display_name: {
+      type: "string",
+      maxLength: 100,
+      description:
+        "The name shown for this user. Leading and trailing whitespace is removed; a blank name is stored as absent. A device's REGISTER that adds or refreshes its registration with a non-empty `From` display name replaces it.\n",
+      example: "Ada Lovelace",
+    },
+    routing_data: {
+      $ref: "#/components/schemas/VoiceSIPUserRoutingData",
+    },
+  },
+} as const;
+
+export const VoiceSIPUserUpdateSchema = {
+  type: "object",
+  additionalProperties: false,
+  properties: {
+    display_name: {
+      type: ["string", "null"],
+      maxLength: 100,
+      description:
+        "The name shown for this user. Leading and trailing whitespace is removed; send null or a blank name to remove it, or omit it to leave it alone. A device's REGISTER that adds or refreshes its registration with a non-empty `From` display name replaces an edit or restores a cleared name.\n",
+      example: "Ada Lovelace",
+    },
+    routing_data: {
+      oneOf: [
+        {
+          $ref: "#/components/schemas/VoiceSIPUserRoutingData",
+        },
+        {
+          type: "null",
+        },
+      ],
+      description:
+        "Replace the map. Send null or an empty map to clear it, or omit it to leave it unchanged.",
+    },
+    enabled: {
+      type: "boolean",
+      description:
+        "Set to false to disable the user, or true to enable it. Omit it to leave it unchanged. Disabling a user refuses registration, removes its registrations and, within a few seconds, ends its calls in progress over WebRTC, except emergency calls.\n",
+      example: false,
+    },
+  },
+} as const;
+
+export const VoiceSIPUserCredentialTypeSchema = {
+  type: "string",
+  minLength: 1,
+  enum: ["static", "token"],
+  description:
+    "`static` is for a phone: the username is the user's `external_id` and the\npassword lasts until you revoke the user's credentials. `token` is for an\napp: a signed username that expires after `lifetime`.\n",
+  example: "static",
+} as const;
+
+export const VoiceSIPSigningKeyIDSchema = {
+  type: "string",
+  minLength: 1,
+  pattern: "^vsk_[0-9a-hjkmnp-tv-z]{26}$",
+  example: "vsk_01krdgeqcxet5s7t44vh8rt9mg",
+} as const;
+
+export const VoiceSIPUserCredentialIssueSchema = {
+  type: "object",
+  additionalProperties: false,
+  description:
+    "The credential type, and the trunk it registers on. Name exactly one of `trunk_id` or `signing_key_id`.",
+  required: ["type"],
+  oneOf: [
+    {
+      required: ["trunk_id"],
+    },
+    {
+      required: ["signing_key_id"],
+    },
+  ],
+  properties: {
+    type: {
+      $ref: "#/components/schemas/VoiceSIPUserCredentialType",
+    },
+    trunk_id: {
+      $ref: "#/components/schemas/SIPTrunkID",
+      description:
+        "The trunk the phone registers on. A `token` credential uses its newest signing key that does not expire.",
+    },
+    signing_key_id: {
+      $ref: "#/components/schemas/VoiceSIPSigningKeyID",
+      description:
+        "A signing key you created for a trunk in the dashboard, active or rotating. A `token` credential is derived from it; a `static` credential is issued on its trunk.",
+    },
+    lifetime: {
+      type: "string",
+      description:
+        "Required for a `token` credential and refused for a `static` one: how long\nit can register and call, as a duration string from `5m` to `168h`. A\ncredential from a rotating key expires with the key at the latest.\n",
+      example: "24h",
+    },
+  },
+} as const;
+
+export const VoiceSIPUserCredentialSchema = {
+  type: "object",
+  additionalProperties: false,
+  readOnly: true,
+  description:
+    "A Digest credential for a SIP user's phone or app, with fields named as phones label them.",
+  example: {
+    type: "static",
+    username: "agent-1042",
+    auth_username: null,
+    password: "Pkq_feyUHKBhQEogiVi4",
+    domain: "01kxp5bb9qf878642atrf0xy5r.trunk.eu1.sip.bird.com",
+    trunk_id: "spt_01kxp5bb9qf878642atrf0xy5r",
+    signing_key_id: null,
+    issued_at: "2026-11-18T10:00:00Z",
+    expires_at: null,
+  },
+  required: [
+    "type",
+    "username",
+    "auth_username",
+    "password",
+    "domain",
+    "trunk_id",
+    "signing_key_id",
+    "issued_at",
+    "expires_at",
+  ],
+  properties: {
+    type: {
+      $ref: "#/components/schemas/VoiceSIPUserCredentialType",
+    },
+    username: {
+      type: "string",
+      minLength: 1,
+      maxLength: 64,
+      description:
+        "The SIP username, the SIP user's `external_id`. For a `static` credential it is also the Digest username, so leave the phone's Auth ID (Authentication username, Authorization user) blank.",
+      example: "agent-1042",
+    },
+    auth_username: {
+      type: ["string", "null"],
+      minLength: 18,
+      maxLength: 18,
+      description:
+        "A `token` credential's Digest username, which the client sends as its Auth ID. Null for a `static` credential.",
+      example: null,
+    },
+    password: {
+      type: "string",
+      minLength: 20,
+      maxLength: 20,
+      "x-sensitive": true,
+      description:
+        "The Digest password. Returned only here; Bird does not store it. Issuing a `static` credential again on the same trunk returns the same password while the user's credentials are unchanged.",
+      example: "Pkq_feyUHKBhQEogiVi4",
+    },
+    handshake_token: {
+      type: "string",
+      minLength: 1,
+      maxLength: 4096,
+      "x-sensitive": true,
+      description:
+        "Token a `token` credential's app presents to open a WebSocket to the WebRTC edge, at `wss://<edge host>/t/<handshake_token>`. The edge host is `webrtc.<datacenter>.sip.bird.com` in the trunk's region, not `domain`. It expires with the credential and authorizes the connection only; registering and each call still authenticate with `password`. Absent for a `static` credential, and where the region's WebRTC edge does not admit SIP users.\n",
+      example:
+        "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJleHAiOjE3ODU0NDMwMzV9.fp1xWxROEmgCafwiJ-ZHbZg9cIdYC-wLGcH-5gIVbco",
+    },
+    domain: {
+      type: "string",
+      minLength: 1,
+      description:
+        "The SIP domain, which is also the registrar, the outbound proxy and the Digest realm.",
+      example: "01kxp5bb9qf878642atrf0xy5r.trunk.eu1.sip.bird.com",
+    },
+    trunk_id: {
+      $ref: "#/components/schemas/SIPTrunkID",
+      description: "The trunk the credential registers on.",
+    },
+    signing_key_id: {
+      oneOf: [
+        {
+          $ref: "#/components/schemas/VoiceSIPSigningKeyID",
+        },
+        {
+          type: "null",
+        },
+      ],
+      description:
+        "The signing key a `token` credential was derived from. Null for a `static` credential, which Bird derives from a key only Bird holds.",
+    },
+    issued_at: {
+      type: "string",
+      minLength: 1,
+      format: "date-time",
+      description: "When the credential was issued.",
+      example: "2026-11-18T10:00:00Z",
+    },
+    expires_at: {
+      type: ["string", "null"],
+      format: "date-time",
+      description:
+        "When a `token` credential stops registering and calling; revoking the user's credentials, disabling or deleting the user, or revoking its signing key in the dashboard ends it earlier; disabling the user suspends it until the user is enabled again, so revoke the user's credentials when a token may be compromised. Null for a `static` credential, which has no scheduled expiry; revoking the user's credentials or deleting the user ends it, and disabling the user suspends it.",
+      example: "2026-11-25T10:00:00Z",
+    },
+  },
 } as const;
 
 export const EsimZoneIDSchema = {
@@ -85429,6 +86158,400 @@ export const VoiceRingGroupMemberListWritableSchema = {
       },
       description:
         "The members, in the order they joined; the default group's online users, by user ID.",
+    },
+  },
+} as const;
+
+export const VoiceRingGroupSummaryWritableSchema = {
+  type: "object",
+  readOnly: true,
+  additionalProperties: false,
+  required: ["id", "name", "online_member_count"],
+  description: "A ring group's ID, name and online member count.",
+  properties: {
+    id: {
+      $ref: "#/components/schemas/VoiceRingGroupID",
+      description: "ID of the ring group.",
+    },
+    name: {
+      type: "string",
+      minLength: 1,
+      maxLength: 100,
+      description: "The ring group's name.",
+      example: "Support",
+    },
+    online_member_count: {
+      type: "integer",
+      minimum: 0,
+      description:
+        "How many of the group's members are connected to the browser phone and accepting calls, read live, as the ring group's own `online_member_count` counts them.",
+      example: 3,
+    },
+  },
+} as const;
+
+export const VoiceRegistrationBaseWritableSchema = {
+  type: "object",
+  description: "The fields every kind of registration has.",
+  required: ["id", "connected", "ring_groups", "created_at", "expires_at"],
+  properties: {
+    id: {
+      $ref: "#/components/schemas/VoiceRegistrationID",
+      description: "The registration's ID.",
+    },
+    connected: {
+      type: "boolean",
+      description:
+        "Whether the registration is live. False once `expires_at` passes without the device refreshing it; calls do not ring it then.",
+      example: true,
+    },
+    ring_groups: {
+      type: "array",
+      items: {
+        $ref: "#/components/schemas/VoiceRingGroupSummaryWritable",
+      },
+      description:
+        "The ring groups the registration's user or SIP user is a member of, in the ring group list's order: the default group first while a user's registration is connected, then the others, oldest first. The default group never rings SIP users.",
+    },
+    created_at: {
+      type: "string",
+      format: "date-time",
+      minLength: 1,
+      description: "When the registration was created.",
+      example: "2026-10-28T09:14:52Z",
+    },
+    expires_at: {
+      type: "string",
+      format: "date-time",
+      minLength: 1,
+      description:
+        "When the registration lapses unless the device refreshes it.",
+      example: "2026-10-28T09:19:52Z",
+    },
+  },
+} as const;
+
+export const VoiceUserRegistrationWritableSchema = {
+  type: "object",
+  readOnly: true,
+  unevaluatedProperties: false,
+  description:
+    "A user's registration in the browser phone: the device that receives their calls, and the stored facts that decide whether a call rings it. A registration that lapses is deleted within about a minute.",
+  allOf: [
+    {
+      $ref: "#/components/schemas/VoiceRegistrationBaseWritable",
+    },
+    {
+      type: "object",
+      required: [
+        "type",
+        "user_id",
+        "device",
+        "accepting_calls",
+        "not_accepting_reason",
+        "missed_calls",
+        "active_call_id",
+      ],
+      properties: {
+        type: {
+          type: "string",
+          minLength: 1,
+          const: "user",
+          example: "user",
+        },
+        user_id: {
+          $ref: "#/components/schemas/UserID",
+          description: "The user the registration belongs to.",
+        },
+        device: {
+          $ref: "#/components/schemas/VoiceRegistrationDevice",
+        },
+        accepting_calls: {
+          type: "boolean",
+          description:
+            "Whether the user accepts calls. False when `not_accepting_reason` is set: `busy` or `not_responding`. Calls do not ring them until they set it back to true or go offline and online again. A call already on its way when they set `busy` can still ring.",
+          example: false,
+        },
+        not_accepting_reason: {
+          oneOf: [
+            {
+              $ref: "#/components/schemas/VoiceRegistrationNotAcceptingReason",
+            },
+            {
+              type: "null",
+            },
+          ],
+          description:
+            "Why the user is not accepting calls, or null when they are accepting calls. Busy takes precedence when both reasons apply.",
+        },
+        missed_calls: {
+          type: "integer",
+          minimum: 0,
+          description:
+            "How many calls in a row the user missed or declined. Answering any call sets it back to 0. Setting `accepting_calls` to true resets it only after three consecutive misses or declines.",
+          example: 0,
+        },
+        active_call_id: {
+          oneOf: [
+            {
+              $ref: "#/components/schemas/VoiceCallID",
+            },
+            {
+              type: "null",
+            },
+          ],
+          description:
+            "A call the user is on. Calls do not ring them while it is set. Null when they are on no call.",
+        },
+      },
+    },
+  ],
+} as const;
+
+export const VoiceSIPUserRegistrationWritableSchema = {
+  type: "object",
+  readOnly: true,
+  unevaluatedProperties: false,
+  description:
+    "A SIP user's registration: one device registered on one of the workspace's trunks. A SIP user can hold several. It is listed while its last REGISTER has not expired; Bird keeps no Busy or missed-call state for SIP users.",
+  allOf: [
+    {
+      $ref: "#/components/schemas/VoiceRegistrationBaseWritable",
+    },
+    {
+      type: "object",
+      required: [
+        "type",
+        "sip_user_id",
+        "trunk_id",
+        "transport",
+        "credential_expires_at",
+      ],
+      properties: {
+        type: {
+          type: "string",
+          minLength: 1,
+          const: "sip_user",
+          example: "sip_user",
+        },
+        sip_user_id: {
+          $ref: "#/components/schemas/VoiceSIPUserID",
+          description: "The SIP user the registration belongs to.",
+        },
+        trunk_id: {
+          $ref: "#/components/schemas/SIPTrunkID",
+          description: "The trunk whose domain the device registered on.",
+        },
+        transport: {
+          $ref: "#/components/schemas/VoiceSIPUserRegistrationTransport",
+        },
+        credential_expires_at: {
+          type: "string",
+          format: "date-time",
+          minLength: 1,
+          description:
+            "When the credential used for this registration expires. For a static credential, which has no expiry, this is the registration's own `expires_at` as of its last refresh.",
+          example: "2026-10-28T10:14:52Z",
+        },
+        deliverable_until: {
+          type: "string",
+          format: "date-time",
+          minLength: 1,
+          description:
+            "Latest time the registration and its credentials allow calls to this device. Bird omits this field when the registration or its credentials no longer allow calls. A disconnect can make the device unreachable before this time.",
+          example: "2026-10-28T10:14:52Z",
+        },
+      },
+    },
+  ],
+} as const;
+
+export const VoiceRegistrationWritableSchema = {
+  description:
+    "A registration that receives calls, with the stored facts that decide whether a call rings it. `type` names what holds it: `user` for a user's browser phone, `sip_user` for a SIP user's device.",
+  oneOf: [
+    {
+      $ref: "#/components/schemas/VoiceUserRegistrationWritable",
+    },
+    {
+      $ref: "#/components/schemas/VoiceSIPUserRegistrationWritable",
+    },
+  ],
+  discriminator: {
+    propertyName: "type",
+    mapping: {
+      user: "#/components/schemas/VoiceUserRegistrationWritable",
+      sip_user: "#/components/schemas/VoiceSIPUserRegistrationWritable",
+    },
+  },
+} as const;
+
+export const VoiceRegistrationListWritableSchema = {
+  allOf: [
+    {
+      type: "object",
+      required: ["data"],
+      properties: {
+        data: {
+          type: "array",
+          items: {
+            $ref: "#/components/schemas/VoiceRegistrationWritable",
+          },
+        },
+      },
+    },
+    {
+      $ref: "#/components/schemas/_ListEnvelope",
+    },
+  ],
+} as const;
+
+export const VoiceSIPUserWritableSchema = {
+  type: "object",
+  additionalProperties: false,
+  description:
+    "A customer-managed calling identity. Devices register and place calls with a Digest credential. To place calls, turn on SIP users in the trunk's settings in the dashboard; the trunk's routing rules, also set in the dashboard, decide where those calls go. A SIP user is not a workspace member and has no access to the dashboard.\n",
+  required: ["display_name", "enabled"],
+  properties: {
+    display_name: {
+      type: ["string", "null"],
+      description:
+        "The name shown for this user, or null when it has none. A device's REGISTER that adds or refreshes its registration with a non-empty `From` display name replaces this value; phones with different names can alternate it on refresh.\n",
+      example: "Ada Lovelace",
+    },
+    enabled: {
+      type: "boolean",
+      description:
+        "Whether the user is enabled. Disabled users cannot register.\n",
+      example: true,
+    },
+  },
+} as const;
+
+export const VoiceSIPUserListWritableSchema = {
+  unevaluatedProperties: false,
+  allOf: [
+    {
+      type: "object",
+      required: ["data"],
+      properties: {
+        data: {
+          type: "array",
+          items: {
+            $ref: "#/components/schemas/VoiceSIPUserWritable",
+          },
+        },
+      },
+    },
+    {
+      $ref: "#/components/schemas/_ListEnvelope",
+    },
+  ],
+} as const;
+
+export const VoiceSIPUserCredentialWritableSchema = {
+  type: "object",
+  additionalProperties: false,
+  readOnly: true,
+  description:
+    "A Digest credential for a SIP user's phone or app, with fields named as phones label them.",
+  example: {
+    type: "static",
+    username: "agent-1042",
+    auth_username: null,
+    password: "Pkq_feyUHKBhQEogiVi4",
+    domain: "01kxp5bb9qf878642atrf0xy5r.trunk.eu1.sip.bird.com",
+    trunk_id: "spt_01kxp5bb9qf878642atrf0xy5r",
+    signing_key_id: null,
+    issued_at: "2026-11-18T10:00:00Z",
+    expires_at: null,
+  },
+  required: [
+    "type",
+    "username",
+    "auth_username",
+    "password",
+    "domain",
+    "trunk_id",
+    "signing_key_id",
+    "issued_at",
+    "expires_at",
+  ],
+  properties: {
+    type: {
+      $ref: "#/components/schemas/VoiceSIPUserCredentialType",
+    },
+    username: {
+      type: "string",
+      minLength: 1,
+      maxLength: 64,
+      description:
+        "The SIP username, the SIP user's `external_id`. For a `static` credential it is also the Digest username, so leave the phone's Auth ID (Authentication username, Authorization user) blank.",
+      example: "agent-1042",
+    },
+    auth_username: {
+      type: ["string", "null"],
+      minLength: 18,
+      maxLength: 18,
+      description:
+        "A `token` credential's Digest username, which the client sends as its Auth ID. Null for a `static` credential.",
+      example: null,
+    },
+    password: {
+      type: "string",
+      minLength: 20,
+      maxLength: 20,
+      "x-sensitive": true,
+      description:
+        "The Digest password. Returned only here; Bird does not store it. Issuing a `static` credential again on the same trunk returns the same password while the user's credentials are unchanged.",
+      example: "Pkq_feyUHKBhQEogiVi4",
+    },
+    handshake_token: {
+      type: "string",
+      minLength: 1,
+      maxLength: 4096,
+      "x-sensitive": true,
+      description:
+        "Token a `token` credential's app presents to open a WebSocket to the WebRTC edge, at `wss://<edge host>/t/<handshake_token>`. The edge host is `webrtc.<datacenter>.sip.bird.com` in the trunk's region, not `domain`. It expires with the credential and authorizes the connection only; registering and each call still authenticate with `password`. Absent for a `static` credential, and where the region's WebRTC edge does not admit SIP users.\n",
+      example:
+        "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJleHAiOjE3ODU0NDMwMzV9.fp1xWxROEmgCafwiJ-ZHbZg9cIdYC-wLGcH-5gIVbco",
+    },
+    domain: {
+      type: "string",
+      minLength: 1,
+      description:
+        "The SIP domain, which is also the registrar, the outbound proxy and the Digest realm.",
+      example: "01kxp5bb9qf878642atrf0xy5r.trunk.eu1.sip.bird.com",
+    },
+    trunk_id: {
+      $ref: "#/components/schemas/SIPTrunkID",
+      description: "The trunk the credential registers on.",
+    },
+    signing_key_id: {
+      oneOf: [
+        {
+          $ref: "#/components/schemas/VoiceSIPSigningKeyID",
+        },
+        {
+          type: "null",
+        },
+      ],
+      description:
+        "The signing key a `token` credential was derived from. Null for a `static` credential, which Bird derives from a key only Bird holds.",
+    },
+    issued_at: {
+      type: "string",
+      minLength: 1,
+      format: "date-time",
+      description: "When the credential was issued.",
+      example: "2026-11-18T10:00:00Z",
+    },
+    expires_at: {
+      type: ["string", "null"],
+      format: "date-time",
+      description:
+        "When a `token` credential stops registering and calling; revoking the user's credentials, disabling or deleting the user, or revoking its signing key in the dashboard ends it earlier; disabling the user suspends it until the user is enabled again, so revoke the user's credentials when a token may be compromised. Null for a `static` credential, which has no scheduled expiry; revoking the user's credentials or deleting the user ends it, and disabling the user suspends it.",
+      example: "2026-11-25T10:00:00Z",
     },
   },
 } as const;

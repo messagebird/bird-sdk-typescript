@@ -48,7 +48,8 @@ their company is not in the panel, and only on that confirmation declare
   }
 
   /**
-   * Charges one unit per list (up to 100 domains), even for partial panel
+   * Look up brands, sending volume and email providers in the panel for a list of domains.
+Charges one unit per list (up to 100 domains), even for partial panel
 coverage; no exploration day. Estimate with
 `email.competitive.explore.estimate_read` (`operation=domain_research`, same
 `domains`). Ask before spending more than 1 in wallet currency. Domain order
@@ -136,15 +137,15 @@ count no exploration day, so their `targets` are empty.
   }
 
   /**
-   * Free. Call before a charged Explore read with `operation`, which each read's
-description names, and the parameters that read takes, without `refresh` or
-paging. A list or search is priced as one page; a search with `body` is
-`body_search`, otherwise `campaign_search`. An overlap is priced as if the panel
-answers for every named domain, so it can cost less. It reads nothing from
-the panel but a `brand_id` search's free lookup. `price.gross_amount` (tax included) is the expected wallet debit and what
-spend caps count; the read's `cost` is its `price.net_amount`. Ask the person
-before spending more than 1 in the wallet currency, and on `no_price` say the
-read has no published price and suggest contacting sales.
+   * Use `operation` to price and validate one fresh Explore read for free.
+This runs no report. Use the read's parameters without paging or `refresh`. Lists
+and searches quote one page. Use `body_search` with `body`, otherwise
+`campaign_search` for campaign searches. Overlap quotes every domain and can
+cost less. Only a `brand_id` search needs a free panel lookup.
+`price.gross_amount` includes tax and counts toward spend caps. The read's
+`cost` is `price.net_amount`. Ask before spending more than 1 in wallet
+currency. For `no_price`, explain that no price is published and suggest
+contacting sales.
 
 `blocked_by` names what would refuse the read now. `exploration_days_used`: the
 `exploration.targets` entry marked `blocked` has no day left this month, and

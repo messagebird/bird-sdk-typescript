@@ -48,8 +48,8 @@ panel and declare `not_in_panel`.
   }
 
   /**
-   * Charged one unit per page, even when empty; a page with `body` is charged as
-a body search. Price the first page with
+   * Search panel campaigns. Each page costs one unit, even if empty.
+A `body` filter uses the body search rate. Estimate with
 `email.competitive.explore.estimate_read` (`operation=body_search` with `body`,
 else `campaign_search`, with the same filters and dates) and ask the person
 before spending more than 1 in the wallet currency. Without

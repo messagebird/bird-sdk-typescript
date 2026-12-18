@@ -9,7 +9,8 @@ export type EmailCompetitiveExploreIpRangesTotalGetQuery = NonNullable<GetEmailC
 
 export class EmailCompetitiveExploreIpRangesTotalResource extends Resource {
   /**
-   * Charged one unit, even when the range had no traffic (all zeros). Price it first
+   * Total observed email volume for an IP range using panel data. This sends no traffic to the range.
+Charged one unit, even when the range had no traffic (all zeros). Price it first
 with `email.competitive.explore.estimate_read` (`operation=ip_range_total`, the same
 `start_ip`, `last_block`, `from` and `to`) and ask the person before
 spending more than 1 in the wallet currency. Without

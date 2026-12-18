@@ -371,6 +371,40 @@ export type QuotaErrorContext = {
   resets_at?: string;
 };
 
+/**
+ * Why per-value tag statistics are unavailable across `[from, to)`: `value_limit_exceeded` when distinct values for `tag_name` exceeded its monthly share, `pair_budget_exceeded` when the workspace exhausted its monthly `(tag_name, tag_value)` pair budget before admitting `tag_name`, or `window_incomplete` when an ingestion gap or cold restore prevented exact per-value verification.
+ *
+ */
+export type IncompletePeriodReason =
+  "value_limit_exceeded" | "pair_budget_exceeded" | "window_incomplete";
+
+/**
+ * Which period failed completeness verification: `current` for the primary `[from, to]` request window, or `previous_comparison` when `compare=previous_period` was requested and only the prior comparison window was incomplete.
+ *
+ */
+export type IncompletePeriodWindow = "current" | "previous_comparison";
+
+/**
+ * Time range and cause for an `E01038` refusal when requested tag statistics span buckets affected by monthly tag cardinality caps or an ingestion gap.
+ *
+ */
+export type IncompletePeriodErrorContext = {
+  /**
+   * Tag name whose statistics were incomplete in the window. Omitted when the incomplete window is not scoped to a single tag name.
+   */
+  tag_name?: string;
+  /**
+   * Inclusive UTC start of the incomplete sub-range inside the requested window.
+   */
+  from: string;
+  /**
+   * Exclusive UTC end of the incomplete sub-range inside the requested window.
+   */
+  to: string;
+  reason: IncompletePeriodReason;
+  window: IncompletePeriodWindow;
+};
+
 export type ErrorBody = {
   /**
    * Broad category for coarse client branching.
@@ -437,6 +471,7 @@ export type ErrorBody = {
   next?: Array<NextAction>;
   rate_limit?: RateLimitErrorContext;
   quota?: QuotaErrorContext;
+  incomplete_period?: IncompletePeriodErrorContext;
 };
 
 export type Error = {
@@ -1591,11 +1626,11 @@ export type EmailStatsTagsResponse = {
    */
   period: EmailStatsPeriod;
   /**
-   * Tag breakdown rows, ranked by the `sort` metric (default `processed`) descending. Empty when no tagged sends occurred in the period.
+   * Retained tag breakdown rows, ranked by the `sort` metric (default `processed`) descending. Empty when no retained tagged sends appear in the period; a missing pair does not prove zero activity because monthly tag cardinality limits may omit high-cardinality values.
    */
   readonly data: Array<EmailTagStatsPoint>;
   /**
-   * Total number of distinct tags (name and value pairs) with activity in the period, regardless of `limit`. Pass `next_cursor` as `starting_after` to request the next page.
+   * Total number of distinct retained tag pairs (`name` and `value`) with activity in the period before pagination, regardless of `limit`. Subject to monthly tag cardinality limits, so high-cardinality values beyond the cap are not included. Pass `next_cursor` as `starting_after` to request the next page.
    *
    */
   readonly total: number;
@@ -2320,11 +2355,11 @@ export type SmsStatsByTagResponse = {
    */
   period: SmsStatsSummaryPeriod;
   /**
-   * Tag breakdown rows, ranked by the `sort` metric (default `accepted`) descending. Empty when no tagged messages were sent in the period.
+   * Retained tag breakdown rows, ranked by the `sort` metric (default `accepted`) descending. Empty when no retained tagged messages appear in the period; a missing pair does not prove zero activity because monthly tag cardinality limits may omit high-cardinality values.
    */
   readonly data: Array<SmsTagStatsPoint>;
   /**
-   * Total number of distinct tags with activity in the period, regardless of `limit`. When it exceeds the number of rows returned, the ranking was capped; raise `limit` (up to 200) or narrow the window to see more.
+   * Total number of distinct retained tag pairs with activity in the period before `limit`, subject to monthly tag cardinality limits. When it exceeds the number of rows returned, the ranking was capped; raise `limit` (up to 200) or narrow the window to see more.
    *
    */
   readonly total: number;
@@ -2867,11 +2902,11 @@ export type WhatsAppStatsByTagResponse = {
    */
   period: WhatsAppStatsSummaryPeriod;
   /**
-   * Tag rows ranked by accepted volume descending.
+   * Retained tag rows ranked by accepted volume descending. A missing pair does not prove zero activity because monthly tag cardinality limits may omit high-cardinality values.
    */
   readonly data: Array<WhatsAppTagStatsPoint>;
   /**
-   * Total distinct tags with activity in the period, regardless of `limit`.
+   * Total distinct retained tag pairs with activity in the period before `limit`, subject to monthly tag cardinality limits.
    */
   readonly total: number;
 };
@@ -3337,11 +3372,11 @@ export type AmbStatsByTagResponse = {
    */
   readonly attribution: AmbStatsAttribution;
   /**
-   * Tag rows ranked by accepted volume descending.
+   * Retained tag rows ranked by accepted volume descending. A missing pair does not prove zero activity because monthly tag cardinality limits may omit high-cardinality values.
    */
   readonly data: Array<AmbTagStatsPoint>;
   /**
-   * Total distinct tags with activity in the period, regardless of `limit`.
+   * Total distinct retained tag pairs with activity in the period before `limit`, subject to monthly tag cardinality limits.
    */
   readonly total: number;
 };
@@ -32803,6 +32838,8 @@ export type VoicePartyEndpoint = {
   bridge_sip?: VoicePartyBridgeSipEndpoint;
 };
 
+export type VoiceSipUserId = string;
+
 export type VoiceParty = {
   /**
    * What kind of participant sat on this side of a leg, and the coordinate that kind carries: a telephone endpoint off the platform, a SIP or WebRTC endpoint, Bird answering, or the platform placing a leg onward. It does not name a person.
@@ -35747,6 +35784,327 @@ export type VoiceRingGroupMemberCreate = {
    * The workspace user to add. `bird members list` and the `members_list` MCP tool list workspace members in pages, each with its `user.id`; follow `next_cursor` until the user appears. Both need the `members` scope at read level.
    */
   user_id: UserId;
+};
+
+/**
+ * Field used to sort the list.
+ */
+export type VoiceRegistrationSortField = "created_at";
+
+/**
+ * A ring group's ID, name and online member count.
+ */
+export type VoiceRingGroupSummary = {
+  /**
+   * ID of the ring group.
+   */
+  id: VoiceRingGroupId;
+  /**
+   * The ring group's name.
+   */
+  name: string;
+  /**
+   * How many of the group's members are connected to the browser phone and accepting calls, read live, as the ring group's own `online_member_count` counts them.
+   */
+  online_member_count: number;
+};
+
+/**
+ * The fields every kind of registration has.
+ */
+export type VoiceRegistrationBase = {
+  /**
+   * The registration's ID.
+   */
+  id: VoiceRegistrationId;
+  /**
+   * Whether the registration is live. False once `expires_at` passes without the device refreshing it; calls do not ring it then.
+   */
+  connected: boolean;
+  /**
+   * The ring groups the registration's user or SIP user is a member of, in the ring group list's order: the default group first while a user's registration is connected, then the others, oldest first. The default group never rings SIP users.
+   */
+  ring_groups: Array<VoiceRingGroupSummary>;
+  /**
+   * When the registration was created.
+   */
+  created_at: string;
+  /**
+   * When the registration lapses unless the device refreshes it.
+   */
+  expires_at: string;
+};
+
+/**
+ * The device that holds the registration. Calls ring only that device.
+ */
+export type VoiceRegistrationDevice = {
+  /**
+   * The device's browser and operating system. Null when the browser did not name them.
+   */
+  label: string | null;
+};
+
+/**
+ * Why a user is not accepting calls.
+ *
+ * - `busy`: the user chose not to accept calls.
+ * - `not_responding`: the user missed or declined three calls in a row.
+ */
+export type VoiceRegistrationNotAcceptingReason =
+  "busy" | "not_responding" | (string & {});
+
+/**
+ * A user's registration in the browser phone: the device that receives their calls, and the stored facts that decide whether a call rings it. A registration that lapses is deleted within about a minute.
+ */
+export type VoiceUserRegistration = VoiceRegistrationBase & {
+  type: "user";
+  /**
+   * The user the registration belongs to.
+   */
+  user_id: UserId;
+  device: VoiceRegistrationDevice;
+  /**
+   * Whether the user accepts calls. False when `not_accepting_reason` is set: `busy` or `not_responding`. Calls do not ring them until they set it back to true or go offline and online again. A call already on its way when they set `busy` can still ring.
+   */
+  accepting_calls: boolean;
+  /**
+   * Why the user is not accepting calls, or null when they are accepting calls. Busy takes precedence when both reasons apply.
+   */
+  not_accepting_reason: VoiceRegistrationNotAcceptingReason | null;
+  /**
+   * How many calls in a row the user missed or declined. Answering any call sets it back to 0. Setting `accepting_calls` to true resets it only after three consecutive misses or declines.
+   */
+  missed_calls: number;
+  /**
+   * A call the user is on. Calls do not ring them while it is set. Null when they are on no call.
+   */
+  active_call_id: VoiceCallId | null;
+};
+
+/**
+ * Transport used by the device. `ws` is a WebSocket to the WebRTC edge.
+ */
+export type VoiceSipUserRegistrationTransport = "udp" | "tcp" | "tls" | "ws";
+
+/**
+ * A SIP user's registration: one device registered on one of the workspace's trunks. A SIP user can hold several. It is listed while its last REGISTER has not expired; Bird keeps no Busy or missed-call state for SIP users.
+ */
+export type VoiceSipUserRegistration = VoiceRegistrationBase & {
+  type: "sip_user";
+  /**
+   * The SIP user the registration belongs to.
+   */
+  sip_user_id: VoiceSipUserId;
+  /**
+   * The trunk whose domain the device registered on.
+   */
+  trunk_id: SipTrunkId;
+  transport: VoiceSipUserRegistrationTransport;
+  /**
+   * When the credential used for this registration expires. For a static credential, which has no expiry, this is the registration's own `expires_at` as of its last refresh.
+   */
+  credential_expires_at: string;
+  /**
+   * Latest time the registration and its credentials allow calls to this device. Bird omits this field when the registration or its credentials no longer allow calls. A disconnect can make the device unreachable before this time.
+   */
+  deliverable_until?: string;
+};
+
+/**
+ * A registration that receives calls, with the stored facts that decide whether a call rings it. `type` names what holds it: `user` for a user's browser phone, `sip_user` for a SIP user's device.
+ */
+export type VoiceRegistration =
+  | ({
+      type: "user";
+    } & VoiceUserRegistration)
+  | ({
+      type: "sip_user";
+    } & VoiceSipUserRegistration);
+
+export type VoiceRegistrationList = {
+  data: Array<VoiceRegistration>;
+} & ListEnvelope;
+
+/**
+ * A change to your registration.
+ */
+export type VoiceRegistrationUpdate = {
+  /**
+   * `false` stops calls ringing you and sets `not_accepting_reason` to `busy`. `true` makes you available again and clears `busy` and `not_responding`. It resets `missed_calls` if you had missed or declined three calls in a row, even while `not_accepting_reason` showed `busy`. A call already on its way to you can still ring, and missing or declining it still counts.
+   */
+  accepting_calls: boolean;
+};
+
+/**
+ * Field used to sort the list.
+ */
+export type VoiceSipUserSortField = "created_at";
+
+/**
+ * Values your trunk's routing rules read as `caller.data.<key>` for calls this SIP user makes.
+ *
+ * Up to 20 keys of 1 to 32 lowercase letters, digits and underscores, starting
+ * with a letter. Each value is a string, a number or a boolean. A string is 1 to
+ * 64 SIP user characters: letters, digits and `-_.!~*'()&=+$,;?/%#`. A number
+ * lies between -(2^53-1) and 2^53-1.
+ *
+ */
+export type VoiceSipUserRoutingData = {
+  [key: string]: string | number | boolean;
+};
+
+/**
+ * A customer-managed calling identity. Devices register and place calls with a Digest credential. To place calls, turn on SIP users in the trunk's settings in the dashboard; the trunk's routing rules, also set in the dashboard, decide where those calls go. A SIP user is not a workspace member and has no access to the dashboard.
+ *
+ */
+export type VoiceSipUser = {
+  /**
+   * Unique identifier for this SIP user. It never changes and is never reused.
+   */
+  readonly id: VoiceSipUserId;
+  /**
+   * Your own reference for this user, unique in the workspace. It is the user part of its SIP address and the subject your signed credentials name, and it cannot be changed. The address host and Digest realm are the chosen workspace SIP trunk's domain. Register on that domain; no separate outbound proxy is needed. A trunk's `sip_trunking_enabled`, `did_delivery_enabled` and `ip_acls` do not restrict registration.
+   *
+   */
+  readonly external_id: string;
+  /**
+   * The name shown for this user, or null when it has none. A device's REGISTER that adds or refreshes its registration with a non-empty `From` display name replaces this value; phones with different names can alternate it on refresh.
+   *
+   */
+  display_name: string | null;
+  readonly routing_data: VoiceSipUserRoutingData;
+  /**
+   * Whether the user is enabled. Disabled users cannot register.
+   *
+   */
+  enabled: boolean;
+  /**
+   * Cutoff for `token` credentials, set when you revoke the user's credentials or recreate a deleted external ID. Null until then. Wait at least six seconds after `not_before` before signing a replacement token; Bird refuses a token issued too soon after the cutoff.
+   *
+   */
+  readonly not_before: string | null;
+  /**
+   * The version `static` passwords are derived from. Revoking the user's credentials increments it, which ends every static password at once. Recreating a deleted `external_id` starts it at a higher value, so the deleted user's passwords stay refused.
+   *
+   */
+  readonly credential_version: number;
+  /**
+   * When the SIP user was created.
+   */
+  readonly created_at: string;
+  /**
+   * When the SIP user last changed.
+   */
+  readonly updated_at: string;
+};
+
+export type VoiceSipUserList = {
+  data: Array<VoiceSipUser>;
+} & ListEnvelope;
+
+export type VoiceSipUserCreate = {
+  /**
+   * Your own reference for this user, used as the user part of its SIP address: 1 to 64 lowercase letters, digits, dots, hyphens or underscores, starting with a letter or digit. It cannot be an emergency number, such as `112`, because a call to it would reach the emergency number instead. It cannot have the form of a Bird ID, a prefix, `_` and a 26-character suffix such as a `vsu_` ID, which is reserved for Bird's own IDs. It is unique in the workspace and cannot be changed later.
+   *
+   */
+  external_id: string;
+  /**
+   * The name shown for this user. Leading and trailing whitespace is removed; a blank name is stored as absent. A device's REGISTER that adds or refreshes its registration with a non-empty `From` display name replaces it.
+   *
+   */
+  display_name?: string;
+  routing_data?: VoiceSipUserRoutingData;
+};
+
+export type VoiceSipUserUpdate = {
+  /**
+   * The name shown for this user. Leading and trailing whitespace is removed; send null or a blank name to remove it, or omit it to leave it alone. A device's REGISTER that adds or refreshes its registration with a non-empty `From` display name replaces an edit or restores a cleared name.
+   *
+   */
+  display_name?: string | null;
+  /**
+   * Replace the map. Send null or an empty map to clear it, or omit it to leave it unchanged.
+   */
+  routing_data?: VoiceSipUserRoutingData | null;
+  /**
+   * Set to false to disable the user, or true to enable it. Omit it to leave it unchanged. Disabling a user refuses registration, removes its registrations and, within a few seconds, ends its calls in progress over WebRTC, except emergency calls.
+   *
+   */
+  enabled?: boolean;
+};
+
+/**
+ * `static` is for a phone: the username is the user's `external_id` and the
+ * password lasts until you revoke the user's credentials. `token` is for an
+ * app: a signed username that expires after `lifetime`.
+ *
+ */
+export type VoiceSipUserCredentialType = "static" | "token";
+
+export type VoiceSipSigningKeyId = string;
+
+export type VoiceSipUserCredentialIssue = unknown & {
+  type: VoiceSipUserCredentialType;
+  /**
+   * The trunk the phone registers on. A `token` credential uses its newest signing key that does not expire.
+   */
+  trunk_id?: SipTrunkId;
+  /**
+   * A signing key you created for a trunk in the dashboard, active or rotating. A `token` credential is derived from it; a `static` credential is issued on its trunk.
+   */
+  signing_key_id?: VoiceSipSigningKeyId;
+  /**
+   * Required for a `token` credential and refused for a `static` one: how long
+   * it can register and call, as a duration string from `5m` to `168h`. A
+   * credential from a rotating key expires with the key at the latest.
+   *
+   */
+  lifetime?: string;
+};
+
+/**
+ * A Digest credential for a SIP user's phone or app, with fields named as phones label them.
+ */
+export type VoiceSipUserCredential = {
+  type: VoiceSipUserCredentialType;
+  /**
+   * The SIP username, the SIP user's `external_id`. For a `static` credential it is also the Digest username, so leave the phone's Auth ID (Authentication username, Authorization user) blank.
+   */
+  username: string;
+  /**
+   * A `token` credential's Digest username, which the client sends as its Auth ID. Null for a `static` credential.
+   */
+  auth_username: string | null;
+  /**
+   * The Digest password. Returned only here; Bird does not store it. Issuing a `static` credential again on the same trunk returns the same password while the user's credentials are unchanged.
+   */
+  password: string;
+  /**
+   * Token a `token` credential's app presents to open a WebSocket to the WebRTC edge, at `wss://<edge host>/t/<handshake_token>`. The edge host is `webrtc.<datacenter>.sip.bird.com` in the trunk's region, not `domain`. It expires with the credential and authorizes the connection only; registering and each call still authenticate with `password`. Absent for a `static` credential, and where the region's WebRTC edge does not admit SIP users.
+   *
+   */
+  handshake_token?: string;
+  /**
+   * The SIP domain, which is also the registrar, the outbound proxy and the Digest realm.
+   */
+  domain: string;
+  /**
+   * The trunk the credential registers on.
+   */
+  trunk_id: SipTrunkId;
+  /**
+   * The signing key a `token` credential was derived from. Null for a `static` credential, which Bird derives from a key only Bird holds.
+   */
+  signing_key_id: VoiceSipSigningKeyId | null;
+  /**
+   * When the credential was issued.
+   */
+  issued_at: string;
+  /**
+   * When a `token` credential stops registering and calling; revoking the user's credentials, disabling or deleting the user, or revoking its signing key in the dashboard ends it earlier; disabling the user suspends it until the user is enabled again, so revoke the user's credentials when a token may be compromised. Null for a `static` credential, which has no scheduled expiry; revoking the user's credentials or deleting the user ends it, and disabling the user suspends it.
+   */
+  expires_at: string | null;
 };
 
 export type EsimZoneId = string;
@@ -45947,6 +46305,182 @@ export type VoiceRingGroupMemberListWritable = {
    * The members, in the order they joined; the default group's online users, by user ID.
    */
   data: Array<VoiceRingGroupMemberWritable>;
+};
+
+/**
+ * A ring group's ID, name and online member count.
+ */
+export type VoiceRingGroupSummaryWritable = {
+  /**
+   * ID of the ring group.
+   */
+  id: VoiceRingGroupId;
+  /**
+   * The ring group's name.
+   */
+  name: string;
+  /**
+   * How many of the group's members are connected to the browser phone and accepting calls, read live, as the ring group's own `online_member_count` counts them.
+   */
+  online_member_count: number;
+};
+
+/**
+ * The fields every kind of registration has.
+ */
+export type VoiceRegistrationBaseWritable = {
+  /**
+   * The registration's ID.
+   */
+  id: VoiceRegistrationId;
+  /**
+   * Whether the registration is live. False once `expires_at` passes without the device refreshing it; calls do not ring it then.
+   */
+  connected: boolean;
+  /**
+   * The ring groups the registration's user or SIP user is a member of, in the ring group list's order: the default group first while a user's registration is connected, then the others, oldest first. The default group never rings SIP users.
+   */
+  ring_groups: Array<VoiceRingGroupSummaryWritable>;
+  /**
+   * When the registration was created.
+   */
+  created_at: string;
+  /**
+   * When the registration lapses unless the device refreshes it.
+   */
+  expires_at: string;
+};
+
+/**
+ * A user's registration in the browser phone: the device that receives their calls, and the stored facts that decide whether a call rings it. A registration that lapses is deleted within about a minute.
+ */
+export type VoiceUserRegistrationWritable = VoiceRegistrationBaseWritable & {
+  type: "user";
+  /**
+   * The user the registration belongs to.
+   */
+  user_id: UserId;
+  device: VoiceRegistrationDevice;
+  /**
+   * Whether the user accepts calls. False when `not_accepting_reason` is set: `busy` or `not_responding`. Calls do not ring them until they set it back to true or go offline and online again. A call already on its way when they set `busy` can still ring.
+   */
+  accepting_calls: boolean;
+  /**
+   * Why the user is not accepting calls, or null when they are accepting calls. Busy takes precedence when both reasons apply.
+   */
+  not_accepting_reason: VoiceRegistrationNotAcceptingReason | null;
+  /**
+   * How many calls in a row the user missed or declined. Answering any call sets it back to 0. Setting `accepting_calls` to true resets it only after three consecutive misses or declines.
+   */
+  missed_calls: number;
+  /**
+   * A call the user is on. Calls do not ring them while it is set. Null when they are on no call.
+   */
+  active_call_id: VoiceCallId | null;
+};
+
+/**
+ * A SIP user's registration: one device registered on one of the workspace's trunks. A SIP user can hold several. It is listed while its last REGISTER has not expired; Bird keeps no Busy or missed-call state for SIP users.
+ */
+export type VoiceSipUserRegistrationWritable = VoiceRegistrationBaseWritable & {
+  type: "sip_user";
+  /**
+   * The SIP user the registration belongs to.
+   */
+  sip_user_id: VoiceSipUserId;
+  /**
+   * The trunk whose domain the device registered on.
+   */
+  trunk_id: SipTrunkId;
+  transport: VoiceSipUserRegistrationTransport;
+  /**
+   * When the credential used for this registration expires. For a static credential, which has no expiry, this is the registration's own `expires_at` as of its last refresh.
+   */
+  credential_expires_at: string;
+  /**
+   * Latest time the registration and its credentials allow calls to this device. Bird omits this field when the registration or its credentials no longer allow calls. A disconnect can make the device unreachable before this time.
+   */
+  deliverable_until?: string;
+};
+
+/**
+ * A registration that receives calls, with the stored facts that decide whether a call rings it. `type` names what holds it: `user` for a user's browser phone, `sip_user` for a SIP user's device.
+ */
+export type VoiceRegistrationWritable =
+  | ({
+      type: "user";
+    } & VoiceUserRegistrationWritable)
+  | ({
+      type: "sip_user";
+    } & VoiceSipUserRegistrationWritable);
+
+export type VoiceRegistrationListWritable = {
+  data: Array<VoiceRegistrationWritable>;
+} & ListEnvelope;
+
+/**
+ * A customer-managed calling identity. Devices register and place calls with a Digest credential. To place calls, turn on SIP users in the trunk's settings in the dashboard; the trunk's routing rules, also set in the dashboard, decide where those calls go. A SIP user is not a workspace member and has no access to the dashboard.
+ *
+ */
+export type VoiceSipUserWritable = {
+  /**
+   * The name shown for this user, or null when it has none. A device's REGISTER that adds or refreshes its registration with a non-empty `From` display name replaces this value; phones with different names can alternate it on refresh.
+   *
+   */
+  display_name: string | null;
+  /**
+   * Whether the user is enabled. Disabled users cannot register.
+   *
+   */
+  enabled: boolean;
+};
+
+export type VoiceSipUserListWritable = {
+  data: Array<VoiceSipUserWritable>;
+} & ListEnvelope;
+
+/**
+ * A Digest credential for a SIP user's phone or app, with fields named as phones label them.
+ */
+export type VoiceSipUserCredentialWritable = {
+  type: VoiceSipUserCredentialType;
+  /**
+   * The SIP username, the SIP user's `external_id`. For a `static` credential it is also the Digest username, so leave the phone's Auth ID (Authentication username, Authorization user) blank.
+   */
+  username: string;
+  /**
+   * A `token` credential's Digest username, which the client sends as its Auth ID. Null for a `static` credential.
+   */
+  auth_username: string | null;
+  /**
+   * The Digest password. Returned only here; Bird does not store it. Issuing a `static` credential again on the same trunk returns the same password while the user's credentials are unchanged.
+   */
+  password: string;
+  /**
+   * Token a `token` credential's app presents to open a WebSocket to the WebRTC edge, at `wss://<edge host>/t/<handshake_token>`. The edge host is `webrtc.<datacenter>.sip.bird.com` in the trunk's region, not `domain`. It expires with the credential and authorizes the connection only; registering and each call still authenticate with `password`. Absent for a `static` credential, and where the region's WebRTC edge does not admit SIP users.
+   *
+   */
+  handshake_token?: string;
+  /**
+   * The SIP domain, which is also the registrar, the outbound proxy and the Digest realm.
+   */
+  domain: string;
+  /**
+   * The trunk the credential registers on.
+   */
+  trunk_id: SipTrunkId;
+  /**
+   * The signing key a `token` credential was derived from. Null for a `static` credential, which Bird derives from a key only Bird holds.
+   */
+  signing_key_id: VoiceSipSigningKeyId | null;
+  /**
+   * When the credential was issued.
+   */
+  issued_at: string;
+  /**
+   * When a `token` credential stops registering and calling; revoking the user's credentials, disabling or deleting the user, or revoking its signing key in the dashboard ends it earlier; disabling the user suspends it until the user is enabled again, so revoke the user's credentials when a token may be compromised. Null for a `static` credential, which has no scheduled expiry; revoking the user's credentials or deleting the user ends it, and disabling the user suspends it.
+   */
+  expires_at: string | null;
 };
 
 /**
@@ -94564,6 +95098,895 @@ export type DeleteVoiceRingGroupMemberResponses = {
 
 export type DeleteVoiceRingGroupMemberResponse =
   DeleteVoiceRingGroupMemberResponses[keyof DeleteVoiceRingGroupMemberResponses];
+
+export type ListVoiceRegistrationsData = {
+  body?: never;
+  headers?: {
+    /**
+     * Workspace context for the request. Required for dashboard authentication and master keys. Workspace keys and access tokens already identify their workspace; send that workspace or omit the header. A different one is rejected.
+     */
+    "X-Workspace-Id"?: string;
+    /**
+     * Organization context for the request. Required for dashboard authentication. An API key or access token carries its own organization, so send either that organization or no header at all; a different one is rejected.
+     */
+    "X-Organization-Id"?: string;
+  };
+  path?: never;
+  query?: {
+    /**
+     * Return only this user's registration. An empty list means they are offline.
+     */
+    user_id?: UserId;
+    /**
+     * Return only this SIP user's registrations. An empty list means none of their devices is registered.
+     */
+    sip_user_id?: VoiceSipUserId;
+    /**
+     * Field to sort by.
+     */
+    sort?: VoiceRegistrationSortField;
+    /**
+     * Sort direction. Defaults to `asc`, which sorts alphabetically or from oldest to newest, depending on the selected sort field.
+     *
+     */
+    order?: SortOrder;
+    /**
+     * Maximum number of items to return per page.
+     */
+    limit?: number;
+    /**
+     * Cursor from the `next_cursor` field of a previous list response. Returns items immediately after the cursor position in the current sort order.
+     */
+    starting_after?: string;
+    /**
+     * Cursor from the `prev_cursor` or `refresh_cursor` field of a previous list response. Returns items immediately before the cursor position in the current sort order. `prev_cursor` returns the preceding page. `refresh_cursor` anchors at the first row of that response, which on a newest-first sort is how to fetch the items that have appeared since.
+     */
+    ending_before?: string;
+  };
+  url: "/v1/voice/registrations";
+};
+
+export type ListVoiceRegistrationsErrors = {
+  /**
+   * Bad request
+   */
+  400: Error;
+  /**
+   * Authentication required
+   */
+  401: Error;
+  /**
+   * Insufficient permissions
+   */
+  403: Error;
+  /**
+   * Resource not found
+   */
+  404: Error;
+  /**
+   * The request has invalid field values, violates a business rule, or carries a query parameter the endpoint does not declare. Field validation errors use `type: validation_error` and include the affected fields in `details`. Business-rule errors identify the failed rule in `type`.
+   *
+   */
+  422: Error;
+  /**
+   * Rate limit exceeded
+   */
+  429: Error;
+  /**
+   * Internal server error
+   */
+  500: Error;
+};
+
+export type ListVoiceRegistrationsError =
+  ListVoiceRegistrationsErrors[keyof ListVoiceRegistrationsErrors];
+
+export type ListVoiceRegistrationsResponses = {
+  /**
+   * Paginated list of the workspace's registrations.
+   */
+  200: VoiceRegistrationList;
+};
+
+export type ListVoiceRegistrationsResponse =
+  ListVoiceRegistrationsResponses[keyof ListVoiceRegistrationsResponses];
+
+export type GetVoiceRegistrationData = {
+  body?: never;
+  headers?: {
+    /**
+     * Workspace context for the request. Required for dashboard authentication and master keys. Workspace keys and access tokens already identify their workspace; send that workspace or omit the header. A different one is rejected.
+     */
+    "X-Workspace-Id"?: string;
+    /**
+     * Organization context for the request. Required for dashboard authentication. An API key or access token carries its own organization, so send either that organization or no header at all; a different one is rejected.
+     */
+    "X-Organization-Id"?: string;
+  };
+  path: {
+    /**
+     * ID of the registration.
+     */
+    registration_id: VoiceRegistrationId;
+  };
+  query?: never;
+  url: "/v1/voice/registrations/{registration_id}";
+};
+
+export type GetVoiceRegistrationErrors = {
+  /**
+   * Bad request
+   */
+  400: Error;
+  /**
+   * Authentication required
+   */
+  401: Error;
+  /**
+   * Insufficient permissions
+   */
+  403: Error;
+  /**
+   * Resource not found
+   */
+  404: Error;
+  /**
+   * The request has invalid field values, violates a business rule, or carries a query parameter the endpoint does not declare. Field validation errors use `type: validation_error` and include the affected fields in `details`. Business-rule errors identify the failed rule in `type`.
+   *
+   */
+  422: Error;
+  /**
+   * Rate limit exceeded
+   */
+  429: Error;
+  /**
+   * Internal server error
+   */
+  500: Error;
+};
+
+export type GetVoiceRegistrationError =
+  GetVoiceRegistrationErrors[keyof GetVoiceRegistrationErrors];
+
+export type GetVoiceRegistrationResponses = {
+  /**
+   * The registration.
+   */
+  200: VoiceRegistration;
+};
+
+export type GetVoiceRegistrationResponse =
+  GetVoiceRegistrationResponses[keyof GetVoiceRegistrationResponses];
+
+export type UpdateVoiceRegistrationData = {
+  body: VoiceRegistrationUpdate;
+  headers?: {
+    /**
+     * Client-supplied key. On operations supporting request deduplication, a retained
+     * response is replayed for duplicate requests with the same key within the
+     * idempotency window (3 hours by default). This protection requires a workspace,
+     * organization, or staff-account scope. User-only and unscoped unauthenticated operations,
+     * streams, and operations with a separate replay contract do not use this
+     * response replay.
+     *
+     * On a supported operation, if idempotency protection is unavailable before execution, the API returns
+     * `503 IdempotencyUnavailable` (E01033) without executing this attempt. Retry with
+     * backoff using the same key and request. An operation that takes effect before
+     * its response is retained can still execute again on retry.
+     *
+     * Two distinct 409 errors signal misuse:
+     *
+     * - `request_in_progress` (E01004): The same key is currently being
+     *   processed by a concurrent request. Wait briefly and retry. The lock expires within 30 seconds.
+     * - `idempotency_key_reuse` (E01005): The same key has already completed
+     *   against a different request body or method. Generate a new key.
+     *
+     * Recommended key format is `<event-type>/<entity-id>` (for example `welcome-user/usr_abc123`).
+     *
+     */
+    "Idempotency-Key"?: string;
+    /**
+     * Workspace context for the request. Required for dashboard authentication and master keys. Workspace keys and access tokens already identify their workspace; send that workspace or omit the header. A different one is rejected.
+     */
+    "X-Workspace-Id"?: string;
+    /**
+     * Organization context for the request. Required for dashboard authentication. An API key or access token carries its own organization, so send either that organization or no header at all; a different one is rejected.
+     */
+    "X-Organization-Id"?: string;
+  };
+  path: {
+    /**
+     * ID of the registration.
+     */
+    registration_id: VoiceRegistrationId;
+  };
+  query?: never;
+  url: "/v1/voice/registrations/{registration_id}";
+};
+
+export type UpdateVoiceRegistrationErrors = {
+  /**
+   * Bad request
+   */
+  400: Error;
+  /**
+   * Authentication required
+   */
+  401: Error;
+  /**
+   * Insufficient permissions
+   */
+  403: Error;
+  /**
+   * Resource not found
+   */
+  404: Error;
+  /**
+   * Resource conflict
+   */
+  409: Error;
+  /**
+   * The request has invalid field values, violates a business rule, or carries a query parameter the endpoint does not declare. Field validation errors use `type: validation_error` and include the affected fields in `details`. Business-rule errors identify the failed rule in `type`.
+   *
+   */
+  422: Error;
+  /**
+   * Rate limit exceeded
+   */
+  429: Error;
+  /**
+   * Internal server error
+   */
+  500: Error;
+  /**
+   * The service is temporarily unavailable. If `Retry-After` is present, wait for that delay before retrying; otherwise, retry with exponential backoff. Reuse the same idempotency key and request when retrying a mutation.
+   *
+   */
+  503: Error;
+};
+
+export type UpdateVoiceRegistrationError =
+  UpdateVoiceRegistrationErrors[keyof UpdateVoiceRegistrationErrors];
+
+export type UpdateVoiceRegistrationResponses = {
+  /**
+   * Your registration.
+   */
+  200: VoiceRegistration;
+};
+
+export type UpdateVoiceRegistrationResponse =
+  UpdateVoiceRegistrationResponses[keyof UpdateVoiceRegistrationResponses];
+
+export type ListVoiceSipUsersData = {
+  body?: never;
+  headers?: {
+    /**
+     * Workspace context for the request. Required for dashboard authentication and master keys. Workspace keys and access tokens already identify their workspace; send that workspace or omit the header. A different one is rejected.
+     */
+    "X-Workspace-Id"?: string;
+    /**
+     * Organization context for the request. Required for dashboard authentication. An API key or access token carries its own organization, so send either that organization or no header at all; a different one is rejected.
+     */
+    "X-Organization-Id"?: string;
+  };
+  path?: never;
+  query?: {
+    /**
+     * Return only the user with this external ID.
+     */
+    external_id?: string;
+    /**
+     * Field to sort by.
+     */
+    sort?: VoiceSipUserSortField;
+    /**
+     * Sort direction. Defaults to `asc`, which sorts alphabetically or from oldest to newest, depending on the selected sort field.
+     *
+     */
+    order?: SortOrder;
+    /**
+     * Maximum number of items to return per page.
+     */
+    limit?: number;
+    /**
+     * Cursor from the `next_cursor` field of a previous list response. Returns items immediately after the cursor position in the current sort order.
+     */
+    starting_after?: string;
+    /**
+     * Cursor from the `prev_cursor` or `refresh_cursor` field of a previous list response. Returns items immediately before the cursor position in the current sort order. `prev_cursor` returns the preceding page. `refresh_cursor` anchors at the first row of that response, which on a newest-first sort is how to fetch the items that have appeared since.
+     */
+    ending_before?: string;
+  };
+  url: "/v1/voice/sip-users";
+};
+
+export type ListVoiceSipUsersErrors = {
+  /**
+   * Bad request
+   */
+  400: Error;
+  /**
+   * Authentication required
+   */
+  401: Error;
+  /**
+   * Insufficient permissions
+   */
+  403: Error;
+  /**
+   * Resource not found
+   */
+  404: Error;
+  /**
+   * The request has invalid field values, violates a business rule, or carries a query parameter the endpoint does not declare. Field validation errors use `type: validation_error` and include the affected fields in `details`. Business-rule errors identify the failed rule in `type`.
+   *
+   */
+  422: Error;
+  /**
+   * Rate limit exceeded
+   */
+  429: Error;
+  /**
+   * Internal server error
+   */
+  500: Error;
+};
+
+export type ListVoiceSipUsersError =
+  ListVoiceSipUsersErrors[keyof ListVoiceSipUsersErrors];
+
+export type ListVoiceSipUsersResponses = {
+  /**
+   * Paginated list of the workspace's SIP users.
+   */
+  200: VoiceSipUserList;
+};
+
+export type ListVoiceSipUsersResponse =
+  ListVoiceSipUsersResponses[keyof ListVoiceSipUsersResponses];
+
+export type CreateVoiceSipUserData = {
+  body: VoiceSipUserCreate;
+  headers?: {
+    /**
+     * Client-supplied key. On operations supporting request deduplication, a retained
+     * response is replayed for duplicate requests with the same key within the
+     * idempotency window (3 hours by default). This protection requires a workspace,
+     * organization, or staff-account scope. User-only and unscoped unauthenticated operations,
+     * streams, and operations with a separate replay contract do not use this
+     * response replay.
+     *
+     * On a supported operation, if idempotency protection is unavailable before execution, the API returns
+     * `503 IdempotencyUnavailable` (E01033) without executing this attempt. Retry with
+     * backoff using the same key and request. An operation that takes effect before
+     * its response is retained can still execute again on retry.
+     *
+     * Two distinct 409 errors signal misuse:
+     *
+     * - `request_in_progress` (E01004): The same key is currently being
+     *   processed by a concurrent request. Wait briefly and retry. The lock expires within 30 seconds.
+     * - `idempotency_key_reuse` (E01005): The same key has already completed
+     *   against a different request body or method. Generate a new key.
+     *
+     * Recommended key format is `<event-type>/<entity-id>` (for example `welcome-user/usr_abc123`).
+     *
+     */
+    "Idempotency-Key"?: string;
+    /**
+     * Workspace context for the request. Required for dashboard authentication and master keys. Workspace keys and access tokens already identify their workspace; send that workspace or omit the header. A different one is rejected.
+     */
+    "X-Workspace-Id"?: string;
+    /**
+     * Organization context for the request. Required for dashboard authentication. An API key or access token carries its own organization, so send either that organization or no header at all; a different one is rejected.
+     */
+    "X-Organization-Id"?: string;
+  };
+  path?: never;
+  query?: never;
+  url: "/v1/voice/sip-users";
+};
+
+export type CreateVoiceSipUserErrors = {
+  /**
+   * Bad request
+   */
+  400: Error;
+  /**
+   * Authentication required
+   */
+  401: Error;
+  /**
+   * Insufficient permissions
+   */
+  403: Error;
+  /**
+   * Resource not found
+   */
+  404: Error;
+  /**
+   * Resource conflict
+   */
+  409: Error;
+  /**
+   * The request has invalid field values, violates a business rule, or carries a query parameter the endpoint does not declare. Field validation errors use `type: validation_error` and include the affected fields in `details`. Business-rule errors identify the failed rule in `type`.
+   *
+   */
+  422: Error;
+  /**
+   * Rate limit exceeded
+   */
+  429: Error;
+  /**
+   * Internal server error
+   */
+  500: Error;
+  /**
+   * The service is temporarily unavailable. If `Retry-After` is present, wait for that delay before retrying; otherwise, retry with exponential backoff. Reuse the same idempotency key and request when retrying a mutation.
+   *
+   */
+  503: Error;
+};
+
+export type CreateVoiceSipUserError =
+  CreateVoiceSipUserErrors[keyof CreateVoiceSipUserErrors];
+
+export type CreateVoiceSipUserResponses = {
+  /**
+   * SIP user created.
+   */
+  201: VoiceSipUser;
+};
+
+export type CreateVoiceSipUserResponse =
+  CreateVoiceSipUserResponses[keyof CreateVoiceSipUserResponses];
+
+export type DeleteVoiceSipUserData = {
+  body?: never;
+  headers?: {
+    /**
+     * Client-supplied key. On operations supporting request deduplication, a retained
+     * response is replayed for duplicate requests with the same key within the
+     * idempotency window (3 hours by default). This protection requires a workspace,
+     * organization, or staff-account scope. User-only and unscoped unauthenticated operations,
+     * streams, and operations with a separate replay contract do not use this
+     * response replay.
+     *
+     * On a supported operation, if idempotency protection is unavailable before execution, the API returns
+     * `503 IdempotencyUnavailable` (E01033) without executing this attempt. Retry with
+     * backoff using the same key and request. An operation that takes effect before
+     * its response is retained can still execute again on retry.
+     *
+     * Two distinct 409 errors signal misuse:
+     *
+     * - `request_in_progress` (E01004): The same key is currently being
+     *   processed by a concurrent request. Wait briefly and retry. The lock expires within 30 seconds.
+     * - `idempotency_key_reuse` (E01005): The same key has already completed
+     *   against a different request body or method. Generate a new key.
+     *
+     * Recommended key format is `<event-type>/<entity-id>` (for example `welcome-user/usr_abc123`).
+     *
+     */
+    "Idempotency-Key"?: string;
+    /**
+     * Workspace context for the request. Required for dashboard authentication and master keys. Workspace keys and access tokens already identify their workspace; send that workspace or omit the header. A different one is rejected.
+     */
+    "X-Workspace-Id"?: string;
+    /**
+     * Organization context for the request. Required for dashboard authentication. An API key or access token carries its own organization, so send either that organization or no header at all; a different one is rejected.
+     */
+    "X-Organization-Id"?: string;
+  };
+  path: {
+    /**
+     * ID of the SIP user.
+     */
+    sip_user_id: VoiceSipUserId;
+  };
+  query?: never;
+  url: "/v1/voice/sip-users/{sip_user_id}";
+};
+
+export type DeleteVoiceSipUserErrors = {
+  /**
+   * Bad request
+   */
+  400: Error;
+  /**
+   * Authentication required
+   */
+  401: Error;
+  /**
+   * Insufficient permissions
+   */
+  403: Error;
+  /**
+   * Resource not found
+   */
+  404: Error;
+  /**
+   * Resource conflict
+   */
+  409: Error;
+  /**
+   * The request has invalid field values, violates a business rule, or carries a query parameter the endpoint does not declare. Field validation errors use `type: validation_error` and include the affected fields in `details`. Business-rule errors identify the failed rule in `type`.
+   *
+   */
+  422: Error;
+  /**
+   * Rate limit exceeded
+   */
+  429: Error;
+  /**
+   * Internal server error
+   */
+  500: Error;
+  /**
+   * The service is temporarily unavailable. If `Retry-After` is present, wait for that delay before retrying; otherwise, retry with exponential backoff. Reuse the same idempotency key and request when retrying a mutation.
+   *
+   */
+  503: Error;
+};
+
+export type DeleteVoiceSipUserError =
+  DeleteVoiceSipUserErrors[keyof DeleteVoiceSipUserErrors];
+
+export type DeleteVoiceSipUserResponses = {
+  /**
+   * SIP user deleted.
+   */
+  204: void;
+};
+
+export type DeleteVoiceSipUserResponse =
+  DeleteVoiceSipUserResponses[keyof DeleteVoiceSipUserResponses];
+
+export type GetVoiceSipUserData = {
+  body?: never;
+  headers?: {
+    /**
+     * Workspace context for the request. Required for dashboard authentication and master keys. Workspace keys and access tokens already identify their workspace; send that workspace or omit the header. A different one is rejected.
+     */
+    "X-Workspace-Id"?: string;
+    /**
+     * Organization context for the request. Required for dashboard authentication. An API key or access token carries its own organization, so send either that organization or no header at all; a different one is rejected.
+     */
+    "X-Organization-Id"?: string;
+  };
+  path: {
+    /**
+     * ID of the SIP user.
+     */
+    sip_user_id: VoiceSipUserId;
+  };
+  query?: never;
+  url: "/v1/voice/sip-users/{sip_user_id}";
+};
+
+export type GetVoiceSipUserErrors = {
+  /**
+   * Bad request
+   */
+  400: Error;
+  /**
+   * Authentication required
+   */
+  401: Error;
+  /**
+   * Insufficient permissions
+   */
+  403: Error;
+  /**
+   * Resource not found
+   */
+  404: Error;
+  /**
+   * The request has invalid field values, violates a business rule, or carries a query parameter the endpoint does not declare. Field validation errors use `type: validation_error` and include the affected fields in `details`. Business-rule errors identify the failed rule in `type`.
+   *
+   */
+  422: Error;
+  /**
+   * Rate limit exceeded
+   */
+  429: Error;
+  /**
+   * Internal server error
+   */
+  500: Error;
+};
+
+export type GetVoiceSipUserError =
+  GetVoiceSipUserErrors[keyof GetVoiceSipUserErrors];
+
+export type GetVoiceSipUserResponses = {
+  /**
+   * The SIP user.
+   */
+  200: VoiceSipUser;
+};
+
+export type GetVoiceSipUserResponse =
+  GetVoiceSipUserResponses[keyof GetVoiceSipUserResponses];
+
+export type UpdateVoiceSipUserData = {
+  body: VoiceSipUserUpdate;
+  headers?: {
+    /**
+     * Client-supplied key. On operations supporting request deduplication, a retained
+     * response is replayed for duplicate requests with the same key within the
+     * idempotency window (3 hours by default). This protection requires a workspace,
+     * organization, or staff-account scope. User-only and unscoped unauthenticated operations,
+     * streams, and operations with a separate replay contract do not use this
+     * response replay.
+     *
+     * On a supported operation, if idempotency protection is unavailable before execution, the API returns
+     * `503 IdempotencyUnavailable` (E01033) without executing this attempt. Retry with
+     * backoff using the same key and request. An operation that takes effect before
+     * its response is retained can still execute again on retry.
+     *
+     * Two distinct 409 errors signal misuse:
+     *
+     * - `request_in_progress` (E01004): The same key is currently being
+     *   processed by a concurrent request. Wait briefly and retry. The lock expires within 30 seconds.
+     * - `idempotency_key_reuse` (E01005): The same key has already completed
+     *   against a different request body or method. Generate a new key.
+     *
+     * Recommended key format is `<event-type>/<entity-id>` (for example `welcome-user/usr_abc123`).
+     *
+     */
+    "Idempotency-Key"?: string;
+    /**
+     * Workspace context for the request. Required for dashboard authentication and master keys. Workspace keys and access tokens already identify their workspace; send that workspace or omit the header. A different one is rejected.
+     */
+    "X-Workspace-Id"?: string;
+    /**
+     * Organization context for the request. Required for dashboard authentication. An API key or access token carries its own organization, so send either that organization or no header at all; a different one is rejected.
+     */
+    "X-Organization-Id"?: string;
+  };
+  path: {
+    /**
+     * ID of the SIP user.
+     */
+    sip_user_id: VoiceSipUserId;
+  };
+  query?: never;
+  url: "/v1/voice/sip-users/{sip_user_id}";
+};
+
+export type UpdateVoiceSipUserErrors = {
+  /**
+   * Bad request
+   */
+  400: Error;
+  /**
+   * Authentication required
+   */
+  401: Error;
+  /**
+   * Insufficient permissions
+   */
+  403: Error;
+  /**
+   * Resource not found
+   */
+  404: Error;
+  /**
+   * Resource conflict
+   */
+  409: Error;
+  /**
+   * The request has invalid field values, violates a business rule, or carries a query parameter the endpoint does not declare. Field validation errors use `type: validation_error` and include the affected fields in `details`. Business-rule errors identify the failed rule in `type`.
+   *
+   */
+  422: Error;
+  /**
+   * Rate limit exceeded
+   */
+  429: Error;
+  /**
+   * Internal server error
+   */
+  500: Error;
+  /**
+   * The service is temporarily unavailable. If `Retry-After` is present, wait for that delay before retrying; otherwise, retry with exponential backoff. Reuse the same idempotency key and request when retrying a mutation.
+   *
+   */
+  503: Error;
+};
+
+export type UpdateVoiceSipUserError =
+  UpdateVoiceSipUserErrors[keyof UpdateVoiceSipUserErrors];
+
+export type UpdateVoiceSipUserResponses = {
+  /**
+   * The updated SIP user.
+   */
+  200: VoiceSipUser;
+};
+
+export type UpdateVoiceSipUserResponse =
+  UpdateVoiceSipUserResponses[keyof UpdateVoiceSipUserResponses];
+
+export type RevokeVoiceSipUserCredentialsData = {
+  body?: never;
+  headers: {
+    /**
+     * Required client-supplied deduplication key for this write. Reuse it for retries of the same intent. Successful results replay within the configured idempotency window (three hours by default); selected connected-app writes also replay uncertain-write conflicts. Use a new key only after confirming the prior result and beginning a different action.
+     */
+    "Idempotency-Key": string;
+    /**
+     * Workspace context for the request. Required for dashboard authentication and master keys. Workspace keys and access tokens already identify their workspace; send that workspace or omit the header. A different one is rejected.
+     */
+    "X-Workspace-Id"?: string;
+    /**
+     * Organization context for the request. Required for dashboard authentication. An API key or access token carries its own organization, so send either that organization or no header at all; a different one is rejected.
+     */
+    "X-Organization-Id"?: string;
+  };
+  path: {
+    /**
+     * ID of the SIP user.
+     */
+    sip_user_id: VoiceSipUserId;
+  };
+  query?: never;
+  url: "/v1/voice/sip-users/{sip_user_id}/revoke-credentials";
+};
+
+export type RevokeVoiceSipUserCredentialsErrors = {
+  /**
+   * Bad request
+   */
+  400: Error;
+  /**
+   * Authentication required
+   */
+  401: Error;
+  /**
+   * Insufficient permissions
+   */
+  403: Error;
+  /**
+   * Resource not found
+   */
+  404: Error;
+  /**
+   * Resource conflict
+   */
+  409: Error;
+  /**
+   * The request has invalid field values, violates a business rule, or carries a query parameter the endpoint does not declare. Field validation errors use `type: validation_error` and include the affected fields in `details`. Business-rule errors identify the failed rule in `type`.
+   *
+   */
+  422: Error;
+  /**
+   * Rate limit exceeded
+   */
+  429: Error;
+  /**
+   * Internal server error
+   */
+  500: Error;
+  /**
+   * The service is temporarily unavailable. If `Retry-After` is present, wait for that delay before retrying; otherwise, retry with exponential backoff. Reuse the same idempotency key and request when retrying a mutation.
+   *
+   */
+  503: Error;
+};
+
+export type RevokeVoiceSipUserCredentialsError =
+  RevokeVoiceSipUserCredentialsErrors[keyof RevokeVoiceSipUserCredentialsErrors];
+
+export type RevokeVoiceSipUserCredentialsResponses = {
+  /**
+   * The SIP user with its new `credential_version` and `not_before`.
+   */
+  200: VoiceSipUser;
+};
+
+export type RevokeVoiceSipUserCredentialsResponse =
+  RevokeVoiceSipUserCredentialsResponses[keyof RevokeVoiceSipUserCredentialsResponses];
+
+export type IssueVoiceSipUserCredentialData = {
+  body: VoiceSipUserCredentialIssue;
+  headers?: {
+    /**
+     * Client-supplied key. On operations supporting request deduplication, a retained
+     * response is replayed for duplicate requests with the same key within the
+     * idempotency window (3 hours by default). This protection requires a workspace,
+     * organization, or staff-account scope. User-only and unscoped unauthenticated operations,
+     * streams, and operations with a separate replay contract do not use this
+     * response replay.
+     *
+     * On a supported operation, if idempotency protection is unavailable before execution, the API returns
+     * `503 IdempotencyUnavailable` (E01033) without executing this attempt. Retry with
+     * backoff using the same key and request. An operation that takes effect before
+     * its response is retained can still execute again on retry.
+     *
+     * Two distinct 409 errors signal misuse:
+     *
+     * - `request_in_progress` (E01004): The same key is currently being
+     *   processed by a concurrent request. Wait briefly and retry. The lock expires within 30 seconds.
+     * - `idempotency_key_reuse` (E01005): The same key has already completed
+     *   against a different request body or method. Generate a new key.
+     *
+     * Recommended key format is `<event-type>/<entity-id>` (for example `welcome-user/usr_abc123`).
+     *
+     */
+    "Idempotency-Key"?: string;
+    /**
+     * Workspace context for the request. Required for dashboard authentication and master keys. Workspace keys and access tokens already identify their workspace; send that workspace or omit the header. A different one is rejected.
+     */
+    "X-Workspace-Id"?: string;
+    /**
+     * Organization context for the request. Required for dashboard authentication. An API key or access token carries its own organization, so send either that organization or no header at all; a different one is rejected.
+     */
+    "X-Organization-Id"?: string;
+  };
+  path: {
+    /**
+     * ID of the SIP user.
+     */
+    sip_user_id: VoiceSipUserId;
+  };
+  query?: never;
+  url: "/v1/voice/sip-users/{sip_user_id}/issue-credential";
+};
+
+export type IssueVoiceSipUserCredentialErrors = {
+  /**
+   * Bad request
+   */
+  400: Error;
+  /**
+   * Authentication required
+   */
+  401: Error;
+  /**
+   * Insufficient permissions
+   */
+  403: Error;
+  /**
+   * Resource not found
+   */
+  404: Error;
+  /**
+   * Resource conflict
+   */
+  409: Error;
+  /**
+   * The request has invalid field values, violates a business rule, or carries a query parameter the endpoint does not declare. Field validation errors use `type: validation_error` and include the affected fields in `details`. Business-rule errors identify the failed rule in `type`.
+   *
+   */
+  422: Error;
+  /**
+   * Rate limit exceeded
+   */
+  429: Error;
+  /**
+   * Internal server error
+   */
+  500: Error;
+  /**
+   * The service is temporarily unavailable. If `Retry-After` is present, wait for that delay before retrying; otherwise, retry with exponential backoff. Reuse the same idempotency key and request when retrying a mutation.
+   *
+   */
+  503: Error;
+};
+
+export type IssueVoiceSipUserCredentialError =
+  IssueVoiceSipUserCredentialErrors[keyof IssueVoiceSipUserCredentialErrors];
+
+export type IssueVoiceSipUserCredentialResponses = {
+  /**
+   * The credential, with its password.
+   */
+  200: VoiceSipUserCredential;
+};
+
+export type IssueVoiceSipUserCredentialResponse =
+  IssueVoiceSipUserCredentialResponses[keyof IssueVoiceSipUserCredentialResponses];
 
 export type ListVoiceLegsData = {
   body?: never;

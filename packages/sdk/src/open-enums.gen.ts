@@ -1436,6 +1436,19 @@ export const VoicePartyEndpointType = {
 export type VoicePartyEndpointTypeValue = (typeof VoicePartyEndpointType)[keyof typeof VoicePartyEndpointType];
 
 /**
+ * Values of VoiceRegistrationNotAcceptingReason known at this SDK version. The wire value is an open
+ * string: a value added by a newer server deserializes unchanged, so switch on
+ * these with a `default` branch rather than treating the set as closed.
+ */
+export const VoiceRegistrationNotAcceptingReason = {
+  Busy: "busy",
+  NotResponding: "not_responding",
+} as const;
+
+/** A known VoiceRegistrationNotAcceptingReason value. */
+export type VoiceRegistrationNotAcceptingReasonValue = (typeof VoiceRegistrationNotAcceptingReason)[keyof typeof VoiceRegistrationNotAcceptingReason];
+
+/**
  * Values of VoiceVerifiedNumberStatus known at this SDK version. The wire value is an open
  * string: a value added by a newer server deserializes unchanged, so switch on
  * these with a `default` branch rather than treating the set as closed.

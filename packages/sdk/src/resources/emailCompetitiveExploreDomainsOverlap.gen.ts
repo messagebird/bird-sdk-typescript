@@ -9,22 +9,20 @@ export type EmailCompetitiveExploreDomainsOverlapGetQuery = NonNullable<GetEmail
 
 export class EmailCompetitiveExploreDomainsOverlapResource extends Resource {
   /**
-   * Charges one unit per answered `with` domain, even for low overlap;
-unanswered domains in successful responses are free (`missing`). The subject
-and each answered domain count a registrable-domain day. Estimate with
-`email.competitive.explore.estimate_read` (`operation=overlap`, same
-`domain` and `with`, no `refresh`); it quotes all named domains, so cost can
-be lower. Ask before spending more than 1 in wallet currency. Rates are
-fractions.
+   * Compare audience overlap without listing recipients. Each answered `with`
+domain costs one unit, even for low overlap. Unanswered domains (`missing`)
+are free. The subject and each answered domain count a registrable-domain day.
+Estimate with `email.competitive.explore.estimate_read` (`operation=overlap`,
+same `domain` and `with`, no `refresh`). It quotes all peers, so cost can be
+lower. Ask before spending more than 1 in wallet currency. Rates are fractions.
 
-Before reading, set CLI `--max-retries 0` or SDK retries to zero. For one
-authorized send, stop unless you verify the transport cannot resend.
+Set CLI `--max-retries 0` or SDK retries to zero. For a single authorized
+send, first verify the transport cannot resend.
 
-Paid answers are retained for 24 hours: a match replays free
-(`replayed=true`, zero `cost` when known). Without a match, even a
-non-refresh repeat can buy again while the original finishes; this is not a
-status query. Repeat only if another charge is authorized. A new purchase
-has `replayed=false`; null `cost` means unknown. `fetched_at` shows age.
+Matching paid answers replay free for 24 hours (`replayed=true`, zero
+`cost` when known). Overlapping requests can both charge without refresh.
+Repeat only if another charge is authorized. A new purchase has
+`replayed=false`. Null `cost` means unknown. `fetched_at` shows age.
 
 For fresh results, use CLI/SDK with retries set to zero before
 `refresh=true`; refresh can charge again with the same idempotency key.

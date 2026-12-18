@@ -7,6 +7,8 @@ import { VoiceNumbersResource } from "./voiceNumbers.gen.js";
 import { VoiceSettingsResource } from "./voiceSettings.gen.js";
 import { VoiceRingGroupsResource } from "./voiceRingGroups.js";
 import { VoiceSessionCredentialsResource } from "./voiceSessionCredentials.gen.js";
+import { VoiceSipUsersResource } from "./voiceSipUsers.gen.js";
+import { VoiceRegistrationsResource } from "./voiceRegistrations.gen.js";
 import { VoiceTrunksResource } from "./voiceTrunks.js";
 
 export class VoiceResource extends Resource {
@@ -19,6 +21,8 @@ export class VoiceResource extends Resource {
   readonly sessionCredentials: VoiceSessionCredentialsResource;
   readonly calls: VoiceCallsResource;
   readonly ringGroups: VoiceRingGroupsResource;
+  readonly sipUsers: VoiceSipUsersResource;
+  readonly registrations: VoiceRegistrationsResource;
 
   constructor(
     core: ConstructorParameters<typeof Resource>[0],
@@ -34,5 +38,7 @@ export class VoiceResource extends Resource {
     this.sessionCredentials = new VoiceSessionCredentialsResource(core, client);
     this.calls = new VoiceCallsResource(core, client);
     this.ringGroups = new VoiceRingGroupsResource(core, client);
+    this.sipUsers = new VoiceSipUsersResource(core, client);
+    this.registrations = new VoiceRegistrationsResource(core, client);
   }
 }

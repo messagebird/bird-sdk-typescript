@@ -217,6 +217,9 @@ import type {
   CreateVoiceSessionCredentialData,
   CreateVoiceSessionCredentialErrors,
   CreateVoiceSessionCredentialResponses,
+  CreateVoiceSipUserData,
+  CreateVoiceSipUserErrors,
+  CreateVoiceSipUserResponses,
   CreateVoiceTrunkData,
   CreateVoiceTrunkErrors,
   CreateVoiceTrunkGatewayData,
@@ -364,6 +367,9 @@ import type {
   DeleteVoiceRingGroupMemberErrors,
   DeleteVoiceRingGroupMemberResponses,
   DeleteVoiceRingGroupResponses,
+  DeleteVoiceSipUserData,
+  DeleteVoiceSipUserErrors,
+  DeleteVoiceSipUserResponses,
   DeleteVoiceTrunkData,
   DeleteVoiceTrunkErrors,
   DeleteVoiceTrunkGatewayData,
@@ -920,12 +926,18 @@ import type {
   GetVoiceNumberData,
   GetVoiceNumberErrors,
   GetVoiceNumberResponses,
+  GetVoiceRegistrationData,
+  GetVoiceRegistrationErrors,
+  GetVoiceRegistrationResponses,
   GetVoiceRingGroupData,
   GetVoiceRingGroupErrors,
   GetVoiceRingGroupResponses,
   GetVoiceSettingsData,
   GetVoiceSettingsErrors,
   GetVoiceSettingsResponses,
+  GetVoiceSipUserData,
+  GetVoiceSipUserErrors,
+  GetVoiceSipUserResponses,
   GetVoiceTrunkData,
   GetVoiceTrunkErrors,
   GetVoiceTrunkGatewayData,
@@ -1048,6 +1060,9 @@ import type {
   GetWorkspaceSmsSenderData,
   GetWorkspaceSmsSenderErrors,
   GetWorkspaceSmsSenderResponses,
+  IssueVoiceSipUserCredentialData,
+  IssueVoiceSipUserCredentialErrors,
+  IssueVoiceSipUserCredentialResponses,
   ListAmbBusinessAccountEventsData,
   ListAmbBusinessAccountEventsErrors,
   ListAmbBusinessAccountEventsResponses,
@@ -1342,12 +1357,18 @@ import type {
   ListVoiceNumbersData,
   ListVoiceNumbersErrors,
   ListVoiceNumbersResponses,
+  ListVoiceRegistrationsData,
+  ListVoiceRegistrationsErrors,
+  ListVoiceRegistrationsResponses,
   ListVoiceRingGroupMembersData,
   ListVoiceRingGroupMembersErrors,
   ListVoiceRingGroupMembersResponses,
   ListVoiceRingGroupsData,
   ListVoiceRingGroupsErrors,
   ListVoiceRingGroupsResponses,
+  ListVoiceSipUsersData,
+  ListVoiceSipUsersErrors,
+  ListVoiceSipUsersResponses,
   ListVoiceTrunkGatewaysData,
   ListVoiceTrunkGatewaysErrors,
   ListVoiceTrunkGatewaysResponses,
@@ -1489,6 +1510,9 @@ import type {
   ResumeMailboxData,
   ResumeMailboxErrors,
   ResumeMailboxResponses,
+  RevokeVoiceSipUserCredentialsData,
+  RevokeVoiceSipUserCredentialsErrors,
+  RevokeVoiceSipUserCredentialsResponses,
   RollbackEmailTemplateData,
   RollbackEmailTemplateErrors,
   RollbackEmailTemplateResponses,
@@ -1633,12 +1657,18 @@ import type {
   UpdateVoiceNumberData,
   UpdateVoiceNumberErrors,
   UpdateVoiceNumberResponses,
+  UpdateVoiceRegistrationData,
+  UpdateVoiceRegistrationErrors,
+  UpdateVoiceRegistrationResponses,
   UpdateVoiceRingGroupData,
   UpdateVoiceRingGroupErrors,
   UpdateVoiceRingGroupResponses,
   UpdateVoiceSettingsData,
   UpdateVoiceSettingsErrors,
   UpdateVoiceSettingsResponses,
+  UpdateVoiceSipUserData,
+  UpdateVoiceSipUserErrors,
+  UpdateVoiceSipUserResponses,
   UpdateVoiceTrunkData,
   UpdateVoiceTrunkErrors,
   UpdateVoiceTrunkGatewayData,
@@ -6999,7 +7029,7 @@ export const createEmailLookupBatch = <ThrowOnError extends boolean = false>(
  *
  * Create waits briefly for a placement decision. If the decision is still pending, create returns `200` with the pending verification and no `flash_call` prompt. Read the verification or subscribe to its events for the outcome. The phone can ring before the create response arrives. You can submit the received caller number as soon as it arrives.
  *
- * Send an `Idempotency-Key` on the initial request. Within three hours of the first creation request, repeating the same request returns the original verification's current state or confirmed refusal. Retries and lost responses do not restart the window. After the window elapses, even reusing that key can place another billable call. If the key is missing or expired, list verifications for the recipient starting at least 120 seconds before the uncertain create, and paginate all results. Create can reuse an earlier live session with its original ID, creation time and metadata. Correlate using that original metadata, a known ID or events; ambiguous matches remain unresolved. Reads can lag recent writes: use bounded backoff for a first empty list, 404 or stale state, and reconcile before deciding on another call. Adding a key after losing a response can open a new verification if the original has settled.
+ * Send an `Idempotency-Key` on the initial request. Within three hours of the first creation request, repeating the same request returns the original verification's current state or confirmed refusal. Retries and lost responses do not restart the window. After the window elapses, even reusing that key can place another billable call. If the key is missing or expired, you cannot reproduce the original request, or a retry returns `E01005`, list verifications for the recipient starting at least 120 seconds before the uncertain create, and paginate all results. Create can reuse an earlier live session with its original ID, creation time and metadata. Correlate using that original metadata, a known ID or events; ambiguous matches remain unresolved. Reads can lag recent writes: use bounded backoff for a first empty list, 404 or stale state, and reconcile before deciding on another call. Adding a key after losing a response can open a new verification if the original has settled.
  *
  * A delivery timeout alone does not confirm that no call arrived. A confirmed undelivered outcome can leave the verification pending with a `verify.attempt.undelivered` event. To replace that call deliberately, send a new create with a fresh key. While placement or delivery is still uncertain and the verification is pending and unexpired, a new create can return that verification without placing another call. To reach the recipient on another channel, start a separate passcode verification.
  *
@@ -20965,6 +20995,440 @@ export const deleteVoiceRingGroupMember = <
     ],
     url: "/v1/voice/ring-groups/{ring_group_id}/members/{member_id}",
     ...options,
+  });
+
+/**
+ * List registrations
+ *
+ * Returns the workspace's registrations. `type` names what holds each:
+ * `user` for a user's browser phone, at most one per user, or `sip_user`
+ * for a SIP user's device, several per SIP user. A user registration says
+ * whether the device is still connected, whether the user accepts calls,
+ * how many calls in a row they missed or declined, and the call they are
+ * on. A user with no registration is offline: they went offline, or their
+ * registration lapsed and was deleted. Only live SIP user registrations are
+ * listed.
+ *
+ * Filter by `user_id` to read one user's registration, or by `sip_user_id`
+ * for one SIP user's devices. An unknown ID returns an empty list.
+ *
+ * This is one cursor page, oldest first unless `order` is `desc`. It returns
+ * 25 registrations unless you ask for more with `limit`.
+ *
+ */
+export const listVoiceRegistrations = <ThrowOnError extends boolean = false>(
+  options?: Options<ListVoiceRegistrationsData, ThrowOnError>,
+): RequestResult<
+  ListVoiceRegistrationsResponses,
+  ListVoiceRegistrationsErrors,
+  ThrowOnError
+> =>
+  (options?.client ?? client).get<
+    ListVoiceRegistrationsResponses,
+    ListVoiceRegistrationsErrors,
+    ThrowOnError
+  >({
+    security: [
+      { scheme: "bearer", type: "http" },
+      {
+        in: "cookie",
+        name: "bird_session",
+        type: "apiKey",
+      },
+    ],
+    url: "/v1/voice/registrations",
+    ...options,
+  });
+
+/**
+ * Get a registration
+ *
+ * Returns a registration. `type` names what holds it: `user` for a user's
+ * browser phone, `sip_user` for a SIP user's device. A SIP user
+ * registration that lapsed returns `404 Not Found`.
+ *
+ */
+export const getVoiceRegistration = <ThrowOnError extends boolean = false>(
+  options: Options<GetVoiceRegistrationData, ThrowOnError>,
+): RequestResult<
+  GetVoiceRegistrationResponses,
+  GetVoiceRegistrationErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    GetVoiceRegistrationResponses,
+    GetVoiceRegistrationErrors,
+    ThrowOnError
+  >({
+    security: [
+      { scheme: "bearer", type: "http" },
+      {
+        in: "cookie",
+        name: "bird_session",
+        type: "apiKey",
+      },
+    ],
+    url: "/v1/voice/registrations/{registration_id}",
+    ...options,
+  });
+
+/**
+ * Update your registration
+ *
+ * Set `accepting_calls` to `false` to stop calls ringing you;
+ * `not_accepting_reason` becomes `busy`. Set it to `true` to accept calls
+ * again. This clears `busy` and `not_responding`, and resets `missed_calls`
+ * if you had missed or declined three calls in a row, even while
+ * `not_accepting_reason` showed `busy`. While `active_call_id` is set, calls
+ * still do not ring you. A call already on its way to you when you set
+ * `false` can still ring, and missing or declining it still counts toward
+ * `missed_calls`.
+ *
+ * Only a signed-in user can update a registration, and only their own
+ * browser phone: call it with that user's OAuth token, such as the CLI after
+ * `bird auth login --scope voice:write` or the MCP server after sign-in. An API key acts for no
+ * user, so it returns `403 Forbidden`, as do another user's registration and
+ * a SIP user's. A registration deleted because you went offline returns
+ * `404 Not Found`.
+ *
+ */
+export const updateVoiceRegistration = <ThrowOnError extends boolean = false>(
+  options: Options<UpdateVoiceRegistrationData, ThrowOnError>,
+): RequestResult<
+  UpdateVoiceRegistrationResponses,
+  UpdateVoiceRegistrationErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).patch<
+    UpdateVoiceRegistrationResponses,
+    UpdateVoiceRegistrationErrors,
+    ThrowOnError
+  >({
+    security: [
+      { scheme: "bearer", type: "http" },
+      {
+        in: "cookie",
+        name: "bird_session",
+        type: "apiKey",
+      },
+    ],
+    url: "/v1/voice/registrations/{registration_id}",
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...options.headers,
+    },
+  });
+
+/**
+ * List SIP users
+ *
+ * Returns the workspace's SIP users. Filter by `external_id` to find the user
+ * with your own reference; an empty list means there is none.
+ *
+ * This is one cursor page, oldest first unless `order` is `desc`. It returns
+ * 25 users unless you ask for more with `limit`.
+ *
+ */
+export const listVoiceSipUsers = <ThrowOnError extends boolean = false>(
+  options?: Options<ListVoiceSipUsersData, ThrowOnError>,
+): RequestResult<
+  ListVoiceSipUsersResponses,
+  ListVoiceSipUsersErrors,
+  ThrowOnError
+> =>
+  (options?.client ?? client).get<
+    ListVoiceSipUsersResponses,
+    ListVoiceSipUsersErrors,
+    ThrowOnError
+  >({
+    security: [
+      { scheme: "bearer", type: "http" },
+      {
+        in: "cookie",
+        name: "bird_session",
+        type: "apiKey",
+      },
+    ],
+    url: "/v1/voice/sip-users",
+    ...options,
+  });
+
+/**
+ * Create a SIP user
+ *
+ * Creates an enabled SIP user. The `external_id` is your own reference for
+ * the user and cannot be changed later. Creating a second user with the same
+ * `external_id` returns `409`.
+ *
+ * If a deleted user had this `external_id`, the new user gets a new ID, a
+ * `not_before` of now and a higher `credential_version`, so the deleted
+ * user's credentials stay refused. Sign a token at least six seconds after
+ * `not_before`; Bird's token issuance waits for it. A phone that registers within five seconds of the cutoff rings only
+ * after its next registration.
+ *
+ * The organization can have a limited number of SIP users in each region, disabled users
+ * included. Creating one over the limit returns `422`.
+ *
+ */
+export const createVoiceSipUser = <ThrowOnError extends boolean = false>(
+  options: Options<CreateVoiceSipUserData, ThrowOnError>,
+): RequestResult<
+  CreateVoiceSipUserResponses,
+  CreateVoiceSipUserErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    CreateVoiceSipUserResponses,
+    CreateVoiceSipUserErrors,
+    ThrowOnError
+  >({
+    security: [
+      { scheme: "bearer", type: "http" },
+      {
+        in: "cookie",
+        name: "bird_session",
+        type: "apiKey",
+      },
+    ],
+    url: "/v1/voice/sip-users",
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...options.headers,
+    },
+  });
+
+/**
+ * Delete a SIP user
+ *
+ * Deletes the SIP user and retains a tombstone for its `external_id`. Creating
+ * a user again with that `external_id` gives it a new ID and a new `not_before`. The
+ * tombstone prevents any credential from recreating the user until you create
+ * it explicitly. Deletion removes its current registrations and, within a few
+ * seconds, ends the user's calls in progress over WebRTC, except emergency
+ * calls. A user that is
+ * still in a ring group returns `409`: remove it from its ring groups in the
+ * dashboard first.
+ *
+ */
+export const deleteVoiceSipUser = <ThrowOnError extends boolean = false>(
+  options: Options<DeleteVoiceSipUserData, ThrowOnError>,
+): RequestResult<
+  DeleteVoiceSipUserResponses,
+  DeleteVoiceSipUserErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).delete<
+    DeleteVoiceSipUserResponses,
+    DeleteVoiceSipUserErrors,
+    ThrowOnError
+  >({
+    security: [
+      { scheme: "bearer", type: "http" },
+      {
+        in: "cookie",
+        name: "bird_session",
+        type: "apiKey",
+      },
+    ],
+    url: "/v1/voice/sip-users/{sip_user_id}",
+    ...options,
+  });
+
+/**
+ * Get a SIP user
+ *
+ * Returns one SIP user.
+ *
+ */
+export const getVoiceSipUser = <ThrowOnError extends boolean = false>(
+  options: Options<GetVoiceSipUserData, ThrowOnError>,
+): RequestResult<
+  GetVoiceSipUserResponses,
+  GetVoiceSipUserErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    GetVoiceSipUserResponses,
+    GetVoiceSipUserErrors,
+    ThrowOnError
+  >({
+    security: [
+      { scheme: "bearer", type: "http" },
+      {
+        in: "cookie",
+        name: "bird_session",
+        type: "apiKey",
+      },
+    ],
+    url: "/v1/voice/sip-users/{sip_user_id}",
+    ...options,
+  });
+
+/**
+ * Update a SIP user
+ *
+ * Updates the fields you send and leaves the others alone. Set `enabled` to
+ * false to disable the user, refuse registration and remove its registrations.
+ * Within a few seconds, disabling also ends the user's calls in progress over
+ * WebRTC, except emergency calls; enabling the user again does not restore them.
+ *
+ */
+export const updateVoiceSipUser = <ThrowOnError extends boolean = false>(
+  options: Options<UpdateVoiceSipUserData, ThrowOnError>,
+): RequestResult<
+  UpdateVoiceSipUserResponses,
+  UpdateVoiceSipUserErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).patch<
+    UpdateVoiceSipUserResponses,
+    UpdateVoiceSipUserErrors,
+    ThrowOnError
+  >({
+    security: [
+      { scheme: "bearer", type: "http" },
+      {
+        in: "cookie",
+        name: "bird_session",
+        type: "apiKey",
+      },
+    ],
+    url: "/v1/voice/sip-users/{sip_user_id}",
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...options.headers,
+    },
+  });
+
+/**
+ * Revoke a SIP user's credentials
+ *
+ * Ends every credential of the user and removes its current registrations. The
+ * user stays enabled.
+ *
+ * This increments the user's `credential_version`, so every `static`
+ * password stops working. Issue a static credential again for the new
+ * password and enter it in the user's phones.
+ *
+ * It also sets the user's `not_before` to the current time, and earlier
+ * `token` credentials, including those your backend signs, can no longer
+ * register. Wait at least six seconds after `not_before` before signing a
+ * replacement token; Bird refuses a token issued too soon after the cutoff. A
+ * phone that registers right after the revocation may ring only after its
+ * next registration: check `deliverable_until` on its registration.
+ *
+ * Within a few seconds, the user's calls in progress over WebRTC that started
+ * before `not_before` end, except emergency calls.
+ *
+ * The `Idempotency-Key` header is required. Retrying with the same key, while
+ * Bird still holds the original result, returns that result and does not
+ * revoke again; a new key revokes again.
+ *
+ */
+export const revokeVoiceSipUserCredentials = <
+  ThrowOnError extends boolean = false,
+>(
+  options: Options<RevokeVoiceSipUserCredentialsData, ThrowOnError>,
+): RequestResult<
+  RevokeVoiceSipUserCredentialsResponses,
+  RevokeVoiceSipUserCredentialsErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    RevokeVoiceSipUserCredentialsResponses,
+    RevokeVoiceSipUserCredentialsErrors,
+    ThrowOnError
+  >({
+    security: [
+      { scheme: "bearer", type: "http" },
+      {
+        in: "cookie",
+        name: "bird_session",
+        type: "apiKey",
+      },
+    ],
+    url: "/v1/voice/sip-users/{sip_user_id}/revoke-credentials",
+    ...options,
+  });
+
+/**
+ * Issue a SIP user credential
+ *
+ * Issues a Digest credential this SIP user registers and calls with on a
+ * trunk. Bird derives it from a key it already holds, so you never handle
+ * the key secret. Name either `trunk_id` or `signing_key_id`. A `token`
+ * credential uses that key, or the trunk's newest signing key that does not
+ * expire. Signing keys are created in the dashboard, in the trunk's
+ * **Authentication** settings.
+ *
+ * A `static` credential is for a phone. Enter `username`, `password` and
+ * `domain` in the phone and leave its Auth ID blank: the Digest username is
+ * `username`, the user's `external_id`. Bird derives the password from a key
+ * of the trunk that only Bird holds, never from your signing keys, so a
+ * signing key cannot derive a phone's password; `signing_key_id` is null.
+ * The password has no scheduled expiry: revoking the user's credentials or
+ * deleting the user ends it, and disabling the user suspends it. Issuing
+ * again on the same trunk returns the same password while the user's
+ * credentials are unchanged, so every phone of the user on that trunk shares
+ * it. If a phone on a working trunk is refused its password, issue the
+ * credential again and enter the new password.
+ *
+ * A `token` credential is for an app. Its Digest username is
+ * `auth_username`, which the app sends as its Auth ID, and it expires after
+ * `lifetime`, from `5m` to `168h`. Issuing one right after a revocation, or
+ * after recreating a deleted `external_id`, waits up to seven seconds
+ * until its issue time passes the user's `not_before` cutoff.
+ *
+ * A browser or app reaches Bird over a WebSocket to the region's WebRTC
+ * edge, at `wss://<edge host>/t/<handshake_token>`. The edge host is not
+ * `domain`: `domain` stays the SIP domain and Digest realm the app registers
+ * with over that socket. The edge host is `webrtc.<datacenter>.sip.bird.com`,
+ * where `<datacenter>` is the label after `trunk.` in `domain`, such as
+ * `eu1`. The `handshake_token` of a `token` credential opens the
+ * socket until the credential expires, and admits the connection only: the
+ * app still registers and calls with `auth_username` and `password`. To
+ * keep a socket's registration past `expires_at`, issue a new credential
+ * and register with it; a new socket needs the new `handshake_token`. A
+ * response without `handshake_token` means the region's edge does not admit
+ * SIP users yet, and the credential works over SIP only.
+ *
+ * The `password` is returned only in this response; Bird does not store it.
+ *
+ * This operation requires `voice:write` as well as `voice_management:write`.
+ * The user must be enabled.
+ *
+ */
+export const issueVoiceSipUserCredential = <
+  ThrowOnError extends boolean = false,
+>(
+  options: Options<IssueVoiceSipUserCredentialData, ThrowOnError>,
+): RequestResult<
+  IssueVoiceSipUserCredentialResponses,
+  IssueVoiceSipUserCredentialErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    IssueVoiceSipUserCredentialResponses,
+    IssueVoiceSipUserCredentialErrors,
+    ThrowOnError
+  >({
+    security: [
+      { scheme: "bearer", type: "http" },
+      {
+        in: "cookie",
+        name: "bird_session",
+        type: "apiKey",
+      },
+    ],
+    url: "/v1/voice/sip-users/{sip_user_id}/issue-credential",
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...options.headers,
+    },
   });
 
 /**

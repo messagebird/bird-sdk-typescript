@@ -33,6 +33,7 @@ export {
   type NextAction,
   type RateLimitContext,
   type QuotaContext,
+  type IncompletePeriodContext,
 } from "./errors.js";
 export { regionFromApiKey, baseUrlForRegion } from "./region.js";
 export {
@@ -641,6 +642,7 @@ export {
   VoiceLegRejectionReason,
   VoiceLegTranscriptSource,
   VoicePartyEndpointType,
+  VoiceRegistrationNotAcceptingReason,
   WhatsAppBusinessAccountMarketingMessagesStatus,
   WhatsAppBusinessAccountReviewStatus,
   WhatsAppBusinessAccountStatus,
@@ -768,6 +770,7 @@ export type {
   VoiceLegRejectionReasonValue,
   VoiceLegTranscriptSourceValue,
   VoicePartyEndpointTypeValue,
+  VoiceRegistrationNotAcceptingReasonValue,
   WhatsAppBusinessAccountMarketingMessagesStatusValue,
   WhatsAppBusinessAccountReviewStatusValue,
   WhatsAppBusinessAccountStatusValue,
@@ -1031,6 +1034,19 @@ export type {
   VoiceRingGroupMemberList,
   VoiceRingGroupsMembersCreateParams,
 } from "./resources/voiceRingGroupsMembers.gen.js";
+export type {
+  VoiceSipUser,
+  VoiceSipUserCredential,
+  VoiceSipUsersListQuery,
+  VoiceSipUsersCreateParams,
+  VoiceSipUsersUpdateParams,
+  VoiceSipUsersIssueCredentialParams,
+} from "./resources/voiceSipUsers.gen.js";
+export type {
+  VoiceRegistration,
+  VoiceRegistrationsListQuery,
+  VoiceRegistrationsUpdateParams,
+} from "./resources/voiceRegistrations.gen.js";
 export type {
   VoiceVerifiedNumbersCreateParams,
   VoiceVerifiedNumbersUpdateParams,

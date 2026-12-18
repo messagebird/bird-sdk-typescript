@@ -3100,66 +3100,163 @@ console.log(number.id, number.name);
 }
 
 export async function _ex_383() {
+const registration = await bird.voice.registrations.get(
+  "vur_01krdgeqcxet5s7t44vh8rt9mg",
+);
+console.log(
+  registration.type,
+  registration.connected,
+  registration.expires_at,
+);
+}
+
+export async function _ex_384() {
+for await (const registration of bird.voice.registrations.list({
+  sip_user_id: "vsu_01krdgeqcxet5s7t44vh8rt9mg",
+})) {
+  if (registration.type === "sip_user") {
+    console.log(
+      registration.id,
+      registration.trunk_id,
+      registration.transport,
+      registration.connected,
+    );
+  }
+}
+}
+
+export async function _ex_385() {
+// Only a signed-in user can change their own browser-phone registration; an API key acts for no user and gets 403 Forbidden.
+const registration = await bird.voice.registrations.update(
+  "vur_01krdgeqcxet5s7t44vh8rt9mg",
+  { accepting_calls: false },
+);
+if (registration.type === "user") {
+  console.log(
+    registration.accepting_calls,
+    registration.not_accepting_reason,
+  );
+}
+}
+
+export async function _ex_386() {
 const group = await bird.voice.ringGroups.create({ name: "Support" });
 console.log(group.id, group.name);
 }
 
-export async function _ex_384() {
+export async function _ex_387() {
 await bird.voice.ringGroups.delete("RING_GROUP_ID");
 }
 
-export async function _ex_385() {
+export async function _ex_388() {
 const group = await bird.voice.ringGroups.get("RING_GROUP_ID");
 console.log(group.id, group.name, group.online_member_count);
 }
 
-export async function _ex_386() {
+export async function _ex_389() {
 const groups = await bird.voice.ringGroups.list();
 for (const group of groups.data) {
   console.log(group.id, group.name, group.online_member_count);
 }
 }
 
-export async function _ex_387() {
+export async function _ex_390() {
 const member = await bird.voice.ringGroups.members.create("RING_GROUP_ID", { user_id: "USER_ID" });
 console.log(member.user_id);
 }
 
-export async function _ex_388() {
+export async function _ex_391() {
 await bird.voice.ringGroups.members.delete("RING_GROUP_ID", "USER_ID");
 }
 
-export async function _ex_389() {
+export async function _ex_392() {
 const members = await bird.voice.ringGroups.members.list("RING_GROUP_ID");
 for (const member of members.data) {
   console.log(member.user_id);
 }
 }
 
-export async function _ex_390() {
+export async function _ex_393() {
 const group = await bird.voice.ringGroups.update("RING_GROUP_ID", { name: "Tier 2 support" });
 console.log(group.id, group.name);
 }
 
-export async function _ex_391() {
+export async function _ex_394() {
 const credential = await bird.voice.sessionCredentials.create();
 // The password is returned once. Until `expires_at` it can place billed calls.
 console.log(credential.username, credential.realm, credential.expires_at);
 }
 
-export async function _ex_392() {
+export async function _ex_395() {
 const settings = await bird.voice.settings.get();
 console.log(settings.inbound_configuration.route.type);
 }
 
-export async function _ex_393() {
+export async function _ex_396() {
 const settings = await bird.voice.settings.update({
   inbound_configuration: { route: { type: "trunk", trunk_id: "spt_01krdgeqcxet5s7t44vh8rt9mg" } },
 });
 console.log(settings.inbound_configuration.route.type);
 }
 
-export async function _ex_394() {
+export async function _ex_397() {
+const user = await bird.voice.sipUsers.create({
+  external_id: "agent-1042",
+  display_name: "Ada Lovelace",
+  routing_data: { team: "support", priority: 2 },
+});
+console.log(user.id, user.external_id);
+}
+
+export async function _ex_398() {
+// Remove the user from its ring groups in the dashboard first.
+await bird.voice.sipUsers.delete("vsu_01krdgeqcxet5s7t44vh8rt9mg");
+}
+
+export async function _ex_399() {
+const user = await bird.voice.sipUsers.get("vsu_01krdgeqcxet5s7t44vh8rt9mg");
+console.log(user.external_id, user.enabled, user.credential_version);
+}
+
+export async function _ex_400() {
+// A static credential is for a phone: enter username, password and domain, and leave its Auth ID blank.
+const credential = await bird.voice.sipUsers.issueCredential(
+  "vsu_01krdgeqcxet5s7t44vh8rt9mg",
+  {
+    type: "static",
+    trunk_id: "spt_01kxp5bb9qf878642atrf0xy5r",
+  },
+);
+// The password is returned once: hand it to the phone's owner privately, never in logs.
+console.log(credential.username, credential.domain);
+}
+
+export async function _ex_401() {
+for await (const user of bird.voice.sipUsers.list({
+  external_id: "agent-1042",
+})) {
+  console.log(user.id, user.external_id, user.enabled);
+}
+}
+
+export async function _ex_402() {
+// Every static password stops working; issue a new one for the user's phones.
+const user = await bird.voice.sipUsers.revokeCredentials(
+  "vsu_01krdgeqcxet5s7t44vh8rt9mg",
+);
+console.log(user.credential_version, user.not_before);
+}
+
+export async function _ex_403() {
+// Disabling refuses registration and removes the user's current registrations.
+const user = await bird.voice.sipUsers.update(
+  "vsu_01krdgeqcxet5s7t44vh8rt9mg",
+  { enabled: false },
+);
+console.log(user.id, user.enabled);
+}
+
+export async function _ex_404() {
 const trunk = await bird.voice.trunks.create({
   name: "Lisbon office",
   sip_trunking_enabled: true,
@@ -3168,11 +3265,11 @@ const trunk = await bird.voice.trunks.create({
 console.log(trunk.id, trunk.domain);
 }
 
-export async function _ex_395() {
+export async function _ex_405() {
 await bird.voice.trunks.delete("trunk-id");
 }
 
-export async function _ex_396() {
+export async function _ex_406() {
 const gateway = await bird.voice.trunks.gateways.create("TRUNK_ID", {
   sip_uri: "sip:pbx.example.com:5060",
   priority: 0,
@@ -3181,42 +3278,42 @@ const gateway = await bird.voice.trunks.gateways.create("TRUNK_ID", {
 console.log(gateway.id, gateway.priority);
 }
 
-export async function _ex_397() {
+export async function _ex_407() {
 await bird.voice.trunks.gateways.delete("TRUNK_ID", "GATEWAY_ID");
 }
 
-export async function _ex_398() {
+export async function _ex_408() {
 const gateway = await bird.voice.trunks.gateways.get("TRUNK_ID", "GATEWAY_ID");
 console.log(gateway.id, gateway.priority);
 }
 
-export async function _ex_399() {
+export async function _ex_409() {
 const gateways = await bird.voice.trunks.gateways.list("TRUNK_ID");
 for (const gateway of gateways.data) {
   console.log(gateway.id, gateway.priority);
 }
 }
 
-export async function _ex_400() {
+export async function _ex_410() {
 const gateway = await bird.voice.trunks.gateways.update("TRUNK_ID", "GATEWAY_ID", {
   priority: 10,
 });
 console.log(gateway.id, gateway.priority);
 }
 
-export async function _ex_401() {
+export async function _ex_411() {
 const trunk = await bird.voice.trunks.get("trunk-id");
 console.log(trunk.name, trunk.did_delivery_enabled, trunk.sip_trunking_enabled);
 }
 
-export async function _ex_402() {
+export async function _ex_412() {
 for await (const trunk of bird.voice.trunks.list()) {
   // A trunk with no allow list and no session credentials admits nothing.
   console.log(trunk.id, trunk.domain, trunk.inbound_enabled);
 }
 }
 
-export async function _ex_403() {
+export async function _ex_413() {
 const trunk = await bird.voice.trunks.update("spt_01krdgeqcxet5s7t44vh8rt9mg", {
   // Each list replaces the previous one, so send what you want to end up with.
   ip_acls: [{ cidr: "203.0.113.0/24", description: "Amsterdam PBX" }],
@@ -3224,38 +3321,38 @@ const trunk = await bird.voice.trunks.update("spt_01krdgeqcxet5s7t44vh8rt9mg", {
 console.log(trunk.ip_acls);
 }
 
-export async function _ex_404() {
+export async function _ex_414() {
 // This places a verification call to the number that reads out a code.
 const verifiedNumber = await bird.voice.verifiedNumbers.create({ phone_number: "+14155551234", name: "Support line" });
 console.log(verifiedNumber.id, verifiedNumber.status);
 }
 
-export async function _ex_405() {
+export async function _ex_415() {
 await bird.voice.verifiedNumbers.delete("vvn_01krdgeqcxet5s7t44vh8rt9mg");
 }
 
-export async function _ex_406() {
+export async function _ex_416() {
 const verifiedNumber = await bird.voice.verifiedNumbers.get("vvn_01krdgeqcxet5s7t44vh8rt9mg");
 console.log(verifiedNumber.phone_number, verifiedNumber.status, verifiedNumber.verified_at);
 }
 
-export async function _ex_407() {
+export async function _ex_417() {
 for await (const verifiedNumber of bird.voice.verifiedNumbers.list()) {
   console.log(verifiedNumber.id, verifiedNumber.phone_number, verifiedNumber.status);
 }
 }
 
-export async function _ex_408() {
+export async function _ex_418() {
 const verifiedNumber = await bird.voice.verifiedNumbers.update("vvn_01krdgeqcxet5s7t44vh8rt9mg", { name: "Sales line" });
 console.log(verifiedNumber.name);
 }
 
-export async function _ex_409() {
+export async function _ex_419() {
 const verifiedNumber = await bird.voice.verifiedNumbers.verify("vvn_01krdgeqcxet5s7t44vh8rt9mg", { code: "123456" });
 console.log(verifiedNumber.id, verifiedNumber.status);
 }
 
-export async function _ex_410() {
+export async function _ex_420() {
 for await (const attempt of bird.webhooks.attempts(
   "whk_01krdgeqcxet5s7t44vh8rt9mg",
 )) {
@@ -3263,7 +3360,7 @@ for await (const attempt of bird.webhooks.attempts(
 }
 }
 
-export async function _ex_411() {
+export async function _ex_421() {
 const created = await bird.webhooks.create({
   url: "https://acme.com/hooks/bird",
   events: ["email.delivered", "email.bounced"],
@@ -3272,54 +3369,54 @@ const created = await bird.webhooks.create({
 console.log(created.id, created.secret);
 }
 
-export async function _ex_412() {
+export async function _ex_422() {
 await bird.webhooks.delete("whk_01krdgeqcxet5s7t44vh8rt9mg");
 }
 
-export async function _ex_413() {
+export async function _ex_423() {
 const endpoint = await bird.webhooks.get("whk_01krdgeqcxet5s7t44vh8rt9mg");
 console.log(endpoint.url, endpoint.events);
 }
 
-export async function _ex_414() {
+export async function _ex_424() {
 for await (const endpoint of bird.webhooks.list()) {
   console.log(endpoint.id, endpoint.url, endpoint.status);
 }
 }
 
-export async function _ex_415() {
+export async function _ex_425() {
 const since = new Date(Date.now() - 6 * 60 * 60 * 1000).toISOString();
 await bird.webhooks.replay("whk_01krdgeqcxet5s7t44vh8rt9mg", { since });
 }
 
-export async function _ex_416() {
+export async function _ex_426() {
 const rotated = await bird.webhooks.rotateSecret(
   "whk_01krdgeqcxet5s7t44vh8rt9mg",
 );
 console.log(rotated.secret);
 }
 
-export async function _ex_417() {
+export async function _ex_427() {
 const result = await bird.webhooks.test("whk_01krdgeqcxet5s7t44vh8rt9mg", {
   event_type: "email.delivered",
 });
 console.log(result.status);
 }
 
-export async function _ex_418() {
+export async function _ex_428() {
 // Pass the RAW request body; set the secret via new BirdClient({ webhooks: { secret } }).
 const event = bird.webhooks.unwrap(rawBody, headers);
 console.log(event.type); // discriminated union: narrow on event.type
 }
 
-export async function _ex_419() {
+export async function _ex_429() {
 const endpoint = await bird.webhooks.update("whk_01krdgeqcxet5s7t44vh8rt9mg", {
   events: ["email.delivered"],
 });
 console.log(endpoint.events);
 }
 
-export async function _ex_420() {
+export async function _ex_430() {
 // The agent decides whether and how to tell the contact. The answer reads
 // accepted; read it back to see whether the agent acted on it.
 const notification = await bird.whatsapp.agents.notifications.create({
@@ -3332,14 +3429,14 @@ const notification = await bird.whatsapp.agents.notifications.create({
 console.log(notification.id, notification.status);
 }
 
-export async function _ex_421() {
+export async function _ex_431() {
 // A notification still on its way to WhatsApp is not readable yet, so a read
 // straight after create can throw a not-found error.
 const notification = await bird.whatsapp.agents.notifications.get("waan_01krdgeqcxet5s7t44vh8rt9m7");
 console.log(notification.status, notification.skipped_reason ?? notification.error?.description);
 }
 
-export async function _ex_422() {
+export async function _ex_432() {
 const notifications = await bird.whatsapp.agents.notifications.list({
   from: "+13124495648",
   status: "skipped",
@@ -3349,24 +3446,24 @@ for (const notification of notifications.data ?? []) {
 }
 }
 
-export async function _ex_423() {
+export async function _ex_433() {
 const account = await bird.whatsapp.businessAccounts.get("waa_01krdgeqcxet5s7t44vh8rt9mg");
 console.log(account.account_review_status, account.business_verification_status);
 }
 
-export async function _ex_424() {
+export async function _ex_434() {
 for await (const account of bird.whatsapp.businessAccounts.list()) {
   console.log(account.id, account.name, account.status);
 }
 }
 
-export async function _ex_425() {
+export async function _ex_435() {
 // A rejected, withdrawn or expired permission is not found.
 const permission = await bird.whatsapp.callingPermissions.get("wacp_01kc3m9z7ffqsv5d0c4cwg8xhn");
 console.log(permission.to.phone_number ?? permission.to.bsuid, permission.expires_at ?? "permanent");
 }
 
-export async function _ex_426() {
+export async function _ex_436() {
 // A live permission means the contact agreed to calls from that number. An empty page
 // only means none matches this identifier: try their other one (phone number or BSUID)
 // before asking again.
@@ -3379,12 +3476,12 @@ for (const permission of permissions.data ?? []) {
 }
 }
 
-export async function _ex_427() {
+export async function _ex_437() {
 const conversation = await bird.whatsapp.conversations.get("wacv_01krdgeqcxet5s7t44vh8rt9mg");
 console.log(conversation.control, conversation.assigned_to, conversation.labels);
 }
 
-export async function _ex_428() {
+export async function _ex_438() {
 const message = await bird.whatsapp.conversations.getMessage(
   "wacv_01krdgeqcxet5s7t44vh8rt9mg",
   "wam_01krdgeqcxet5s7t44vh8rt9mg",
@@ -3392,7 +3489,7 @@ const message = await bird.whatsapp.conversations.getMessage(
 console.log(message.direction, message.status);
 }
 
-export async function _ex_429() {
+export async function _ex_439() {
 const conversations = await bird.whatsapp.conversations.list({
   inbox_status: "open",
   control: "bird",
@@ -3403,14 +3500,14 @@ for (const conversation of conversations.data ?? []) {
 }
 }
 
-export async function _ex_430() {
+export async function _ex_440() {
 const events = await bird.whatsapp.conversations.listEvents("wacv_01krdgeqcxet5s7t44vh8rt9mg");
 for (const event of events.data ?? []) {
   console.log(event.created_at, event.type, event.summary);
 }
 }
 
-export async function _ex_431() {
+export async function _ex_441() {
 const messages = await bird.whatsapp.conversations.listMessages("wacv_01krdgeqcxet5s7t44vh8rt9mg", {
   direction: "inbound",
 });
@@ -3419,7 +3516,7 @@ for (const message of messages.data ?? []) {
 }
 }
 
-export async function _ex_432() {
+export async function _ex_442() {
 // labels replaces the whole set, so send every label to keep.
 const conversation = await bird.whatsapp.conversations.update("wacv_01krdgeqcxet5s7t44vh8rt9mg", {
   assigned_to: "usr_01krdgeqcxet5s7t44vh8rt9mg",
@@ -3429,7 +3526,7 @@ const conversation = await bird.whatsapp.conversations.update("wacv_01krdgeqcxet
 console.log(conversation.inbox_status);
 }
 
-export async function _ex_433() {
+export async function _ex_443() {
 
 const file = await bird.whatsapp.files.create({
   from: "+13124495648",
@@ -3440,7 +3537,7 @@ const file = await bird.whatsapp.files.create({
 console.log(file.id, file.mime_type, file.expires_at);
 }
 
-export async function _ex_434() {
+export async function _ex_444() {
 
 const content = await bird.whatsapp.files.download("waf_01kyb2m4xq7whs0d8n3prv6tez");
 // Save it under a name you choose: the stored name may match a file you already have.
@@ -3448,18 +3545,18 @@ await writeFile("invoice-4821-copy.pdf", content.data, { mode: 0o600 });
 console.log(content.contentType, content.data.length);
 }
 
-export async function _ex_435() {
+export async function _ex_445() {
 const file = await bird.whatsapp.files.get("waf_01kyb2m4xq7whs0d8n3prv6tez");
 // Send it from file.from before expires_at, as file_id on a media send.
 console.log(file.name, file.mime_type, file.from, file.expires_at);
 }
 
-export async function _ex_436() {
+export async function _ex_446() {
 const msg = await bird.whatsapp.get("wa_abc123");
 msg.status; // "accepted" | "delivered" | …
 }
 
-export async function _ex_437() {
+export async function _ex_447() {
 const group = await bird.whatsapp.groups.create({
   whatsapp_number_id: "wan_01krdgeqcxet5s7t44vh8rt9mg",
   subject: "Norwood Fleet — Tuesday route",
@@ -3467,22 +3564,22 @@ const group = await bird.whatsapp.groups.create({
 console.log(group.id, group.status); // pending; read it back for the invite link
 }
 
-export async function _ex_438() {
+export async function _ex_448() {
 const group = await bird.whatsapp.groups.delete("wag_01krdgeqcxet5s7t44vh8rt9mg");
 console.log(group.last_operation?.status); // pending until WhatsApp confirms it
 }
 
-export async function _ex_439() {
+export async function _ex_449() {
 const group = await bird.whatsapp.groups.get("wag_01krdgeqcxet5s7t44vh8rt9mg");
 console.log(group.status, group.invite_link);
 }
 
-export async function _ex_440() {
+export async function _ex_450() {
 const link = await bird.whatsapp.groups.inviteLink.rotate("wag_01krdgeqcxet5s7t44vh8rt9mg");
 console.log(link.invite_link); // every earlier link has stopped working
 }
 
-export async function _ex_441() {
+export async function _ex_451() {
 const result = await bird.whatsapp.groups.joinRequests.approve(
   "wag_01krdgeqcxet5s7t44vh8rt9mg",
   { join_request_ids: ["wgj_01krdgeqcxet5s7t44vh8rt9mg"] },
@@ -3490,7 +3587,7 @@ const result = await bird.whatsapp.groups.joinRequests.approve(
 console.log(result.decided.length, result.failed.length);
 }
 
-export async function _ex_442() {
+export async function _ex_452() {
 for await (const request of bird.whatsapp.groups.joinRequests.list(
   "wag_01krdgeqcxet5s7t44vh8rt9mg",
 )) {
@@ -3498,7 +3595,7 @@ for await (const request of bird.whatsapp.groups.joinRequests.list(
 }
 }
 
-export async function _ex_443() {
+export async function _ex_453() {
 const result = await bird.whatsapp.groups.joinRequests.reject(
   "wag_01krdgeqcxet5s7t44vh8rt9mg",
   { join_request_ids: ["wgj_01krdgeqcxet5s7t44vh8rt9mg"] },
@@ -3508,13 +3605,13 @@ for (const failure of result.failed) {
 }
 }
 
-export async function _ex_444() {
+export async function _ex_454() {
 for await (const group of bird.whatsapp.groups.list()) {
   console.log(group.id, group.subject, group.participant_count);
 }
 }
 
-export async function _ex_445() {
+export async function _ex_455() {
 const group = await bird.whatsapp.groups.participants.remove(
   "wag_01krdgeqcxet5s7t44vh8rt9mg",
   "BR.1566655121691972",
@@ -3522,14 +3619,14 @@ const group = await bird.whatsapp.groups.participants.remove(
 console.log(group.participants?.length);
 }
 
-export async function _ex_446() {
+export async function _ex_456() {
 const pin = await bird.whatsapp.groups.pins.create("wag_01krdgeqcxet5s7t44vh8rt9mg", {
   message_id: "wam_01kya19eknftrs2s6p82asmvnh",
 });
 console.log(pin.pinned_until);
 }
 
-export async function _ex_447() {
+export async function _ex_457() {
 const group = await bird.whatsapp.groups.pins.delete(
   "wag_01krdgeqcxet5s7t44vh8rt9mg",
   "wam_01kya19eknftrs2s6p82asmvnh",
@@ -3537,14 +3634,14 @@ const group = await bird.whatsapp.groups.pins.delete(
 console.log(group.pinned_messages?.length);
 }
 
-export async function _ex_448() {
+export async function _ex_458() {
 const group = await bird.whatsapp.groups.update("wag_01krdgeqcxet5s7t44vh8rt9mg", {
   subject: "Norwood Fleet — Wednesday route",
 });
 console.log(group.last_operation?.status); // pending until WhatsApp reports back
 }
 
-export async function _ex_449() {
+export async function _ex_459() {
 const rule = await bird.whatsapp.keywordRules.create({
   operation: "opt_out",
   country: "US", // the SENDER's country, from their own number
@@ -3554,25 +3651,25 @@ const rule = await bird.whatsapp.keywordRules.create({
 console.log(rule.id, rule.effective_keywords);
 }
 
-export async function _ex_450() {
+export async function _ex_460() {
 // The next rule in the ladder answers the scope, which is another rule of yours if you hold a less specific one.
 await bird.whatsapp.keywordRules.delete("wkr_01m2kj8x4te9p0rr7e5w2n1abc");
 }
 
-export async function _ex_451() {
+export async function _ex_461() {
 // Bird's rules and yours share the `wkr_` id space; `scope` tells them apart.
 const rule = await bird.whatsapp.keywordRules.get("wkr_01m2kj8x4te9p0rr7e5w2n1abc");
 console.log(rule.scope, rule.reply);
 }
 
-export async function _ex_452() {
+export async function _ex_462() {
 const rules = await bird.whatsapp.keywordRules.list({ operation: "opt_out" });
 for (const rule of rules.data ?? []) {
   console.log(rule.scope, rule.effective_keywords);
 }
 }
 
-export async function _ex_453() {
+export async function _ex_463() {
 // Omitting keywords leaves the set alone; an empty array clears your additions
 // back to Bird's. reply: null switches the auto-reply off and still records
 // the opt-out.
@@ -3582,25 +3679,25 @@ const rule = await bird.whatsapp.keywordRules.update("wkr_01m2kj8x4te9p0rr7e5w2n
 console.log(rule.effective_keywords);
 }
 
-export async function _ex_454() {
+export async function _ex_464() {
 for await (const msg of bird.whatsapp.list({ status: ["delivered"] })) {
   console.log(msg.id, msg.status);
 }
 }
 
-export async function _ex_455() {
+export async function _ex_465() {
 const { data } = await bird.whatsapp.listEvents("wa_abc123");
 for (const event of data) console.log(event.type, event.occurred_at);
 }
 
-export async function _ex_456() {
+export async function _ex_466() {
 const ack = await bird.whatsapp.markRead("wam_01krdgeqcxet5s7t44vh8rt9mg", {
   typing_indicator: true,
 });
 ack.typing_indicator; // true
 }
 
-export async function _ex_457() {
+export async function _ex_467() {
 const media = await bird.whatsapp.messages.media(
   "wam_01kya19eknftrs2s6p82asmvnh",
   "waf_01kyb2m4xq7whs0d8n3prv6tez",
@@ -3608,7 +3705,7 @@ const media = await bird.whatsapp.messages.media(
 console.log(media.contentType, media.contentLength);
 }
 
-export async function _ex_458() {
+export async function _ex_468() {
 const number = await bird.whatsapp.numbers.create({
   number_id: "nda_01krdgeqcxet5s7t44vh8rt9mg",
   name: "Support US",
@@ -3617,22 +3714,22 @@ const number = await bird.whatsapp.numbers.create({
 console.log(number.id, number.status);
 }
 
-export async function _ex_459() {
+export async function _ex_469() {
 await bird.whatsapp.numbers.delete("wan_01krdgeqcxet5s7t44vh8rt9mg");
 }
 
-export async function _ex_460() {
+export async function _ex_470() {
 const number = await bird.whatsapp.numbers.get("wan_01krdgeqcxet5s7t44vh8rt9mg");
 console.log(number.status, number.quality_rating, number.messaging_limit);
 }
 
-export async function _ex_461() {
+export async function _ex_471() {
 for await (const number of bird.whatsapp.numbers.list({ status: ["connected"] })) {
   console.log(number.id, number.phone_number, number.status);
 }
 }
 
-export async function _ex_462() {
+export async function _ex_472() {
 for await (const event of bird.whatsapp.numbers.listEvents(
   "wan_01krdgeqcxet5s7t44vh8rt9mg",
 )) {
@@ -3640,12 +3737,12 @@ for await (const event of bird.whatsapp.numbers.listEvents(
 }
 }
 
-export async function _ex_463() {
+export async function _ex_473() {
 const profile = await bird.whatsapp.numbers.profile.get("wan_01krdgeqcxet5s7t44vh8rt9mg");
 console.log(profile.display_name, profile.description, profile.websites);
 }
 
-export async function _ex_464() {
+export async function _ex_474() {
 const number = await bird.whatsapp.numbers.update("wan_01krdgeqcxet5s7t44vh8rt9mg", {
   name: "Support US",
   conversations_enabled: true,
@@ -3653,24 +3750,24 @@ const number = await bird.whatsapp.numbers.update("wan_01krdgeqcxet5s7t44vh8rt9m
 console.log(number.name, number.conversations_enabled);
 }
 
-export async function _ex_465() {
+export async function _ex_475() {
 for await (const event of bird.whatsapp.reaction.listEvents("wam_01krdgeqcxet5s7t44vh8rt9mg")) {
   console.log(event.id, event.emoji, event.status);
 }
 }
 
-export async function _ex_466() {
+export async function _ex_476() {
 await bird.whatsapp.reaction.remove("wam_01krdgeqcxet5s7t44vh8rt9mg");
 }
 
-export async function _ex_467() {
+export async function _ex_477() {
 const reaction = await bird.whatsapp.reaction.set("wam_01krdgeqcxet5s7t44vh8rt9mg", {
   emoji: "\u{1F44D}",
 });
 console.log(reaction.id, reaction.emoji);
 }
 
-export async function _ex_468() {
+export async function _ex_478() {
 const msg = await bird.whatsapp.send({
   to: "+15551234567",
   template: {
@@ -3681,56 +3778,56 @@ const msg = await bird.whatsapp.send({
 console.log(msg.id, msg.status);
 }
 
-export async function _ex_469() {
+export async function _ex_479() {
 const stats = await bird.whatsapp.stats.byCountry({ from: "2026-08-01", to: "2026-08-31" });
 for (const row of stats.data ?? []) {
   console.log(row.country, row.delivery);
 }
 }
 
-export async function _ex_470() {
+export async function _ex_480() {
 const stats = await bird.whatsapp.stats.byErrorCode({ from: "2026-08-01", to: "2026-08-31" });
 for (const row of stats.data ?? []) {
   console.log(row.error_code, row.count);
 }
 }
 
-export async function _ex_471() {
+export async function _ex_481() {
 const stats = await bird.whatsapp.stats.byPhoneNumber({ from: "2026-08-01", to: "2026-08-31" });
 for (const row of stats.data ?? []) {
   console.log(row.phone_number, row.delivery);
 }
 }
 
-export async function _ex_472() {
+export async function _ex_482() {
 const stats = await bird.whatsapp.stats.byTag({ from: "2026-08-01", to: "2026-08-31" });
 for (const row of stats.data ?? []) {
   console.log(row.tag, row.delivery);
 }
 }
 
-export async function _ex_473() {
+export async function _ex_483() {
 const stats = await bird.whatsapp.stats.byTemplate({ from: "2026-08-01", to: "2026-08-31" });
 for (const row of stats.data ?? []) {
   console.log(row.template_id, row.delivery);
 }
 }
 
-export async function _ex_474() {
+export async function _ex_484() {
 const stats = await bird.whatsapp.stats.byTemplateCategory({ from: "2026-08-01", to: "2026-08-31" });
 for (const row of stats.data ?? []) {
   console.log(row.category, row.delivery);
 }
 }
 
-export async function _ex_475() {
+export async function _ex_485() {
 const stats = await bird.whatsapp.stats.daily({ from: "2026-08-01", to: "2026-08-31" });
 for (const point of stats.data ?? []) {
   console.log(point.bucket, point.delivery);
 }
 }
 
-export async function _ex_476() {
+export async function _ex_486() {
 const stats = await bird.whatsapp.stats.hourly({
   from: "2026-08-30T00:00:00Z",
   to: "2026-08-31T00:00:00Z",
@@ -3740,7 +3837,7 @@ for (const point of stats.data ?? []) {
 }
 }
 
-export async function _ex_477() {
+export async function _ex_487() {
 // A "post" referral counts in the by-post breakdown instead.
 const stats = await bird.whatsapp.stats.inbound.byAd({ from: "2026-11-04", to: "2026-12-04" });
 for (const row of stats.data ?? []) {
@@ -3748,14 +3845,14 @@ for (const row of stats.data ?? []) {
 }
 }
 
-export async function _ex_478() {
+export async function _ex_488() {
 const stats = await bird.whatsapp.stats.inbound.byPhoneNumber({ from: "2026-05-01", to: "2026-05-31" });
 for (const row of stats.data ?? []) {
   console.log(row.phone_number, row.received);
 }
 }
 
-export async function _ex_479() {
+export async function _ex_489() {
 // Only referrals with source_type "post" count. Ads are in the by-ad breakdown.
 const stats = await bird.whatsapp.stats.inbound.byPost({ from: "2026-11-04", to: "2026-12-04" });
 for (const row of stats.data ?? []) {
@@ -3763,14 +3860,14 @@ for (const row of stats.data ?? []) {
 }
 }
 
-export async function _ex_480() {
+export async function _ex_490() {
 const stats = await bird.whatsapp.stats.inbound.daily({ from: "2026-05-01", to: "2026-05-31" });
 for (const point of stats.data ?? []) {
   console.log(point.bucket, point.received);
 }
 }
 
-export async function _ex_481() {
+export async function _ex_491() {
 const stats = await bird.whatsapp.stats.inbound.hourly({
   from: "2026-05-30T00:00:00Z",
   to: "2026-05-31T00:00:00Z",
@@ -3780,12 +3877,12 @@ for (const point of stats.data ?? []) {
 }
 }
 
-export async function _ex_482() {
+export async function _ex_492() {
 const summary = await bird.whatsapp.stats.inbound.summary({ from: "2026-05-01", to: "2026-05-31" });
 console.log(summary.received);
 }
 
-export async function _ex_483() {
+export async function _ex_493() {
 const summary = await bird.whatsapp.stats.summary({
   from: "2026-08-01",
   to: "2026-08-31",
@@ -3794,7 +3891,7 @@ const summary = await bird.whatsapp.stats.summary({
 console.log(summary.delivery, summary.latency);
 }
 
-export async function _ex_484() {
+export async function _ex_494() {
 // Omit waba to block the address for the whole workspace, whichever account
 // sends. With it, your other accounts keep reaching them, and the same
 // address for two accounts is two records.
@@ -3805,13 +3902,13 @@ const suppression = await bird.whatsapp.suppressions.add({
 console.log(suppression.id, suppression.applies_to);
 }
 
-export async function _ex_485() {
+export async function _ex_495() {
 // Resolves a record that has already ended, which the list leaves out.
 const suppression = await bird.whatsapp.suppressions.get("was_01krdgeqcxet5s7t44vh8rt9mg");
 console.log(suppression.reason, suppression.ended_at ?? "still in force");
 }
 
-export async function _ex_486() {
+export async function _ex_496() {
 // address matches one complete address exactly; a partial number returns nothing.
 const suppressions = await bird.whatsapp.suppressions.list({ address: "+15550001234" });
 for (const suppression of suppressions.data ?? []) {
@@ -3819,13 +3916,13 @@ for (const suppression of suppressions.data ?? []) {
 }
 }
 
-export async function _ex_487() {
+export async function _ex_497() {
 // Only a manual suppression can be ended; a recipient's own opt-out is
 // theirs to reverse. The record is kept and still reads back by id.
 await bird.whatsapp.suppressions.remove("was_01krdgeqcxet5s7t44vh8rt9mg");
 }
 
-export async function _ex_488() {
+export async function _ex_498() {
 const template = await bird.whatsapp.templates.create({
   waba: "102290129340398",
   slug: "order_update",
@@ -3847,11 +3944,11 @@ const template = await bird.whatsapp.templates.create({
 console.log(template.id, template.draft_version_id);
 }
 
-export async function _ex_489() {
+export async function _ex_499() {
 await bird.whatsapp.templates.delete("order_update");
 }
 
-export async function _ex_490() {
+export async function _ex_500() {
 const copy = await bird.whatsapp.templates.duplicate("bird_otp", {
   waba: "102290129340398",
   slug: "acme_otp",
@@ -3859,40 +3956,40 @@ const copy = await bird.whatsapp.templates.duplicate("bird_otp", {
 console.log(copy.slug, copy.draft_version_id);
 }
 
-export async function _ex_491() {
+export async function _ex_501() {
 const tpl = await bird.whatsapp.templates.get("bird_otp");
 console.log(tpl.default_language, tpl.live_version_id);
 }
 
-export async function _ex_492() {
+export async function _ex_502() {
 for await (const tpl of bird.whatsapp.templates.list()) {
   console.log(tpl.slug, tpl.status, tpl.available_languages);
 }
 }
 
-export async function _ex_493() {
+export async function _ex_503() {
 for await (const event of bird.whatsapp.templates.listEvents("order_update", { language: "en-US" })) {
   console.log(event.created_at, event.type, event.summary);
 }
 }
 
-export async function _ex_494() {
+export async function _ex_504() {
 const template = await bird.whatsapp.templates.update("order_update", {
   name: "Order shipped",
 });
 console.log(template.slug, template.name);
 }
 
-export async function _ex_495() {
+export async function _ex_505() {
 const draft = await bird.whatsapp.templates.versions.create("order_update");
 console.log(draft.id);
 }
 
-export async function _ex_496() {
+export async function _ex_506() {
 await bird.whatsapp.templates.versions.delete("order_update", "wav_01krdgeqcxet5s7t44vh8rt9mg");
 }
 
-export async function _ex_497() {
+export async function _ex_507() {
 const version = await bird.whatsapp.templates.versions.get(
   "bird_otp",
   "wav_01ky4x8e4genzb7way45txfkm1",
@@ -3900,7 +3997,7 @@ const version = await bird.whatsapp.templates.versions.get(
 console.log(version.id, Object.keys(version.languages));
 }
 
-export async function _ex_498() {
+export async function _ex_508() {
 await bird.whatsapp.templates.versions.languages.delete(
   "order_update",
   "wav_01krdgeqcxet5s7t44vh8rt9mg",
@@ -3908,7 +4005,7 @@ await bird.whatsapp.templates.versions.languages.delete(
 );
 }
 
-export async function _ex_499() {
+export async function _ex_509() {
 const restored = await bird.whatsapp.templates.versions.languages.discard(
   "order_update",
   "wav_01krdgeqcxet5s7t44vh8rt9mg",
@@ -3917,7 +4014,7 @@ const restored = await bird.whatsapp.templates.versions.languages.discard(
 console.log(restored.language, restored.revision);
 }
 
-export async function _ex_500() {
+export async function _ex_510() {
 const language = await bird.whatsapp.templates.versions.languages.get(
   "bird_otp",
   "wav_01ky4x8e4genzb7way45txfkm1",
@@ -3926,7 +4023,7 @@ const language = await bird.whatsapp.templates.versions.languages.get(
 for (const component of language.components) console.log(component.type);
 }
 
-export async function _ex_501() {
+export async function _ex_511() {
 const { data } = await bird.whatsapp.templates.versions.languages.list(
   "bird_otp",
   "wav_01ky4x8e4genzb7way45txfkm1",
@@ -3934,7 +4031,7 @@ const { data } = await bird.whatsapp.templates.versions.languages.list(
 for (const language of data) console.log(language.language, language.status);
 }
 
-export async function _ex_502() {
+export async function _ex_512() {
 const saved = await bird.whatsapp.templates.versions.languages.set(
   "order_update",
   "wav_01krdgeqcxet5s7t44vh8rt9mg",
@@ -3952,13 +4049,13 @@ const saved = await bird.whatsapp.templates.versions.languages.set(
 console.log(saved.language, saved.revision);
 }
 
-export async function _ex_503() {
+export async function _ex_513() {
 for await (const version of bird.whatsapp.templates.versions.list("bird_otp")) {
   console.log(version.id, version.version_number);
 }
 }
 
-export async function _ex_504() {
+export async function _ex_514() {
 const draftId = "wav_01krdgeqcxet5s7t44vh8rt9mg";
 const check = await bird.whatsapp.templates.versions.submit("order_update", draftId, {
   validate_only: true,
@@ -3970,19 +4067,19 @@ if (check.valid) {
 }
 }
 
-export async function _ex_505() {
+export async function _ex_515() {
 const workspace = await bird.workspace.get();
 console.log(workspace.id, workspace.name); // "ws_…" "Production"
 }
 
-export async function _ex_506() {
+export async function _ex_516() {
 const { data } = await bird.workspace.quotas.list();
 for (const quota of data) {
   console.log(quota.key, quota.limit, quota.organization_limit);
 }
 }
 
-export async function _ex_507() {
+export async function _ex_517() {
 // Workspace limits matter with several workspaces, or one that kept a limit after a deletion.
 const { data } = await bird.workspace.rateLimits.list();
 for (const policy of data) {

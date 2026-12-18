@@ -8,10 +8,10 @@ export type { EmailCompetitiveExploreBrand };
 
 export class EmailCompetitiveExploreBrandsResource extends Resource {
   /**
-   * Free. List the domains a brand from `email.competitive.explore.search`
-sends from, each with its estimated volume over the panel's trailing 30
-days. They are ordered by the panel's rank (observed volume), not by
-`projected_volume`; keep that order. Domains that are the workspace's own
+   * List sending domains at no charge, without starting a watchlist subscription.
+For a brand from `email.competitive.explore.search`, each domain includes
+estimated volume over the panel's trailing 30 days. Keep the domains in the
+panel's observed volume order. Sorting by `projected_volume` can change it. Domains that are the workspace's own
 are left out and `own_results_excluded` is true. Creating a new watchlist
 entry for such a brand is refused (`E24006`). Otherwise the first domain
 is the one a new entry would track. Existing entries keep their stored

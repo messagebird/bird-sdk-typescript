@@ -228,3 +228,100 @@ export async function voiceCallTranscript() {
     console.log(cue.text);
   }
 }
+
+export async function voiceSipUsersList() {
+  for await (const user of bird.voice.sipUsers.list({
+    external_id: "agent-1042",
+  })) {
+    console.log(user.id, user.external_id, user.enabled);
+  }
+}
+
+export async function voiceSipUsersGet() {
+  const user = await bird.voice.sipUsers.get("vsu_01krdgeqcxet5s7t44vh8rt9mg");
+  console.log(user.external_id, user.enabled, user.credential_version);
+}
+
+export async function voiceSipUsersCreate() {
+  const user = await bird.voice.sipUsers.create({
+    external_id: "agent-1042",
+    display_name: "Ada Lovelace",
+    routing_data: { team: "support", priority: 2 },
+  });
+  console.log(user.id, user.external_id);
+}
+
+export async function voiceSipUsersUpdate() {
+  // Disabling refuses registration and removes the user's current registrations.
+  const user = await bird.voice.sipUsers.update(
+    "vsu_01krdgeqcxet5s7t44vh8rt9mg",
+    { enabled: false },
+  );
+  console.log(user.id, user.enabled);
+}
+
+export async function voiceSipUsersDelete() {
+  // Remove the user from its ring groups in the dashboard first.
+  await bird.voice.sipUsers.delete("vsu_01krdgeqcxet5s7t44vh8rt9mg");
+}
+
+export async function voiceSipUsersIssueCredential() {
+  // A static credential is for a phone: enter username, password and domain, and leave its Auth ID blank.
+  const credential = await bird.voice.sipUsers.issueCredential(
+    "vsu_01krdgeqcxet5s7t44vh8rt9mg",
+    {
+      type: "static",
+      trunk_id: "spt_01kxp5bb9qf878642atrf0xy5r",
+    },
+  );
+  // The password is returned once: hand it to the phone's owner privately, never in logs.
+  console.log(credential.username, credential.domain);
+}
+
+export async function voiceSipUsersRevokeCredentials() {
+  // Every static password stops working; issue a new one for the user's phones.
+  const user = await bird.voice.sipUsers.revokeCredentials(
+    "vsu_01krdgeqcxet5s7t44vh8rt9mg",
+  );
+  console.log(user.credential_version, user.not_before);
+}
+
+export async function voiceRegistrationsList() {
+  for await (const registration of bird.voice.registrations.list({
+    sip_user_id: "vsu_01krdgeqcxet5s7t44vh8rt9mg",
+  })) {
+    if (registration.type === "sip_user") {
+      console.log(
+        registration.id,
+        registration.trunk_id,
+        registration.transport,
+        registration.connected,
+      );
+    }
+  }
+}
+
+export async function voiceRegistrationsGet() {
+  const registration = await bird.voice.registrations.get(
+    "vur_01krdgeqcxet5s7t44vh8rt9mg",
+  );
+  console.log(
+    registration.type,
+    registration.connected,
+    registration.expires_at,
+  );
+}
+
+export async function voiceRegistrationsUpdate() {
+  // Only a signed-in user can change their own browser-phone registration; an API key acts for no user and gets 403 Forbidden.
+  const registration = await bird.voice.registrations.update(
+    "vur_01krdgeqcxet5s7t44vh8rt9mg",
+    { accepting_calls: false },
+  );
+  if (registration.type === "user") {
+    console.log(
+      registration.accepting_calls,
+      registration.not_accepting_reason,
+    );
+  }
+}

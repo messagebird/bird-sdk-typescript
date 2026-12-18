@@ -9,11 +9,11 @@ export type EmailCompetitiveExploreDomainsMeasuresGetQuery = NonNullable<GetEmai
 
 export class EmailCompetitiveExploreDomainsMeasuresResource extends Resource {
   /**
-   * Charged one unit per requested metric, including empty results. Ask only for
-needed metrics. Price it first with `email.competitive.explore.estimate_read`,
+   * Read panel metrics for one sending domain. Each requested metric costs one unit,
+even for empty results. Request only the metrics you need. Estimate with `email.competitive.explore.estimate_read`,
 passing `operation=measure` and the same `domain`, `metrics`, `from` and `to`
 (not `refresh`), and ask the person before spending more than 1 in the wallet
-currency. Its `cost` is the estimate's `price.net_amount`; the wallet pays
+currency. The read's `cost` is the estimate's `price.net_amount`. The wallet pays
 `price.gross_amount`, tax included. Without `refresh=true`, a matching saved
 answer replays free for 24 hours (`replayed`). Overlapping reads can both
 charge. Retry after an uncertain response only if another charge is

@@ -116,6 +116,17 @@ export interface QuotaContext {
   resets_at?: string;
 }
 
+/**
+ * The incomplete sub-range when per-value tag statistics are unavailable (`E01038`).
+ */
+export interface IncompletePeriodContext {
+  tag_name?: string;
+  from: string;
+  to: string;
+  reason: string;
+  window: string;
+}
+
 /** One verification requirement blocking the action, with the flow that resolves it. */
 /**
  * The policy limit that refused a request. `scope` is `organization` for the
@@ -157,6 +168,8 @@ export interface BirdAPIErrorFields {
   rateLimit?: RateLimitContext;
   /** The quota limit that refused a resource change, when a quota refused the request. */
   quota?: QuotaContext;
+  /** The incomplete sub-range when per-value tag statistics are unavailable. */
+  incompletePeriod?: IncompletePeriodContext;
   /** Verification requirements blocking this action, when it is blocked pending verification. */
 }
 
@@ -175,6 +188,7 @@ export class BirdAPIError extends BirdError {
   readonly next?: NextAction[];
   readonly rateLimit?: RateLimitContext;
   readonly quota?: QuotaContext;
+  readonly incompletePeriod?: IncompletePeriodContext;
 
   constructor(fields: BirdAPIErrorFields) {
     super(fields.message);
@@ -192,6 +206,7 @@ export class BirdAPIError extends BirdError {
     this.next = fields.next;
     this.rateLimit = fields.rateLimit;
     this.quota = fields.quota;
+    this.incompletePeriod = fields.incompletePeriod;
     Object.setPrototypeOf(this, new.target.prototype);
   }
 }
@@ -370,6 +385,7 @@ interface WireErrorBody {
   next?: NextAction[];
   rate_limit?: RateLimitContext;
   quota?: QuotaContext;
+  incomplete_period?: IncompletePeriodContext;
 }
 
 const httpWeekdays = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
@@ -490,6 +506,7 @@ export function mapResponseToError(
     next: b.next ?? [], // normalize a null/absent wire `next` to [] so callers can always iterate
     rateLimit: b.rate_limit,
     quota: b.quota,
+    incompletePeriod: b.incomplete_period,
   };
 
   switch (fields.type) {

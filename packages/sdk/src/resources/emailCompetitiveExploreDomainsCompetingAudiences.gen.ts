@@ -9,7 +9,8 @@ export type EmailCompetitiveExploreDomainsCompetingAudiencesGetQuery = NonNullab
 
 export class EmailCompetitiveExploreDomainsCompetingAudiencesResource extends Resource {
   /**
-   * Charges one unit even for an empty list; counts an exploration day for the
+   * Find sending domains with overlapping panel audiences. Results omit individual recipients.
+Charges one unit even for an empty list; counts an exploration day for the
 registrable domain. Estimate with `email.competitive.explore.estimate_read`
 (`operation=competing_audiences`, same `domain`). Ask before spending more
 than 1 in wallet currency. Lists at most 100 domains sharing at least 10% of

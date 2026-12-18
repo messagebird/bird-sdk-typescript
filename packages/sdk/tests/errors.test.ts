@@ -140,6 +140,7 @@ describe("mapResponseToError", () => {
       request_id: "requestId",
       vendor_code: "vendorCode",
       rate_limit: "rateLimit",
+      incomplete_period: "incompletePeriod",
     };
     for (const key of Object.keys(ErrorBodySchema.properties)) {
       expect(err, `ErrorBody wire field '${key}' is unmapped`).toHaveProperty(
@@ -183,6 +184,25 @@ describe("mapResponseToError", () => {
       resets_at: "2027-01-01T00:00:00Z",
     });
     expect(mapResponseToError(422, { type: "validation_error", code: "E06009", message: "x" }).quota).toBeUndefined();
+  });
+
+  it("surfaces the incomplete period context and leaves it absent when none was sent", () => {
+    const incomplete = {
+      tag_name: "campaign",
+      from: "2026-05-01T00:00:00Z",
+      to: "2026-05-02T00:00:00Z",
+      reason: "value_limit_exceeded",
+      window: "current",
+    };
+    const refused = mapResponseToError(422, {
+      type: "validation_error",
+      code: "E01038",
+      message: "x",
+      incomplete_period: incomplete,
+    });
+    expect(refused).toBeInstanceOf(BirdValidationError);
+    expect(refused.incompletePeriod).toEqual(incomplete);
+    expect(mapResponseToError(422, { type: "validation_error", code: "E01038", message: "x" }).incompletePeriod).toBeUndefined();
   });
 });
 
