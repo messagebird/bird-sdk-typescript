@@ -24,9 +24,9 @@ Matching paid answers replay free for 24 hours (`replayed=true`, zero
 Repeat only if another charge is authorized. A new purchase has
 `replayed=false`. Null `cost` means unknown. `fetched_at` shows age.
 
-For fresh results, use CLI/SDK with retries set to zero before
-`refresh=true`; refresh can charge again with the same idempotency key.
-Hosted MCP retries internally with no caller control: leave `refresh` off.
+For fresh results, set `refresh=true`. Hosted MCP disables automatic
+retries. In the CLI or an SDK, set retries to zero first. A
+repeated refresh can charge again, even with the same idempotency key.
 
 Find peers with `email.competitive.explore.domains.competing_audiences.get`,
 or get a brand's domains with `email.competitive.explore.brands.get` after

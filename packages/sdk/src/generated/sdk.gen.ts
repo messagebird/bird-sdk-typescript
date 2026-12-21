@@ -13341,20 +13341,22 @@ export const createEmailInboxInsightsSeedTest = <
 /**
  * Get the choices available for a new seed test
  *
- * Returns what a new seed test can be configured with for a sending domain:
- * the seed pools the account can use, the regions seeds can be placed in, and
- * the engagement behaviours the seeds can simulate.
+ * Choose a seed pool, engagement profile and one or more regions.
+ * Regions can be geographic areas or mailbox provider groups.
  *
- * Regions include mailbox-provider groups as well as geographic areas, so a
- * selection of country regions alone can leave out large providers such as
- * Gmail. Preview a selection's mailbox providers with
- * `GET /v1/email/inbox-insights/seed-tests/coverage` before registering.
+ * Set `include_region_details=true` to request provider examples and region types.
+ * By default each region contains only its `value`. Check each region’s `type` to distinguish the two.
+ * Search `example_providers` to find a group. Keep options without examples
+ * or a type available and pass the original `value` strings unchanged.
  *
- * A seed pool flagged unavailable is one the account has not been provisioned
- * for, and no self-serve route enables one, so leave it out of the choices you
- * offer rather than showing it unpickable. This is reference data
- * that changes only when provisioning does, so it suits being fetched when a
- * configuration form opens rather than on every page view.
+ * For consumer mail, try `Primary Webmail` for Gmail or Yahoo. For business
+ * mail, try `B2B` for Office 365. Add geographic regions such as `Europe - UK`
+ * for local providers. Country selections alone can omit major providers.
+ *
+ * Use available pools and profiles. Check actual counts with
+ * `GET /v1/email/inbox-insights/seed-tests/coverage` before registering a
+ * test or saving automatic seeding settings. Examples describe typical
+ * providers and do not guarantee addresses for a particular selection.
  *
  */
 export const getEmailInboxInsightsSeedTestConfiguration = <
@@ -15725,10 +15727,9 @@ export const listEmailCompetitiveExploreDomainCampaigns = <
  * domain can instead cause a free `E24016` refusal of the whole request. Price a request first
  * with the Explore estimate, which quotes every named domain.
  *
- * For fresh results, set CLI/SDK automatic retries to zero before using
- * `refresh=true`. Repeated refreshes can charge again even with the same
- * idempotency key. Hosted MCP can retry within one tool call and has no caller
- * control to disable those retries; leave `refresh` off there.
+ * For fresh results, set `refresh=true`. Hosted MCP disables automatic
+ * retries. In the CLI or an SDK, set automatic retries to zero first.
+ * Repeated refreshes can charge again even with the same idempotency key.
  * After an uncertain response, repeat without `refresh` only if another charge
  * is authorized. A matching paid answer retained for 24 hours replays free
  * (`replayed=true`, zero `cost` when available). If none is retained, the request
@@ -15797,10 +15798,9 @@ export const getEmailCompetitiveExploreDomainOverlap = <
  * dashboard and when no domain is listed. Price it first with the Explore
  * estimate.
  *
- * For fresh results, set CLI/SDK automatic retries to zero before using
- * `refresh=true`. Repeated refreshes can charge again even with the same
- * idempotency key. Hosted MCP can retry within one tool call and has no caller
- * control to disable those retries; leave `refresh` off there.
+ * For fresh results, set `refresh=true`. Hosted MCP disables automatic
+ * retries. In the CLI or an SDK, set automatic retries to zero first.
+ * Repeated refreshes can charge again even with the same idempotency key.
  * After an uncertain response, repeat without `refresh` only if another charge
  * is authorized. A matching paid answer retained for 24 hours replays free
  * (`replayed=true`, zero `cost` when available). If none is retained, the request
@@ -15874,10 +15874,9 @@ export const getEmailCompetitiveExploreDomainCompetingAudiences = <
  * `own_results_excluded` set. Price it first with the Explore estimate. Requests
  * match regardless of the order of the domains.
  *
- * For fresh results, set CLI/SDK automatic retries to zero before using
- * `refresh=true`. Repeated refreshes can charge again even with the same
- * idempotency key. Hosted MCP can retry within one tool call and has no caller
- * control to disable those retries; leave `refresh` off there.
+ * For fresh results, set `refresh=true`. Hosted MCP disables automatic
+ * retries. In the CLI or an SDK, set automatic retries to zero first.
+ * Repeated refreshes can charge again even with the same idempotency key.
  * After an uncertain response, repeat without `refresh` only if another charge
  * is authorized. A matching paid answer retained for 24 hours replays free
  * (`replayed=true`, zero `cost` when available). If none is retained, the request

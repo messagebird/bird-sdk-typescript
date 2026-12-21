@@ -40324,10 +40324,19 @@ export const EmailInboxInsightsSeedListTypeOptionSchema = {
   },
 } as const;
 
+export const EmailInboxInsightsSeedRegionOptionTypeSchema = {
+  type: "string",
+  minLength: 1,
+  enum: ["provider_group", "geographic"],
+  description:
+    "How to group this choice. Keep choices without a type selectable.",
+  example: "provider_group",
+} as const;
+
 export const EmailInboxInsightsSeedRegionOptionSchema = {
   type: "object",
   additionalProperties: false,
-  description: "One region seeds can be placed in.",
+  description: "A geographic region or mailbox provider group for a seed test.",
   required: ["value"],
   properties: {
     value: {
@@ -40335,8 +40344,23 @@ export const EmailInboxInsightsSeedRegionOptionSchema = {
       minLength: 1,
       readOnly: true,
       description:
-        "The value to send when registering a test against this region. Free text rather than an enumeration: the set belongs to the measurement and is wider than the continents it looks like, so send one of these back verbatim rather than composing your own. Some values are mailbox-provider groups rather than places: Gmail belongs to Primary Webmail, not to North America - US.\n",
-      example: "North America - US",
+        "Use this exact name in the regions list for preview, registration or automatic seeding.",
+      example: "Primary Webmail",
+    },
+    type: {
+      $ref: "#/components/schemas/EmailInboxInsightsSeedRegionOptionType",
+      readOnly: true,
+    },
+    example_providers: {
+      type: "array",
+      readOnly: true,
+      description:
+        "Example mailbox provider names in coverage response format. Preview your selection to check current availability.",
+      items: {
+        type: "string",
+        minLength: 1,
+      },
+      example: ["gmail", "yahoo", "hotmail", "aol"],
     },
   },
 } as const;
@@ -40368,7 +40392,7 @@ export const EmailInboxInsightsSeedTestConfigurationSchema = {
   type: "object",
   additionalProperties: false,
   description:
-    "The choices available when registering a seed test for a domain: which seed\npools the account can use, which regions seeds can be placed in, and which\nengagement behaviours the seeds can simulate.\n\nThis is reference data rather than a measurement, so it carries no period and\nno measurement detail. It changes only when an account's provisioning does.\n",
+    "The choices available when registering a seed test for a domain: which seed\npools the account can use, which regions seeds can be placed in, and which\nengagement behaviours the seeds can simulate.\n\nAccount provisioning determines the available choices. Bird maintains region\ntypes and provider examples separately. These details can change even when\nthe available choices stay the same.\n",
   required: [
     "resource",
     "domain",
@@ -40405,7 +40429,12 @@ export const EmailInboxInsightsSeedTestConfigurationSchema = {
       type: "array",
       readOnly: true,
       description:
-        "The regions seeds can be placed in. Objects rather than bare strings, to match the two lists beside it: the measurement reports no availability for a region today, and an object can carry one later without a second array.\n",
+        "Geographic regions and mailbox provider groups. Use each selected value exactly as returned.",
+      example: [
+        {
+          value: "Primary Webmail",
+        },
+      ],
       items: {
         $ref: "#/components/schemas/EmailInboxInsightsSeedRegionOption",
       },
@@ -61081,6 +61110,13 @@ export const WalletIDSchema = {
   example: "wal_01krdgeqcxet5s7t44vh8rt9mg",
 } as const;
 
+export const ProductPlanPaymentObligationIDSchema = {
+  type: "string",
+  minLength: 1,
+  pattern: "^ppo_[0-9a-hjkmnp-tv-z]{26}$",
+  example: "ppo_01krdgeqcxet5s7t44vh8rt9mg",
+} as const;
+
 export const WalletTransactionIDSchema = {
   type: "string",
   minLength: 1,
@@ -63797,7 +63833,7 @@ export const BillingWalletPaymentUnderReviewSchema = {
   readOnly: true,
   additionalProperties: false,
   description:
-    "A payment Bird is reviewing before adding it to the wallet balance.",
+    "A payment Bird is reviewing before adding it to the wallet balance or applying it to a plan payment.",
   required: ["payment_intent_id", "amount", "currency_code", "decides_by"],
   properties: {
     payment_intent_id: {
@@ -63824,11 +63860,18 @@ export const BillingWalletPaymentUnderReviewSchema = {
         "Last four digits of the saved card that paid. Absent when the payment used no saved card.",
       example: "4242",
     },
+    plan_payment_id: {
+      readOnly: true,
+      description:
+        "The plan payment this payment was made for. Absent for a top-up.",
+      $ref: "#/components/schemas/ProductPlanPaymentObligationID",
+    },
     decides_by: {
       type: "string",
       minLength: 1,
       format: "date-time",
-      description: "The latest time Bird finishes reviewing the payment.",
+      description:
+        "When Bird expects to finish reviewing the payment. A review can stay open longer if it needs more checks.",
       example: "2026-12-11T10:00:00Z",
     },
   },
@@ -66455,7 +66498,7 @@ export const EsimStatusSchema = {
     "failed",
   ],
   description:
-    "Lifecycle state of an eSIM. A pending state always settles: to its target on\nsuccess, or back to the prior status when the network definitively rejects\nthe change, reported by the `esim.operation_failed` event.\n\n- `provisioning`: the initial data package is being applied; install credentials may already be available.\n- `ready`: installable and usable, waiting for first network use; allows top-up orders and release. Activate before `ready_until`, when known, to stay within the guaranteed activation window.\n- `activating`: an activation is being applied.\n- `active`: in service; the service period ends at `active_until`. Allows top-up orders, suspend, resync, and release.\n- `suspending`: a suspension was requested and is being applied.\n- `suspended`: data service is paused; allows resume and release.\n- `resuming`: a resume was requested and is being applied.\n- `releasing`: a permanent release is in progress.\n- `released`: permanently released; terminal.\n- `expired`: dormant. No data package has been live (each one depleted, expired, removed, or failed) for the expiry window. Not terminal: a completed top-up returns the eSIM to `active`, and release remains available. Balances and the installed profile are untouched.\n- `failed`: provisioning failed; any charge on the owning order is credited back automatically, reported by that order. Terminal.\n",
+    "Lifecycle state of an eSIM. A pending state always settles: to its target on\nsuccess, or back to the prior status when the network definitively rejects\nthe change, reported by the `esim.operation_failed` event.\n\n- `provisioning`: the initial data package is being applied; install credentials may already be available.\n- `ready`: installable and usable, waiting for first network use; allows top-up orders and release. Activate before `ready_until`, when known, to stay within the guaranteed activation window.\n- `activating`: an activation is being applied.\n- `active`: in service; the service period ends at `active_until` when known. A null end does not mean activation is pending. Allows top-up orders, suspend, resync, and release.\n- `suspending`: a suspension was requested and is being applied.\n- `suspended`: data service is paused; allows resume and release.\n- `resuming`: a resume was requested and is being applied.\n- `releasing`: a permanent release is in progress.\n- `released`: permanently released; terminal.\n- `expired`: dormant. No data package has been live (each one depleted, expired, removed, or failed) for the expiry window. Not terminal: a completed top-up returns the eSIM to `active`, and release remains available. Balances and the installed profile are untouched.\n- `failed`: provisioning failed; any charge on the owning order is credited back automatically, reported by that order. Terminal.\n",
 } as const;
 
 export const EsimModeSchema = {
@@ -67136,7 +67179,7 @@ export const EsimSchema = {
           format: "date-time",
           readOnly: true,
           description:
-            "When the eSIM's service period ends. The period starts at activation and data packages cannot outlive it. Null until activated.\n",
+            "When the eSIM's service period ends. The period starts at activation and data packages cannot outlive it. Null before activation or when the service end is unknown.\n",
         },
         last_attachment: {
           readOnly: true,
@@ -85575,7 +85618,7 @@ export const BillingWalletPaymentUnderReviewWritableSchema = {
   readOnly: true,
   additionalProperties: false,
   description:
-    "A payment Bird is reviewing before adding it to the wallet balance.",
+    "A payment Bird is reviewing before adding it to the wallet balance or applying it to a plan payment.",
   required: ["payment_intent_id", "amount", "currency_code", "decides_by"],
   properties: {
     payment_intent_id: {
@@ -85606,7 +85649,8 @@ export const BillingWalletPaymentUnderReviewWritableSchema = {
       type: "string",
       minLength: 1,
       format: "date-time",
-      description: "The latest time Bird finishes reviewing the payment.",
+      description:
+        "When Bird expects to finish reviewing the payment. A review can stay open longer if it needs more checks.",
       example: "2026-12-11T10:00:00Z",
     },
   },

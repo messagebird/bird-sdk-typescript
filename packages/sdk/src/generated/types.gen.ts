@@ -21868,14 +21868,24 @@ export type EmailInboxInsightsSeedListTypeOption = {
 };
 
 /**
- * One region seeds can be placed in.
+ * How to group this choice. Keep choices without a type selectable.
+ */
+export type EmailInboxInsightsSeedRegionOptionType =
+  "provider_group" | "geographic";
+
+/**
+ * A geographic region or mailbox provider group for a seed test.
  */
 export type EmailInboxInsightsSeedRegionOption = {
   /**
-   * The value to send when registering a test against this region. Free text rather than an enumeration: the set belongs to the measurement and is wider than the continents it looks like, so send one of these back verbatim rather than composing your own. Some values are mailbox-provider groups rather than places: Gmail belongs to Primary Webmail, not to North America - US.
-   *
+   * Use this exact name in the regions list for preview, registration or automatic seeding.
    */
   readonly value: string;
+  readonly type?: EmailInboxInsightsSeedRegionOptionType;
+  /**
+   * Example mailbox provider names in coverage response format. Preview your selection to check current availability.
+   */
+  readonly example_providers?: Array<string>;
 };
 
 /**
@@ -21898,8 +21908,9 @@ export type EmailInboxInsightsSeedEngagementProfileOption = {
  * pools the account can use, which regions seeds can be placed in, and which
  * engagement behaviours the seeds can simulate.
  *
- * This is reference data rather than a measurement, so it carries no period and
- * no measurement detail. It changes only when an account's provisioning does.
+ * Account provisioning determines the available choices. Bird maintains region
+ * types and provider examples separately. These details can change even when
+ * the available choices stay the same.
  *
  */
 export type EmailInboxInsightsSeedTestConfiguration = {
@@ -21916,8 +21927,7 @@ export type EmailInboxInsightsSeedTestConfiguration = {
    */
   readonly list_types: Array<EmailInboxInsightsSeedListTypeOption>;
   /**
-   * The regions seeds can be placed in. Objects rather than bare strings, to match the two lists beside it: the measurement reports no availability for a region today, and an object can carry one later without a second array.
-   *
+   * Geographic regions and mailbox provider groups. Use each selected value exactly as returned.
    */
   readonly regions: Array<EmailInboxInsightsSeedRegionOption>;
   /**
@@ -33383,6 +33393,8 @@ export type PaymentIntentId = string;
 
 export type WalletId = string;
 
+export type ProductPlanPaymentObligationId = string;
+
 export type WalletTransactionId = string;
 
 /**
@@ -34657,7 +34669,7 @@ export type BillingWalletCollectionStatus =
   "none" | "in_progress" | "exhausted";
 
 /**
- * A payment Bird is reviewing before adding it to the wallet balance.
+ * A payment Bird is reviewing before adding it to the wallet balance or applying it to a plan payment.
  */
 export type BillingWalletPaymentUnderReview = {
   payment_intent_id: PaymentIntentId;
@@ -34675,7 +34687,11 @@ export type BillingWalletPaymentUnderReview = {
    */
   card_last_four?: string;
   /**
-   * The latest time Bird finishes reviewing the payment.
+   * The plan payment this payment was made for. Absent for a top-up.
+   */
+  readonly plan_payment_id?: ProductPlanPaymentObligationId;
+  /**
+   * When Bird expects to finish reviewing the payment. A review can stay open longer if it needs more checks.
    */
   decides_by: string;
 };
@@ -36172,7 +36188,7 @@ export type EsimZone = {
  * - `provisioning`: the initial data package is being applied; install credentials may already be available.
  * - `ready`: installable and usable, waiting for first network use; allows top-up orders and release. Activate before `ready_until`, when known, to stay within the guaranteed activation window.
  * - `activating`: an activation is being applied.
- * - `active`: in service; the service period ends at `active_until`. Allows top-up orders, suspend, resync, and release.
+ * - `active`: in service; the service period ends at `active_until` when known. A null end does not mean activation is pending. Allows top-up orders, suspend, resync, and release.
  * - `suspending`: a suspension was requested and is being applied.
  * - `suspended`: data service is paused; allows resume and release.
  * - `resuming`: a resume was requested and is being applied.
@@ -36546,7 +36562,7 @@ export type Esim = {
    */
   readonly activated_at?: string | null;
   /**
-   * When the eSIM's service period ends. The period starts at activation and data packages cannot outlive it. Null until activated.
+   * When the eSIM's service period ends. The period starts at activation and data packages cannot outlive it. Null before activation or when the service end is unknown.
    *
    */
   readonly active_until?: string | null;
@@ -46016,7 +46032,7 @@ export type NumbersOrderListWritable = {
 } & ListEnvelope;
 
 /**
- * A payment Bird is reviewing before adding it to the wallet balance.
+ * A payment Bird is reviewing before adding it to the wallet balance or applying it to a plan payment.
  */
 export type BillingWalletPaymentUnderReviewWritable = {
   payment_intent_id: PaymentIntentId;
@@ -46034,7 +46050,7 @@ export type BillingWalletPaymentUnderReviewWritable = {
    */
   card_last_four?: string;
   /**
-   * The latest time Bird finishes reviewing the payment.
+   * When Bird expects to finish reviewing the payment. A review can stay open longer if it needs more checks.
    */
   decides_by: string;
 };
@@ -76253,6 +76269,10 @@ export type GetEmailInboxInsightsSeedTestConfigurationData = {
      *
      */
     sending_domain: string;
+    /**
+     * Include region types and example mailbox providers where known. Omit this parameter for value-only regions.
+     */
+    include_region_details?: boolean;
   };
   url: "/v1/email/inbox-insights/seed-tests/configuration";
 };

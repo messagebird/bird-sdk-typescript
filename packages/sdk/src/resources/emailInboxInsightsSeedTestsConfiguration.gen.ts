@@ -9,10 +9,10 @@ export type EmailInboxInsightsSeedTestsConfigurationGetQuery = NonNullable<GetEm
 
 export class EmailInboxInsightsSeedTestsConfigurationResource extends Resource {
   /**
-   * Read available seed pools, regions and engagement profiles for an owned sending
-domain before `email.inbox_insights.seed_tests.create`. Use only available pools
-and preserve region strings exactly. Regions include mailbox-provider groups
-such as Primary Webmail; check providers with `email.inbox_insights.seed_tests.preview`.
+   * Set include_region_details=true to search regions by example_providers
+(Primary Webmail for Gmail, B2B for Office 365). Pass regions[].value
+unchanged to `email.inbox_insights.seed_tests.preview` to verify coverage
+before registration or automatic seeding. Examples do not guarantee availability.
    *
    * @example Read available seed-test options
    * // Requires inbox_insights:read permission in the target workspace.
