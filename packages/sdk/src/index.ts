@@ -1394,3 +1394,5 @@ export type {
   AssetUploadReceipt,
   AssetUploadSessionState,
 } from "./generated/types.gen.js";
+
+export type { EsimOrderBatch, EsimOrdersBatchesCreateParams } from "./resources/esimOrdersBatches.gen.js";

@@ -8,7 +8,7 @@ export type { EsimOrder };
 export type EsimOrdersCreateParams = NonNullable<CreateEsimOrderData["body"]>;
 export type EsimOrdersListQuery = NonNullable<ListEsimOrdersData["query"]>;
 
-export class EsimOrdersResource extends Resource {
+export class EsimOrdersResourceBase extends Resource {
   /**
    * Purchase an eSIM data package. Without esim_id a new eSIM is provisioned with the package; with esim_id the package is added to that eSIM. The order locks the offer's price at creation. Inspect status even on HTTP 201: the order can be completed or failed. On HTTP 202, poll until completed or failed. Omit delivery; after completion use `esim.credentials.deliver` to send install credentials to the traveler.
    */

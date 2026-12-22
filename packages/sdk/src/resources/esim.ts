@@ -4,7 +4,7 @@ import { EsimCredentialsResource } from "./esimCredentials.gen.js";
 import { EsimDeliveriesResource } from "./esimDeliveries.gen.js";
 import { EsimInstallLinksResource } from "./esimInstallLinks.gen.js";
 import { EsimOffersResource } from "./esimOffers.gen.js";
-import { EsimOrdersResource } from "./esimOrders.gen.js";
+import { EsimOrdersResource } from "./esimOrders.js";
 import { EsimPackagesResource } from "./esimPackages.gen.js";
 import { EsimRecurringSubscriptionsResource } from "./esimRecurringSubscriptions.gen.js";
 import { EsimSettingsResource } from "./esimSettings.gen.js";

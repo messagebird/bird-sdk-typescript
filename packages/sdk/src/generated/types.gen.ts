@@ -36194,6 +36194,100 @@ export type VoiceSipUserCredential = {
   expires_at: string | null;
 };
 
+export type VoiceDestinationDailySpendLimit = {
+  /**
+   * The most your workspace can spend on calls to this country each day, in your organization's wallet currency. Calls are also held to the workspace's own daily limit, and whichever is reached first refuses the call.
+   *
+   */
+  limit: Money;
+  /**
+   * Used toward today's limit for this country, including calls in progress. A call counts its expected cost when it starts; the part it did not use returns when it is billed. Null when today's usage cannot be read right now; the limit is still enforced.
+   *
+   */
+  used: Money | null;
+  /**
+   * What is left of this country's limit today, never below zero. Null when today's usage cannot be read.
+   */
+  remaining: Money | null;
+  /**
+   * When usage resets to zero, at midnight UTC.
+   */
+  resets_at: string;
+};
+
+export type VoiceDestination = {
+  readonly country_code: CountryCode;
+  /**
+   * Full English country name.
+   */
+  readonly country_name: string;
+  /**
+   * International dialling prefix, without the leading plus. Absent for countries that have none.
+   */
+  readonly dial_code?: string;
+  readonly region?: DestinationRegion;
+  readonly super_region?: DestinationSuperRegion;
+  /**
+   * Whether your workspace has enabled calling to this country.
+   */
+  enabled: boolean;
+  /**
+   * This country's Voice callability at the destination level, independent of your enabled setting. `available` means we place calls there; `not_supported` means we do not.
+   *
+   */
+  readonly status: string;
+  /**
+   * Whether we treat this country as a high-risk calling destination.
+   */
+  readonly high_risk_destination: boolean;
+  /**
+   * Your workspace's daily spend limit for calls to this country and today's usage toward it. It applies whether or not the country is enabled, including to verification calls. Null when you have not set one, before your organization has a wallet, or while your wallet currency cannot be read; a limit you set is still enforced then.
+   *
+   */
+  readonly daily_spend_limit: VoiceDestinationDailySpendLimit | null;
+};
+
+export type VoiceDestinationList = {
+  /**
+   * The Voice destination countries, each annotated with your workspace's enabled setting.
+   */
+  data: Array<VoiceDestination>;
+  /**
+   * Total number of destination countries.
+   */
+  total: number;
+};
+
+/**
+ * Sets or removes this country's daily spend limit; omit it to leave the limit unchanged. Once today's spend reaches the limit, new calls to the country are refused, verification calls included, whether or not it is enabled; a call already in progress is not cut off, so spend can pass the limit by what that call costs.
+ *
+ */
+export type VoiceDestinationDailySpendLimitUpdate = {
+  /**
+   * The daily spend limit for calls to this country, in your organization's wallet currency, from zero up to the workspace's `max_limit` in Voice settings, with at most six decimal places. Setting an amount needs an organization wallet; removing one does not. Null removes it, so only the workspace's daily limit applies.
+   *
+   */
+  limit: Money | null;
+};
+
+export type DestinationSetting = {
+  country_code: CountryCode;
+  /**
+   * Whether to enable (`true`) or disable (`false`) this destination country. Omit it to leave the country's enabled setting unchanged.
+   *
+   */
+  enabled?: boolean;
+  daily_spend_limit?: VoiceDestinationDailySpendLimitUpdate;
+};
+
+export type VoiceDestinationsUpdate = {
+  /**
+   * The destination countries to change. Only the countries listed here change, and only the fields you send; anything else keeps its current setting. A country listed more than once takes its last `enabled`, but may set or remove `daily_spend_limit` only once. A limit can be set only on a country the Voice service supports; removing one accepts any country code. Otherwise the request is rejected and nothing changes.
+   *
+   */
+  destinations: Array<DestinationSetting>;
+};
+
 export type EsimZoneId = string;
 
 /**
@@ -37248,100 +37342,6 @@ export type VoiceCallTranscript = {
   evaluated_at: string;
 };
 
-export type VoiceDestinationDailySpendLimit = {
-  /**
-   * The most your workspace can spend on calls to this country each day, in your organization's wallet currency. Calls are also held to the workspace's own daily limit, and whichever is reached first refuses the call.
-   *
-   */
-  limit: Money;
-  /**
-   * Used toward today's limit for this country, including calls in progress. A call counts its expected cost when it starts; the part it did not use returns when it is billed. Null when today's usage cannot be read right now; the limit is still enforced.
-   *
-   */
-  used: Money | null;
-  /**
-   * What is left of this country's limit today, never below zero. Null when today's usage cannot be read.
-   */
-  remaining: Money | null;
-  /**
-   * When usage resets to zero, at midnight UTC.
-   */
-  resets_at: string;
-};
-
-export type VoiceDestination = {
-  readonly country_code: CountryCode;
-  /**
-   * Full English country name.
-   */
-  readonly country_name: string;
-  /**
-   * International dialling prefix, without the leading plus. Absent for countries that have none.
-   */
-  readonly dial_code?: string;
-  readonly region?: DestinationRegion;
-  readonly super_region?: DestinationSuperRegion;
-  /**
-   * Whether your workspace has enabled calling to this country.
-   */
-  enabled: boolean;
-  /**
-   * This country's Voice callability at the destination level, independent of your enabled setting. `available` means we place calls there; `not_supported` means we do not.
-   *
-   */
-  readonly status: string;
-  /**
-   * Whether we treat this country as a high-risk calling destination.
-   */
-  readonly high_risk_destination: boolean;
-  /**
-   * Your workspace's daily spend limit for calls to this country and today's usage toward it. It applies whether or not the country is enabled, including to verification calls. Null when you have not set one, before your organization has a wallet, or while your wallet currency cannot be read; a limit you set is still enforced then.
-   *
-   */
-  readonly daily_spend_limit: VoiceDestinationDailySpendLimit | null;
-};
-
-export type VoiceDestinationList = {
-  /**
-   * The Voice destination countries, each annotated with your workspace's enabled setting.
-   */
-  data: Array<VoiceDestination>;
-  /**
-   * Total number of destination countries.
-   */
-  total: number;
-};
-
-/**
- * Sets or removes this country's daily spend limit; omit it to leave the limit unchanged. Once today's spend reaches the limit, new calls to the country are refused, verification calls included, whether or not it is enabled; a call already in progress is not cut off, so spend can pass the limit by what that call costs.
- *
- */
-export type VoiceDestinationDailySpendLimitUpdate = {
-  /**
-   * The daily spend limit for calls to this country, in your organization's wallet currency, from zero up to the workspace's `max_limit` in Voice settings, with at most six decimal places. Setting an amount needs an organization wallet; removing one does not. Null removes it, so only the workspace's daily limit applies.
-   *
-   */
-  limit: Money | null;
-};
-
-export type DestinationSetting = {
-  country_code: CountryCode;
-  /**
-   * Whether to enable (`true`) or disable (`false`) this destination country. Omit it to leave the country's enabled setting unchanged.
-   *
-   */
-  enabled?: boolean;
-  daily_spend_limit?: VoiceDestinationDailySpendLimitUpdate;
-};
-
-export type VoiceDestinationsUpdate = {
-  /**
-   * The destination countries to change. Only the countries listed here change, and only the fields you send; anything else keeps its current setting. A country listed more than once takes its last `enabled`, but may set or remove `daily_spend_limit` only once. A limit can be set only on a country the Voice service supports; removing one accepts any country code. Otherwise the request is rejected and nothing changes.
-   *
-   */
-  destinations: Array<DestinationSetting>;
-};
-
 /**
  * Field to sort zones by. Only `created_at` is supported.
  */
@@ -37578,6 +37578,72 @@ export type EsimCountryRequirements = {
  */
 export type EsimOfferRequirements = {
   countries: Array<EsimCountryRequirements>;
+};
+
+/**
+ * One new eSIM and its one-time package. Use the accepted checkout price and revision. Top-ups and recurring purchases use their existing individual operations.
+ */
+export type EsimOrderBatchItem = {
+  /**
+   * Offer to purchase.
+   */
+  offer_id: EsimOfferId;
+  /**
+   * Accepted offer revision. A changed revision rejects the entire batch before admission.
+   */
+  offer_revision: number;
+  /**
+   * Accepted one-time price before tax, in the published currency. A changed price rejects the entire batch before admission.
+   */
+  expected_price: Money;
+  /**
+   * Workspace subscriber to assign when this eSIM is delivered. Omit to leave it unassigned.
+   */
+  subscriber_id?: EsimSubscriberId;
+  /**
+   * Display name for the new eSIM.
+   */
+  display_name?: string;
+  /**
+   * Tags for the new eSIM.
+   */
+  tags?: Array<Tag>;
+  /**
+   * Your own key-value data for this eSIM. Maximum 2 KB serialized.
+   */
+  metadata?: {
+    [key: string]: unknown;
+  };
+};
+
+/**
+ * Purchase one-time packages for up to 20 new eSIMs in one confirmed request. Each entry creates a separate order, including repeated identical entries.
+ */
+export type EsimOrderBatchCreate = {
+  /**
+   * Purchases in submission order. All entries are validated and admitted together; provisioning and funding outcomes remain independent.
+   */
+  orders: Array<EsimOrderBatchItem>;
+};
+
+export type EsimOrderBatchId = string;
+
+/**
+ * A group of independently fulfilled eSIM orders. Order position is stable. Read each order for funding, provisioning and any credit; admission does not guarantee delivery.
+ */
+export type EsimOrderBatch = {
+  /**
+   * Batch ID.
+   */
+  id: EsimOrderBatchId;
+  /**
+   * When all orders in the batch were admitted.
+   */
+  created_at: string;
+  /**
+   * Current individual orders, in submission order. Completed orders identify the eSIM and package; failed orders carry their failure and any credit reference.
+   */
+  orders: Array<EsimOrder>;
 };
 
 export type EsimOrderList = {
@@ -46592,6 +46658,24 @@ export type VoiceSipUserCredentialWritable = {
   expires_at: string | null;
 };
 
+export type VoiceDestinationWritable = {
+  /**
+   * Whether your workspace has enabled calling to this country.
+   */
+  enabled: boolean;
+};
+
+export type VoiceDestinationListWritable = {
+  /**
+   * The Voice destination countries, each annotated with your workspace's enabled setting.
+   */
+  data: Array<VoiceDestinationWritable>;
+  /**
+   * Total number of destination countries.
+   */
+  total: number;
+};
+
 /**
  * Supported services for the eSIM. These values describe capabilities; package balances and current eSIM status determine whether service can be used now. Optional phone service can remain `unknown` until a number is assigned. Data packages do not establish call or SMS allowances.
  */
@@ -46844,24 +46928,6 @@ export type VoiceCallTranscriptWritable = {
   evaluated_at: string;
 };
 
-export type VoiceDestinationWritable = {
-  /**
-   * Whether your workspace has enabled calling to this country.
-   */
-  enabled: boolean;
-};
-
-export type VoiceDestinationListWritable = {
-  /**
-   * The Voice destination countries, each annotated with your workspace's enabled setting.
-   */
-  data: Array<VoiceDestinationWritable>;
-  /**
-   * Total number of destination countries.
-   */
-  total: number;
-};
-
 export type EsimZoneListWritable = {
   /**
    * Zones, newest first.
@@ -46922,6 +46988,24 @@ export type EsimOfferListWritable = {
  */
 export type EsimOfferWritable = {
   [key: string]: never;
+};
+
+/**
+ * A group of independently fulfilled eSIM orders. Order position is stable. Read each order for funding, provisioning and any credit; admission does not guarantee delivery.
+ */
+export type EsimOrderBatchWritable = {
+  /**
+   * Batch ID.
+   */
+  id: EsimOrderBatchId;
+  /**
+   * When all orders in the batch were admitted.
+   */
+  created_at: string;
+  /**
+   * Current individual orders, in submission order. Completed orders identify the eSIM and package; failed orders carry their failure and any credit reference.
+   */
+  orders: Array<EsimOrderWritable>;
 };
 
 export type EsimOrderListWritable = {
@@ -97145,6 +97229,153 @@ export type GetEsimOfferRequirementsResponses = {
 
 export type GetEsimOfferRequirementsResponse =
   GetEsimOfferRequirementsResponses[keyof GetEsimOfferRequirementsResponses];
+
+export type CreateEsimOrderBatchData = {
+  body: EsimOrderBatchCreate;
+  headers: {
+    /**
+     * Required client-supplied deduplication key for this write. Reuse it for retries of the same intent. Successful results replay within the configured idempotency window (three hours by default); selected connected-app writes also replay uncertain-write conflicts. Use a new key only after confirming the prior result and beginning a different action.
+     */
+    "Idempotency-Key": string;
+    /**
+     * Workspace context for the request. Required for dashboard authentication and master keys. Workspace keys and access tokens already identify their workspace; send that workspace or omit the header. A different one is rejected.
+     */
+    "X-Workspace-Id"?: string;
+    /**
+     * Organization context for the request. Required for dashboard authentication. An API key or access token carries its own organization, so send either that organization or no header at all; a different one is rejected.
+     */
+    "X-Organization-Id"?: string;
+  };
+  path?: never;
+  query?: never;
+  url: "/v1/esim/order-batches";
+};
+
+export type CreateEsimOrderBatchErrors = {
+  /**
+   * Bad request
+   */
+  400: Error;
+  /**
+   * Authentication required
+   */
+  401: Error;
+  /**
+   * Insufficient permissions
+   */
+  403: Error;
+  /**
+   * Resource not found
+   */
+  404: Error;
+  /**
+   * Resource conflict
+   */
+  409: Error;
+  /**
+   * The request has invalid field values, violates a business rule, or carries a query parameter the endpoint does not declare. Field validation errors use `type: validation_error` and include the affected fields in `details`. Business-rule errors identify the failed rule in `type`.
+   *
+   */
+  422: Error;
+  /**
+   * Rate limit exceeded
+   */
+  429: Error;
+  /**
+   * Internal server error
+   */
+  500: Error;
+  /**
+   * The service is temporarily unavailable. If `Retry-After` is present, wait for that delay before retrying; otherwise, retry with exponential backoff. Reuse the same idempotency key and request when retrying a mutation.
+   *
+   */
+  503: Error;
+};
+
+export type CreateEsimOrderBatchError =
+  CreateEsimOrderBatchErrors[keyof CreateEsimOrderBatchErrors];
+
+export type CreateEsimOrderBatchResponses = {
+  /**
+   * All orders were admitted; funding and provisioning continue independently.
+   */
+  202: EsimOrderBatch;
+};
+
+export type CreateEsimOrderBatchResponse =
+  CreateEsimOrderBatchResponses[keyof CreateEsimOrderBatchResponses];
+
+export type GetEsimOrderBatchData = {
+  body?: never;
+  headers?: {
+    /**
+     * Workspace context for the request. Required for dashboard authentication and master keys. Workspace keys and access tokens already identify their workspace; send that workspace or omit the header. A different one is rejected.
+     */
+    "X-Workspace-Id"?: string;
+    /**
+     * Organization context for the request. Required for dashboard authentication. An API key or access token carries its own organization, so send either that organization or no header at all; a different one is rejected.
+     */
+    "X-Organization-Id"?: string;
+  };
+  path: {
+    /**
+     * eSIM order batch ID.
+     */
+    batch_id: EsimOrderBatchId;
+  };
+  query?: never;
+  url: "/v1/esim/order-batches/{batch_id}";
+};
+
+export type GetEsimOrderBatchErrors = {
+  /**
+   * Bad request
+   */
+  400: Error;
+  /**
+   * Authentication required
+   */
+  401: Error;
+  /**
+   * Insufficient permissions
+   */
+  403: Error;
+  /**
+   * Resource not found
+   */
+  404: Error;
+  /**
+   * The request has invalid field values, violates a business rule, or carries a query parameter the endpoint does not declare. Field validation errors use `type: validation_error` and include the affected fields in `details`. Business-rule errors identify the failed rule in `type`.
+   *
+   */
+  422: Error;
+  /**
+   * Rate limit exceeded
+   */
+  429: Error;
+  /**
+   * Internal server error
+   */
+  500: Error;
+  /**
+   * The service is temporarily unavailable. If `Retry-After` is present, wait for that delay before retrying; otherwise, retry with exponential backoff. Reuse the same idempotency key and request when retrying a mutation.
+   *
+   */
+  503: Error;
+};
+
+export type GetEsimOrderBatchError =
+  GetEsimOrderBatchErrors[keyof GetEsimOrderBatchErrors];
+
+export type GetEsimOrderBatchResponses = {
+  /**
+   * The batch and current individual order outcomes.
+   */
+  200: EsimOrderBatch;
+};
+
+export type GetEsimOrderBatchResponse =
+  GetEsimOrderBatchResponses[keyof GetEsimOrderBatchResponses];
 
 export type ListEsimOrdersData = {
   body?: never;

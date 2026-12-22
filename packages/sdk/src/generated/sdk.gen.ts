@@ -139,6 +139,9 @@ import type {
   CreateEsimInstallLinkData,
   CreateEsimInstallLinkErrors,
   CreateEsimInstallLinkResponses,
+  CreateEsimOrderBatchData,
+  CreateEsimOrderBatchErrors,
+  CreateEsimOrderBatchResponses,
   CreateEsimOrderData,
   CreateEsimOrderErrors,
   CreateEsimOrderResponses,
@@ -786,6 +789,9 @@ import type {
   GetEsimOfferRequirementsErrors,
   GetEsimOfferRequirementsResponses,
   GetEsimOfferResponses,
+  GetEsimOrderBatchData,
+  GetEsimOrderBatchErrors,
+  GetEsimOrderBatchResponses,
   GetEsimOrderData,
   GetEsimOrderErrors,
   GetEsimOrderResponses,
@@ -21951,6 +21957,73 @@ export const getEsimOfferRequirements = <ThrowOnError extends boolean = false>(
       },
     ],
     url: "/v1/esim/offers/{offer_id}/requirements",
+    ...options,
+  });
+
+/**
+ * Order a batch of eSIMs
+ *
+ * Purchase one-time packages for up to 20 new eSIMs. Include the accepted `offer_revision` and `expected_price` for every item. All items are validated and stored together before any is charged. The batch shares the existing organization eSIM allowance and workspace in-flight order limit; insufficient capacity rejects the whole batch.
+ *
+ * CLI and MCP callers receive one browser confirmation for the entire request. Each item becomes a separate order with its own charge, provisioning outcome and any credit. Some orders can complete while others fail or wait for funds. HTTP `202` means the batch was accepted, not that any eSIM is ready.
+ *
+ * Keep the batch ID and poll [Get an eSIM order batch](/docs/api/reference/get-esim-order-batch). Retry a lost create response with the same `Idempotency-Key` and the exact same request body. For three hours, the response cache returns the original accepted response; use GET for current order states. After that window, the durable batch key still recovers the original orders for the same purchase intent, even after provisioning. To buy another batch, use a new key. Deliver installation details separately after each order completes.
+ *
+ */
+export const createEsimOrderBatch = <ThrowOnError extends boolean = false>(
+  options: Options<CreateEsimOrderBatchData, ThrowOnError>,
+): RequestResult<
+  CreateEsimOrderBatchResponses,
+  CreateEsimOrderBatchErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    CreateEsimOrderBatchResponses,
+    CreateEsimOrderBatchErrors,
+    ThrowOnError
+  >({
+    security: [
+      { scheme: "bearer", type: "http" },
+      {
+        in: "cookie",
+        name: "bird_session",
+        type: "apiKey",
+      },
+    ],
+    url: "/v1/esim/order-batches",
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...options.headers,
+    },
+  });
+
+/**
+ * Get an eSIM order batch
+ *
+ * Returns the current orders in submission order. Poll until every order is completed or failed. A completed order identifies its eSIM and package; inspect a failed order for any pending or issued credit.
+ */
+export const getEsimOrderBatch = <ThrowOnError extends boolean = false>(
+  options: Options<GetEsimOrderBatchData, ThrowOnError>,
+): RequestResult<
+  GetEsimOrderBatchResponses,
+  GetEsimOrderBatchErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    GetEsimOrderBatchResponses,
+    GetEsimOrderBatchErrors,
+    ThrowOnError
+  >({
+    security: [
+      { scheme: "bearer", type: "http" },
+      {
+        in: "cookie",
+        name: "bird_session",
+        type: "apiKey",
+      },
+    ],
+    url: "/v1/esim/order-batches/{batch_id}",
     ...options,
   });
 

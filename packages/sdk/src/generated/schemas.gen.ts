@@ -66448,6 +66448,234 @@ export const VoiceSIPUserCredentialSchema = {
   },
 } as const;
 
+export const VoiceDestinationDailySpendLimitSchema = {
+  type: "object",
+  additionalProperties: false,
+  required: ["limit", "used", "remaining", "resets_at"],
+  properties: {
+    limit: {
+      allOf: [
+        {
+          $ref: "#/components/schemas/Money",
+        },
+      ],
+      description:
+        "The most your workspace can spend on calls to this country each day, in your organization's wallet currency. Calls are also held to the workspace's own daily limit, and whichever is reached first refuses the call.\n",
+    },
+    used: {
+      oneOf: [
+        {
+          $ref: "#/components/schemas/Money",
+        },
+        {
+          type: "null",
+        },
+      ],
+      description:
+        "Used toward today's limit for this country, including calls in progress. A call counts its expected cost when it starts; the part it did not use returns when it is billed. Null when today's usage cannot be read right now; the limit is still enforced.\n",
+    },
+    remaining: {
+      oneOf: [
+        {
+          $ref: "#/components/schemas/Money",
+        },
+        {
+          type: "null",
+        },
+      ],
+      description:
+        "What is left of this country's limit today, never below zero. Null when today's usage cannot be read.",
+    },
+    resets_at: {
+      type: "string",
+      format: "date-time",
+      minLength: 1,
+      description: "When usage resets to zero, at midnight UTC.",
+      example: "2026-10-09T00:00:00Z",
+    },
+  },
+} as const;
+
+export const VoiceDestinationSchema = {
+  type: "object",
+  additionalProperties: false,
+  required: [
+    "country_code",
+    "country_name",
+    "enabled",
+    "status",
+    "high_risk_destination",
+    "daily_spend_limit",
+  ],
+  properties: {
+    country_code: {
+      allOf: [
+        {
+          $ref: "#/components/schemas/CountryCode",
+        },
+      ],
+      readOnly: true,
+    },
+    country_name: {
+      type: "string",
+      minLength: 1,
+      description: "Full English country name.",
+      example: "Netherlands",
+      readOnly: true,
+    },
+    dial_code: {
+      type: "string",
+      description:
+        "International dialling prefix, without the leading plus. Absent for countries that have none.",
+      example: "31",
+      readOnly: true,
+    },
+    region: {
+      allOf: [
+        {
+          $ref: "#/components/schemas/DestinationRegion",
+        },
+      ],
+      readOnly: true,
+    },
+    super_region: {
+      allOf: [
+        {
+          $ref: "#/components/schemas/DestinationSuperRegion",
+        },
+      ],
+      readOnly: true,
+    },
+    enabled: {
+      type: "boolean",
+      description:
+        "Whether your workspace has enabled calling to this country.",
+    },
+    status: {
+      type: "string",
+      minLength: 1,
+      "x-extensible-enum": ["available", "not_supported"],
+      description:
+        "This country's Voice callability at the destination level, independent of your enabled setting. `available` means we place calls there; `not_supported` means we do not.\n",
+      readOnly: true,
+    },
+    high_risk_destination: {
+      type: "boolean",
+      description:
+        "Whether we treat this country as a high-risk calling destination.",
+      readOnly: true,
+    },
+    daily_spend_limit: {
+      oneOf: [
+        {
+          $ref: "#/components/schemas/VoiceDestinationDailySpendLimit",
+        },
+        {
+          type: "null",
+        },
+      ],
+      description:
+        "Your workspace's daily spend limit for calls to this country and today's usage toward it. It applies whether or not the country is enabled, including to verification calls. Null when you have not set one, before your organization has a wallet, or while your wallet currency cannot be read; a limit you set is still enforced then.\n",
+      readOnly: true,
+    },
+  },
+} as const;
+
+export const VoiceDestinationListSchema = {
+  type: "object",
+  additionalProperties: false,
+  required: ["data", "total"],
+  properties: {
+    data: {
+      type: "array",
+      items: {
+        $ref: "#/components/schemas/VoiceDestination",
+      },
+      description:
+        "The Voice destination countries, each annotated with your workspace's enabled setting.",
+    },
+    total: {
+      type: "integer",
+      format: "int64",
+      description: "Total number of destination countries.",
+    },
+  },
+} as const;
+
+export const VoiceDestinationDailySpendLimitUpdateSchema = {
+  type: "object",
+  description:
+    "Sets or removes this country's daily spend limit; omit it to leave the limit unchanged. Once today's spend reaches the limit, new calls to the country are refused, verification calls included, whether or not it is enabled; a call already in progress is not cut off, so spend can pass the limit by what that call costs.\n",
+  additionalProperties: false,
+  required: ["limit"],
+  properties: {
+    limit: {
+      oneOf: [
+        {
+          $ref: "#/components/schemas/Money",
+        },
+        {
+          type: "null",
+        },
+      ],
+      description:
+        "The daily spend limit for calls to this country, in your organization's wallet currency, from zero up to the workspace's `max_limit` in Voice settings, with at most six decimal places. Setting an amount needs an organization wallet; removing one does not. Null removes it, so only the workspace's daily limit applies.\n",
+    },
+  },
+} as const;
+
+export const DestinationSettingSchema = {
+  type: "object",
+  additionalProperties: false,
+  required: ["country_code"],
+  properties: {
+    country_code: {
+      $ref: "#/components/schemas/CountryCode",
+    },
+    enabled: {
+      type: "boolean",
+      description:
+        "Whether to enable (`true`) or disable (`false`) this destination country. Omit it to leave the country's enabled setting unchanged.\n",
+      example: true,
+    },
+    daily_spend_limit: {
+      $ref: "#/components/schemas/VoiceDestinationDailySpendLimitUpdate",
+    },
+  },
+} as const;
+
+export const VoiceDestinationsUpdateSchema = {
+  type: "object",
+  additionalProperties: false,
+  required: ["destinations"],
+  properties: {
+    destinations: {
+      type: "array",
+      items: {
+        $ref: "#/components/schemas/DestinationSetting",
+      },
+      description:
+        "The destination countries to change. Only the countries listed here change, and only the fields you send; anything else keeps its current setting. A country listed more than once takes its last `enabled`, but may set or remove `daily_spend_limit` only once. A limit can be set only on a country the Voice service supports; removing one accepts any country code. Otherwise the request is rejected and nothing changes.\n",
+      example: [
+        {
+          country_code: "NL",
+          enabled: true,
+        },
+        {
+          country_code: "GB",
+          enabled: false,
+          daily_spend_limit: {
+            limit: {
+              amount: "25.00",
+              currency_code: "EUR",
+            },
+          },
+        },
+      ],
+    },
+  },
+} as const;
+
 export const EsimZoneIDSchema = {
   type: "string",
   minLength: 1,
@@ -68514,234 +68742,6 @@ export const VoiceCallTranscriptSchema = {
   },
 } as const;
 
-export const VoiceDestinationDailySpendLimitSchema = {
-  type: "object",
-  additionalProperties: false,
-  required: ["limit", "used", "remaining", "resets_at"],
-  properties: {
-    limit: {
-      allOf: [
-        {
-          $ref: "#/components/schemas/Money",
-        },
-      ],
-      description:
-        "The most your workspace can spend on calls to this country each day, in your organization's wallet currency. Calls are also held to the workspace's own daily limit, and whichever is reached first refuses the call.\n",
-    },
-    used: {
-      oneOf: [
-        {
-          $ref: "#/components/schemas/Money",
-        },
-        {
-          type: "null",
-        },
-      ],
-      description:
-        "Used toward today's limit for this country, including calls in progress. A call counts its expected cost when it starts; the part it did not use returns when it is billed. Null when today's usage cannot be read right now; the limit is still enforced.\n",
-    },
-    remaining: {
-      oneOf: [
-        {
-          $ref: "#/components/schemas/Money",
-        },
-        {
-          type: "null",
-        },
-      ],
-      description:
-        "What is left of this country's limit today, never below zero. Null when today's usage cannot be read.",
-    },
-    resets_at: {
-      type: "string",
-      format: "date-time",
-      minLength: 1,
-      description: "When usage resets to zero, at midnight UTC.",
-      example: "2026-10-09T00:00:00Z",
-    },
-  },
-} as const;
-
-export const VoiceDestinationSchema = {
-  type: "object",
-  additionalProperties: false,
-  required: [
-    "country_code",
-    "country_name",
-    "enabled",
-    "status",
-    "high_risk_destination",
-    "daily_spend_limit",
-  ],
-  properties: {
-    country_code: {
-      allOf: [
-        {
-          $ref: "#/components/schemas/CountryCode",
-        },
-      ],
-      readOnly: true,
-    },
-    country_name: {
-      type: "string",
-      minLength: 1,
-      description: "Full English country name.",
-      example: "Netherlands",
-      readOnly: true,
-    },
-    dial_code: {
-      type: "string",
-      description:
-        "International dialling prefix, without the leading plus. Absent for countries that have none.",
-      example: "31",
-      readOnly: true,
-    },
-    region: {
-      allOf: [
-        {
-          $ref: "#/components/schemas/DestinationRegion",
-        },
-      ],
-      readOnly: true,
-    },
-    super_region: {
-      allOf: [
-        {
-          $ref: "#/components/schemas/DestinationSuperRegion",
-        },
-      ],
-      readOnly: true,
-    },
-    enabled: {
-      type: "boolean",
-      description:
-        "Whether your workspace has enabled calling to this country.",
-    },
-    status: {
-      type: "string",
-      minLength: 1,
-      "x-extensible-enum": ["available", "not_supported"],
-      description:
-        "This country's Voice callability at the destination level, independent of your enabled setting. `available` means we place calls there; `not_supported` means we do not.\n",
-      readOnly: true,
-    },
-    high_risk_destination: {
-      type: "boolean",
-      description:
-        "Whether we treat this country as a high-risk calling destination.",
-      readOnly: true,
-    },
-    daily_spend_limit: {
-      oneOf: [
-        {
-          $ref: "#/components/schemas/VoiceDestinationDailySpendLimit",
-        },
-        {
-          type: "null",
-        },
-      ],
-      description:
-        "Your workspace's daily spend limit for calls to this country and today's usage toward it. It applies whether or not the country is enabled, including to verification calls. Null when you have not set one, before your organization has a wallet, or while your wallet currency cannot be read; a limit you set is still enforced then.\n",
-      readOnly: true,
-    },
-  },
-} as const;
-
-export const VoiceDestinationListSchema = {
-  type: "object",
-  additionalProperties: false,
-  required: ["data", "total"],
-  properties: {
-    data: {
-      type: "array",
-      items: {
-        $ref: "#/components/schemas/VoiceDestination",
-      },
-      description:
-        "The Voice destination countries, each annotated with your workspace's enabled setting.",
-    },
-    total: {
-      type: "integer",
-      format: "int64",
-      description: "Total number of destination countries.",
-    },
-  },
-} as const;
-
-export const VoiceDestinationDailySpendLimitUpdateSchema = {
-  type: "object",
-  description:
-    "Sets or removes this country's daily spend limit; omit it to leave the limit unchanged. Once today's spend reaches the limit, new calls to the country are refused, verification calls included, whether or not it is enabled; a call already in progress is not cut off, so spend can pass the limit by what that call costs.\n",
-  additionalProperties: false,
-  required: ["limit"],
-  properties: {
-    limit: {
-      oneOf: [
-        {
-          $ref: "#/components/schemas/Money",
-        },
-        {
-          type: "null",
-        },
-      ],
-      description:
-        "The daily spend limit for calls to this country, in your organization's wallet currency, from zero up to the workspace's `max_limit` in Voice settings, with at most six decimal places. Setting an amount needs an organization wallet; removing one does not. Null removes it, so only the workspace's daily limit applies.\n",
-    },
-  },
-} as const;
-
-export const DestinationSettingSchema = {
-  type: "object",
-  additionalProperties: false,
-  required: ["country_code"],
-  properties: {
-    country_code: {
-      $ref: "#/components/schemas/CountryCode",
-    },
-    enabled: {
-      type: "boolean",
-      description:
-        "Whether to enable (`true`) or disable (`false`) this destination country. Omit it to leave the country's enabled setting unchanged.\n",
-      example: true,
-    },
-    daily_spend_limit: {
-      $ref: "#/components/schemas/VoiceDestinationDailySpendLimitUpdate",
-    },
-  },
-} as const;
-
-export const VoiceDestinationsUpdateSchema = {
-  type: "object",
-  additionalProperties: false,
-  required: ["destinations"],
-  properties: {
-    destinations: {
-      type: "array",
-      items: {
-        $ref: "#/components/schemas/DestinationSetting",
-      },
-      description:
-        "The destination countries to change. Only the countries listed here change, and only the fields you send; anything else keeps its current setting. A country listed more than once takes its last `enabled`, but may set or remove `daily_spend_limit` only once. A limit can be set only on a country the Voice service supports; removing one accepts any country code. Otherwise the request is rejected and nothing changes.\n",
-      example: [
-        {
-          country_code: "NL",
-          enabled: true,
-        },
-        {
-          country_code: "GB",
-          enabled: false,
-          daily_spend_limit: {
-            limit: {
-              amount: "25.00",
-              currency_code: "EUR",
-            },
-          },
-        },
-      ],
-    },
-  },
-} as const;
-
 export const EsimZoneSortFieldSchema = {
   type: "string",
   enum: ["created_at"],
@@ -69273,6 +69273,135 @@ export const EsimOfferRequirementsSchema = {
   },
   description:
     "Identification guidance for the countries covered by the offer. You collect and validate the information; this response does not verify a person or authorize a purchase.",
+} as const;
+
+export const EsimOrderBatchItemSchema = {
+  type: "object",
+  additionalProperties: false,
+  description:
+    "One new eSIM and its one-time package. Use the accepted checkout price and revision. Top-ups and recurring purchases use their existing individual operations.",
+  required: ["offer_id", "offer_revision", "expected_price"],
+  properties: {
+    offer_id: {
+      $ref: "#/components/schemas/EsimOfferID",
+      description: "Offer to purchase.",
+    },
+    offer_revision: {
+      type: "integer",
+      minimum: 1,
+      example: 3,
+      description:
+        "Accepted offer revision. A changed revision rejects the entire batch before admission.",
+    },
+    expected_price: {
+      $ref: "#/components/schemas/Money",
+      description:
+        "Accepted one-time price before tax, in the published currency. A changed price rejects the entire batch before admission.",
+    },
+    subscriber_id: {
+      $ref: "#/components/schemas/EsimSubscriberID",
+      description:
+        "Workspace subscriber to assign when this eSIM is delivered. Omit to leave it unassigned.",
+    },
+    display_name: {
+      type: "string",
+      maxLength: 120,
+      description: "Display name for the new eSIM.",
+    },
+    tags: {
+      type: "array",
+      maxItems: 20,
+      items: {
+        $ref: "#/components/schemas/Tag",
+      },
+      description: "Tags for the new eSIM.",
+    },
+    metadata: {
+      type: "object",
+      additionalProperties: true,
+      description:
+        "Your own key-value data for this eSIM. Maximum 2 KB serialized.",
+    },
+  },
+} as const;
+
+export const EsimOrderBatchCreateSchema = {
+  type: "object",
+  additionalProperties: false,
+  description:
+    "Purchase one-time packages for up to 20 new eSIMs in one confirmed request. Each entry creates a separate order, including repeated identical entries.",
+  required: ["orders"],
+  properties: {
+    orders: {
+      type: "array",
+      minItems: 1,
+      maxItems: 20,
+      items: {
+        $ref: "#/components/schemas/EsimOrderBatchItem",
+      },
+      description:
+        "Purchases in submission order. All entries are validated and admitted together; provisioning and funding outcomes remain independent.",
+    },
+  },
+  example: {
+    orders: [
+      {
+        offer_id: "eof_01krdgeqcxet5s7t44vh8rt9mg",
+        offer_revision: 3,
+        expected_price: {
+          amount: "12.50",
+          currency_code: "EUR",
+        },
+        display_name: "Traveler 1",
+      },
+      {
+        offer_id: "eof_01krdgeqcxet5s7t44vh8rt9mg",
+        offer_revision: 3,
+        expected_price: {
+          amount: "12.50",
+          currency_code: "EUR",
+        },
+        display_name: "Traveler 2",
+      },
+    ],
+  },
+} as const;
+
+export const EsimOrderBatchIDSchema = {
+  type: "string",
+  minLength: 1,
+  pattern: "^eob_[0-9a-hjkmnp-tv-z]{26}$",
+  example: "eob_01krdgeqcxet5s7t44vh8rt9mg",
+} as const;
+
+export const EsimOrderBatchSchema = {
+  type: "object",
+  additionalProperties: false,
+  description:
+    "A group of independently fulfilled eSIM orders. Order position is stable. Read each order for funding, provisioning and any credit; admission does not guarantee delivery.",
+  required: ["id", "created_at", "orders"],
+  properties: {
+    id: {
+      $ref: "#/components/schemas/EsimOrderBatchID",
+      description: "Batch ID.",
+    },
+    created_at: {
+      type: "string",
+      format: "date-time",
+      minLength: 1,
+      description: "When all orders in the batch were admitted.",
+    },
+    orders: {
+      type: "array",
+      minItems: 1,
+      maxItems: 20,
+      items: {
+        $ref: "#/components/schemas/EsimOrder",
+      },
+      description:
+        "Current individual orders, in submission order. Completed orders identify the eSIM and package; failed orders carry their failure and any credit reference.",
+    },
+  },
 } as const;
 
 export const EsimOrderListSchema = {
@@ -86704,6 +86833,40 @@ export const VoiceSIPUserCredentialWritableSchema = {
   },
 } as const;
 
+export const VoiceDestinationWritableSchema = {
+  type: "object",
+  additionalProperties: false,
+  required: ["enabled"],
+  properties: {
+    enabled: {
+      type: "boolean",
+      description:
+        "Whether your workspace has enabled calling to this country.",
+    },
+  },
+} as const;
+
+export const VoiceDestinationListWritableSchema = {
+  type: "object",
+  additionalProperties: false,
+  required: ["data", "total"],
+  properties: {
+    data: {
+      type: "array",
+      items: {
+        $ref: "#/components/schemas/VoiceDestinationWritable",
+      },
+      description:
+        "The Voice destination countries, each annotated with your workspace's enabled setting.",
+    },
+    total: {
+      type: "integer",
+      format: "int64",
+      description: "Total number of destination countries.",
+    },
+  },
+} as const;
+
 export const EsimServiceCapabilitiesWritableSchema = {
   type: "object",
   additionalProperties: false,
@@ -87163,40 +87326,6 @@ export const VoiceCallTranscriptWritableSchema = {
   },
 } as const;
 
-export const VoiceDestinationWritableSchema = {
-  type: "object",
-  additionalProperties: false,
-  required: ["enabled"],
-  properties: {
-    enabled: {
-      type: "boolean",
-      description:
-        "Whether your workspace has enabled calling to this country.",
-    },
-  },
-} as const;
-
-export const VoiceDestinationListWritableSchema = {
-  type: "object",
-  additionalProperties: false,
-  required: ["data", "total"],
-  properties: {
-    data: {
-      type: "array",
-      items: {
-        $ref: "#/components/schemas/VoiceDestinationWritable",
-      },
-      description:
-        "The Voice destination countries, each annotated with your workspace's enabled setting.",
-    },
-    total: {
-      type: "integer",
-      format: "int64",
-      description: "Total number of destination countries.",
-    },
-  },
-} as const;
-
 export const EsimZoneListWritableSchema = {
   allOf: [
     {
@@ -87302,6 +87431,36 @@ export const EsimOfferWritableSchema = {
   additionalProperties: false,
   description:
     "A purchasable offer from the curated catalog: the commercial terms for prepaid data in one coverage zone, priced as your workspace is billed. The coverage itself lives on the referenced zone, shared by every offer selling the same footprint.\n",
+} as const;
+
+export const EsimOrderBatchWritableSchema = {
+  type: "object",
+  additionalProperties: false,
+  description:
+    "A group of independently fulfilled eSIM orders. Order position is stable. Read each order for funding, provisioning and any credit; admission does not guarantee delivery.",
+  required: ["id", "created_at", "orders"],
+  properties: {
+    id: {
+      $ref: "#/components/schemas/EsimOrderBatchID",
+      description: "Batch ID.",
+    },
+    created_at: {
+      type: "string",
+      format: "date-time",
+      minLength: 1,
+      description: "When all orders in the batch were admitted.",
+    },
+    orders: {
+      type: "array",
+      minItems: 1,
+      maxItems: 20,
+      items: {
+        $ref: "#/components/schemas/EsimOrderWritable",
+      },
+      description:
+        "Current individual orders, in submission order. Completed orders identify the eSIM and package; failed orders carry their failure and any credit reference.",
+    },
+  },
 } as const;
 
 export const EsimOrderListWritableSchema = {

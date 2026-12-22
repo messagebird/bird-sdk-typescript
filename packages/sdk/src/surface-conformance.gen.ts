@@ -147,6 +147,7 @@ export type _AmbTemplatesVersions = Pick<BirdClient["amb"]["templates"]["version
 export type _AmbTemplatesVersionsLanguages = Pick<BirdClient["amb"]["templates"]["versions"]["languages"], "list" | "get">;
 export type _EsimZones = Pick<BirdClient["esim"]["zones"], "list" | "get">;
 export type _EsimOffers = Pick<BirdClient["esim"]["offers"], "list" | "get" | "requirements" | "checkoutOptions" | "recurrence">;
+export type _EsimOrdersBatches = Pick<BirdClient["esim"]["orders"]["batches"], "create" | "get">;
 export type _EsimOrders = Pick<BirdClient["esim"]["orders"], "create" | "list" | "get" | "cancel">;
 export type _Esim = Pick<BirdClient["esim"], "list" | "get" | "update" | "release" | "suspend" | "resume" | "compatibleOffers">;
 export type _EsimCredentials = Pick<BirdClient["esim"]["credentials"], "get" | "deliver">;
