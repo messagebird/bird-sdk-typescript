@@ -7354,13 +7354,13 @@ export type SmsError = {
  * - `high`: Strong indicators of SMS pumping or rapid recipient velocity.
  * - `medium`: Moderate destination risk or elevated recipient velocity.
  * - `low`: Assessed with clean traffic or weak historical destination signals.
- * - `unknown`: Bird could not assess the message or no assessment ran, including synchronous `202 Accepted` responses, non-authentication messages, messages predating fraud scoring, and sends where velocity evidence was unavailable and no independent destination risk signal applied. Treat an omitted `fraud` object on a replayed pre-upgrade outbound response or event the same way. An `unknown` assessment does not establish that the message is safe.
+ * - `unknown`: Bird could not assess the message or no assessment ran, including synchronous `202 Accepted` responses, non-authentication messages, messages predating fraud scoring, and sends where velocity evidence was unavailable and no independent destination risk signal applied. Treat an omitted `fraud` object on a replayed outbound response or event predating fraud scoring the same way. An `unknown` assessment does not establish that the message is safe.
  *
  */
 export type SmsFraudCategory = "high" | "medium" | "low" | "unknown";
 
 /**
- * Fraud risk assessment recorded for an outbound SMS message when Bird processes the send. The assessment is frozen once recorded and is independent of delivery or enforcement outcomes: check the message `status` and error code to see whether Bird rejected or delivered the send. Bird currently returns `category: unknown`, `score: -1`, and `reason: null` for every outbound message while fraud scoring rolls out. An `unknown` assessment does not establish that a message is safe.
+ * Fraud risk assessment recorded for an outbound SMS message when Bird processes the send. Authentication messages are assessed asynchronously during processing. Synchronous `202 Accepted` responses and non-authentication messages return `category: unknown`, `score: -1`, and `reason: null`. The assessment is frozen once recorded and is independent of delivery or enforcement outcomes. Check the message `status` and error code to see whether Bird rejected or delivered the send. An `unknown` assessment does not establish that a message is safe.
  *
  */
 export type SmsFraud = {
@@ -7534,7 +7534,7 @@ export type SmsMessage = {
    */
   last_error?: SmsError;
   /**
-   * Fraud risk assessment for an outbound message, frozen when Bird processes the send. Check `status` and `last_error.code` for delivery and enforcement outcomes. Bird currently returns `category: unknown`, `score: -1`, and `reason: null` for every outbound message while fraud scoring rolls out; a cached pre-upgrade idempotency replay can omit `fraud`. Absent on inbound messages.
+   * Fraud risk assessment for an outbound message, frozen when Bird processes the send. Authentication messages are assessed during processing. Synchronous `202 Accepted` responses and non-authentication messages return `category: unknown`, `score: -1`, and `reason: null`. Check `status` and `last_error.code` for delivery and enforcement outcomes. A cached idempotency replay predating fraud scoring can omit `fraud`. Absent on inbound messages.
    *
    */
   readonly fraud?: SmsFraud;
@@ -21672,6 +21672,24 @@ export type EmailInboxInsightsSeedTestProvider = {
 };
 
 /**
+ * Where the most seed messages landed in spam in one test, by count.
+ */
+export type EmailInboxInsightsSeedSpamConcentration = {
+  /**
+   * Number of seed messages that landed in spam across all providers in this test.
+   */
+  total_spam_seeds: number;
+  /**
+   * Number of spam placements at each provider in `top_providers`. Zero if no messages landed in spam.
+   */
+  top_provider_spam_seeds: number;
+  /**
+   * Providers with the most spam placements, sorted by identifier. Empty if no messages landed in spam.
+   */
+  top_providers: Array<EmailInboxInsightsMailboxProvider>;
+};
+
+/**
  * The per-provider grid for one seed test.
  */
 export type EmailInboxInsightsSeedTestProviders = {
@@ -21680,6 +21698,11 @@ export type EmailInboxInsightsSeedTestProviders = {
    */
   readonly items: Array<EmailInboxInsightsSeedTestProvider>;
   readonly status: EmailInboxInsightsSectionStatus;
+  /**
+   * Providers with the most spam placements across this test. Present when the provider status is `ok` and at least one message reached an inbox or spam folder. If all observed messages reached inboxes, the counts are zero and the provider list is empty.
+   *
+   */
+  readonly spam_concentration?: EmailInboxInsightsSeedSpamConcentration;
 };
 
 /**
@@ -31134,7 +31157,7 @@ export type EventSmsBase = {
    */
   cost_center?: string;
   /**
-   * Fraud risk assessment for this outbound message, frozen when Bird processed the send. Check the event type and `error.code` for delivery and enforcement outcomes. Bird currently returns `category: unknown`, `score: -1`, and `reason: null` for every outbound message while fraud scoring rolls out. Absent on replayed historical events predating fraud scoring.
+   * Fraud risk assessment for this outbound message, frozen when Bird processed the send. Authentication messages are assessed during processing. Non-authentication messages return `category: unknown`, `score: -1`, and `reason: null`. Check the event type and `error.code` for delivery and enforcement outcomes. Absent on replayed historical events predating fraud scoring.
    *
    */
   readonly fraud?: SmsFraud;
@@ -33618,6 +33641,29 @@ export type BillingItemizedExportDownloadResponse = {
 export type BillingPriceIncrement = string;
 
 /**
+ * The operator one mobile network is grouped under when the network rows of the SMS and MMS rate cards are shown by operator.
+ *
+ */
+export type BillingOperatorNetwork = {
+  /**
+   * The mobile network, as its MCC and MNC digits, the same as on the SMS and MMS rate rows.
+   */
+  mcc_mnc: string;
+  /**
+   * The slug of the operator the network is grouped under.
+   */
+  operator: string;
+  /**
+   * The operator's display name. Every network of one operator carries the same name.
+   */
+  name: string;
+};
+
+export type BillingOperatorNetworkList = {
+  data: Array<BillingOperatorNetwork>;
+};
+
+/**
  * Physical type of a phone number. A `uifn` is a universal international freephone number (+800): it belongs to no country, so its `country_code` is `XX`, and it receives voice calls only. New number types may be added over time, so treat unrecognized values as supported types rather than errors.
  */
 export type NumberType =
@@ -34706,29 +34752,6 @@ export type BillingWhatsAppCallingInboundRate = {
 export type BillingWhatsAppCallingInboundRateList = {
   data: Array<BillingWhatsAppCallingInboundRate>;
 } & ListEnvelope;
-
-/**
- * The operator one mobile network is grouped under when the network rows of the SMS and MMS rate cards are shown by operator.
- *
- */
-export type BillingOperatorNetwork = {
-  /**
-   * The mobile network, as its MCC and MNC digits, the same as on the SMS and MMS rate rows.
-   */
-  mcc_mnc: string;
-  /**
-   * The slug of the operator the network is grouped under.
-   */
-  operator: string;
-  /**
-   * The operator's display name. Every network of one operator carries the same name.
-   */
-  name: string;
-};
-
-export type BillingOperatorNetworkList = {
-  data: Array<BillingOperatorNetwork>;
-};
 
 /**
  * Automatic collection state:
@@ -40050,7 +40073,7 @@ export type SmsErrorWritable = {
 } | null;
 
 /**
- * Fraud risk assessment recorded for an outbound SMS message when Bird processes the send. The assessment is frozen once recorded and is independent of delivery or enforcement outcomes: check the message `status` and error code to see whether Bird rejected or delivered the send. Bird currently returns `category: unknown`, `score: -1`, and `reason: null` for every outbound message while fraud scoring rolls out. An `unknown` assessment does not establish that a message is safe.
+ * Fraud risk assessment recorded for an outbound SMS message when Bird processes the send. Authentication messages are assessed asynchronously during processing. Synchronous `202 Accepted` responses and non-authentication messages return `category: unknown`, `score: -1`, and `reason: null`. The assessment is frozen once recorded and is independent of delivery or enforcement outcomes. Check the message `status` and error code to see whether Bird rejected or delivered the send. An `unknown` assessment does not establish that a message is safe.
  *
  */
 export type SmsFraudWritable = {
@@ -42397,10 +42420,35 @@ export type AutomaticSeedingSourceListWritable = {
 } & ListEnvelopeWithTotal;
 
 /**
+ * Where the most seed messages landed in spam in one test, by count.
+ */
+export type EmailInboxInsightsSeedSpamConcentrationWritable = {
+  /**
+   * Number of seed messages that landed in spam across all providers in this test.
+   */
+  total_spam_seeds: number;
+  /**
+   * Number of spam placements at each provider in `top_providers`. Zero if no messages landed in spam.
+   */
+  top_provider_spam_seeds: number;
+  /**
+   * Providers with the most spam placements, sorted by identifier. Empty if no messages landed in spam.
+   */
+  top_providers: Array<unknown>;
+};
+
+/**
+ * The per-provider grid for one seed test.
+ */
+export type EmailInboxInsightsSeedTestProvidersWritable = {
+  [key: string]: never;
+};
+
+/**
  * One seed test with its full results.
  */
 export type EmailInboxInsightsSeedTestDetailWritable = {
-  [key: string]: unknown;
+  providers: EmailInboxInsightsSeedTestProvidersWritable;
 };
 
 /**

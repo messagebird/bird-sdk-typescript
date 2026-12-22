@@ -12912,7 +12912,7 @@ export const SMSFraudCategorySchema = {
   type: "string",
   enum: ["high", "medium", "low", "unknown"],
   description:
-    "Fraud risk tier for an outbound SMS message.\n\n- `high`: Strong indicators of SMS pumping or rapid recipient velocity.\n- `medium`: Moderate destination risk or elevated recipient velocity.\n- `low`: Assessed with clean traffic or weak historical destination signals.\n- `unknown`: Bird could not assess the message or no assessment ran, including synchronous `202 Accepted` responses, non-authentication messages, messages predating fraud scoring, and sends where velocity evidence was unavailable and no independent destination risk signal applied. Treat an omitted `fraud` object on a replayed pre-upgrade outbound response or event the same way. An `unknown` assessment does not establish that the message is safe.\n",
+    "Fraud risk tier for an outbound SMS message.\n\n- `high`: Strong indicators of SMS pumping or rapid recipient velocity.\n- `medium`: Moderate destination risk or elevated recipient velocity.\n- `low`: Assessed with clean traffic or weak historical destination signals.\n- `unknown`: Bird could not assess the message or no assessment ran, including synchronous `202 Accepted` responses, non-authentication messages, messages predating fraud scoring, and sends where velocity evidence was unavailable and no independent destination risk signal applied. Treat an omitted `fraud` object on a replayed outbound response or event predating fraud scoring the same way. An `unknown` assessment does not establish that the message is safe.\n",
 } as const;
 
 export const SMSFraudSchema = {
@@ -12921,7 +12921,7 @@ export const SMSFraudSchema = {
   readOnly: true,
   required: ["category", "score", "reason"],
   description:
-    "Fraud risk assessment recorded for an outbound SMS message when Bird processes the send. The assessment is frozen once recorded and is independent of delivery or enforcement outcomes: check the message `status` and error code to see whether Bird rejected or delivered the send. Bird currently returns `category: unknown`, `score: -1`, and `reason: null` for every outbound message while fraud scoring rolls out. An `unknown` assessment does not establish that a message is safe.\n",
+    "Fraud risk assessment recorded for an outbound SMS message when Bird processes the send. Authentication messages are assessed asynchronously during processing. Synchronous `202 Accepted` responses and non-authentication messages return `category: unknown`, `score: -1`, and `reason: null`. The assessment is frozen once recorded and is independent of delivery or enforcement outcomes. Check the message `status` and error code to see whether Bird rejected or delivered the send. An `unknown` assessment does not establish that a message is safe.\n",
   properties: {
     category: {
       $ref: "#/components/schemas/SMSFraudCategory",
@@ -13259,7 +13259,7 @@ export const SMSMessageSchema = {
         },
       ],
       description:
-        "Fraud risk assessment for an outbound message, frozen when Bird processes the send. Check `status` and `last_error.code` for delivery and enforcement outcomes. Bird currently returns `category: unknown`, `score: -1`, and `reason: null` for every outbound message while fraud scoring rolls out; a cached pre-upgrade idempotency replay can omit `fraud`. Absent on inbound messages.\n",
+        "Fraud risk assessment for an outbound message, frozen when Bird processes the send. Authentication messages are assessed during processing. Synchronous `202 Accepted` responses and non-authentication messages return `category: unknown`, `score: -1`, and `reason: null`. Check `status` and `last_error.code` for delivery and enforcement outcomes. A cached idempotency replay predating fraud scoring can omit `fraud`. Absent on inbound messages.\n",
     },
     country_code: {
       readOnly: true,
@@ -39994,6 +39994,39 @@ export const EmailInboxInsightsSeedTestProviderSchema = {
   },
 } as const;
 
+export const EmailInboxInsightsSeedSpamConcentrationSchema = {
+  type: "object",
+  readOnly: true,
+  additionalProperties: false,
+  description:
+    "Where the most seed messages landed in spam in one test, by count.",
+  required: ["total_spam_seeds", "top_provider_spam_seeds", "top_providers"],
+  properties: {
+    total_spam_seeds: {
+      type: "integer",
+      minimum: 0,
+      description:
+        "Number of seed messages that landed in spam across all providers in this test.",
+      example: 3,
+    },
+    top_provider_spam_seeds: {
+      type: "integer",
+      minimum: 0,
+      description:
+        "Number of spam placements at each provider in `top_providers`. Zero if no messages landed in spam.",
+      example: 3,
+    },
+    top_providers: {
+      type: "array",
+      description:
+        "Providers with the most spam placements, sorted by identifier. Empty if no messages landed in spam.",
+      items: {
+        $ref: "#/components/schemas/EmailInboxInsightsMailboxProvider",
+      },
+    },
+  },
+} as const;
+
 export const EmailInboxInsightsSeedTestProvidersSchema = {
   type: "object",
   additionalProperties: false,
@@ -40011,6 +40044,12 @@ export const EmailInboxInsightsSeedTestProvidersSchema = {
     status: {
       $ref: "#/components/schemas/EmailInboxInsightsSectionStatus",
       readOnly: true,
+    },
+    spam_concentration: {
+      $ref: "#/components/schemas/EmailInboxInsightsSeedSpamConcentration",
+      readOnly: true,
+      description:
+        "Providers with the most spam placements across this test. Present when the provider status is `ok` and at least one message reached an inbox or spam folder. If all observed messages reached inboxes, the counts are zero and the provider list is empty.\n",
     },
   },
 } as const;
@@ -57026,7 +57065,7 @@ export const EventSMSBaseSchema = {
         },
       ],
       description:
-        "Fraud risk assessment for this outbound message, frozen when Bird processed the send. Check the event type and `error.code` for delivery and enforcement outcomes. Bird currently returns `category: unknown`, `score: -1`, and `reason: null` for every outbound message while fraud scoring rolls out. Absent on replayed historical events predating fraud scoring.\n",
+        "Fraud risk assessment for this outbound message, frozen when Bird processed the send. Authentication messages are assessed during processing. Non-authentication messages return `category: unknown`, `score: -1`, and `reason: null`. Check the event type and `error.code` for delivery and enforcement outcomes. Absent on replayed historical events predating fraud scoring.\n",
     },
   },
 } as const;
@@ -61614,6 +61653,50 @@ export const BillingPriceIncrementSchema = {
   example: "60/6",
 } as const;
 
+export const BillingOperatorNetworkSchema = {
+  type: "object",
+  additionalProperties: false,
+  description:
+    "The operator one mobile network is grouped under when the network rows of the SMS and MMS rate cards are shown by operator.\n",
+  required: ["mcc_mnc", "operator", "name"],
+  properties: {
+    mcc_mnc: {
+      type: "string",
+      minLength: 1,
+      description:
+        "The mobile network, as its MCC and MNC digits, the same as on the SMS and MMS rate rows.",
+      example: "310016",
+    },
+    operator: {
+      type: "string",
+      minLength: 1,
+      description: "The slug of the operator the network is grouped under.",
+      example: "at-t",
+    },
+    name: {
+      type: "string",
+      minLength: 1,
+      description:
+        "The operator's display name. Every network of one operator carries the same name.",
+      example: "AT&T",
+    },
+  },
+} as const;
+
+export const BillingOperatorNetworkListSchema = {
+  type: "object",
+  additionalProperties: false,
+  required: ["data"],
+  properties: {
+    data: {
+      type: "array",
+      items: {
+        $ref: "#/components/schemas/BillingOperatorNetwork",
+      },
+    },
+  },
+} as const;
+
 export const NumberTypeSchema = {
   type: "string",
   minLength: 1,
@@ -63843,50 +63926,6 @@ export const BillingWhatsAppCallingInboundRateListSchema = {
     },
   ],
   unevaluatedProperties: false,
-} as const;
-
-export const BillingOperatorNetworkSchema = {
-  type: "object",
-  additionalProperties: false,
-  description:
-    "The operator one mobile network is grouped under when the network rows of the SMS and MMS rate cards are shown by operator.\n",
-  required: ["mcc_mnc", "operator", "name"],
-  properties: {
-    mcc_mnc: {
-      type: "string",
-      minLength: 1,
-      description:
-        "The mobile network, as its MCC and MNC digits, the same as on the SMS and MMS rate rows.",
-      example: "310016",
-    },
-    operator: {
-      type: "string",
-      minLength: 1,
-      description: "The slug of the operator the network is grouped under.",
-      example: "at-t",
-    },
-    name: {
-      type: "string",
-      minLength: 1,
-      description:
-        "The operator's display name. Every network of one operator carries the same name.",
-      example: "AT&T",
-    },
-  },
-} as const;
-
-export const BillingOperatorNetworkListSchema = {
-  type: "object",
-  additionalProperties: false,
-  required: ["data"],
-  properties: {
-    data: {
-      type: "array",
-      items: {
-        $ref: "#/components/schemas/BillingOperatorNetwork",
-      },
-    },
-  },
 } as const;
 
 export const BillingWalletCollectionStatusSchema = {
@@ -73592,7 +73631,7 @@ export const SMSFraudWritableSchema = {
   readOnly: true,
   required: ["category", "score", "reason"],
   description:
-    "Fraud risk assessment recorded for an outbound SMS message when Bird processes the send. The assessment is frozen once recorded and is independent of delivery or enforcement outcomes: check the message `status` and error code to see whether Bird rejected or delivered the send. Bird currently returns `category: unknown`, `score: -1`, and `reason: null` for every outbound message while fraud scoring rolls out. An `unknown` assessment does not establish that a message is safe.\n",
+    "Fraud risk assessment recorded for an outbound SMS message when Bird processes the send. Authentication messages are assessed asynchronously during processing. Synchronous `202 Accepted` responses and non-authentication messages return `category: unknown`, `score: -1`, and `reason: null`. The assessment is frozen once recorded and is independent of delivery or enforcement outcomes. Check the message `status` and error code to see whether Bird rejected or delivered the send. An `unknown` assessment does not establish that a message is safe.\n",
   properties: {
     category: {
       $ref: "#/components/schemas/SMSFraudCategory",
@@ -78546,9 +78585,56 @@ export const AutomaticSeedingSourceListWritableSchema = {
   ],
 } as const;
 
+export const EmailInboxInsightsSeedSpamConcentrationWritableSchema = {
+  type: "object",
+  readOnly: true,
+  additionalProperties: false,
+  description:
+    "Where the most seed messages landed in spam in one test, by count.",
+  required: ["total_spam_seeds", "top_provider_spam_seeds", "top_providers"],
+  properties: {
+    total_spam_seeds: {
+      type: "integer",
+      minimum: 0,
+      description:
+        "Number of seed messages that landed in spam across all providers in this test.",
+      example: 3,
+    },
+    top_provider_spam_seeds: {
+      type: "integer",
+      minimum: 0,
+      description:
+        "Number of spam placements at each provider in `top_providers`. Zero if no messages landed in spam.",
+      example: 3,
+    },
+    top_providers: {
+      type: "array",
+      description:
+        "Providers with the most spam placements, sorted by identifier. Empty if no messages landed in spam.",
+    },
+  },
+} as const;
+
+export const EmailInboxInsightsSeedTestProvidersWritableSchema = {
+  type: "object",
+  additionalProperties: false,
+  description: "The per-provider grid for one seed test.",
+} as const;
+
 export const EmailInboxInsightsSeedTestDetailWritableSchema = {
   type: "object",
   description: "One seed test with its full results.",
+  allOf: [
+    {
+      type: "object",
+      required: ["providers"],
+      properties: {
+        providers: {
+          $ref: "#/components/schemas/EmailInboxInsightsSeedTestProvidersWritable",
+        },
+      },
+    },
+  ],
 } as const;
 
 export const EmailInboxInsightsSeedTestsWritableSchema = {
