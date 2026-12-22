@@ -75,11 +75,23 @@ reviewing a CLI or MCP proposal needs write access to the workspace.
   }
 
   /**
-   * Read seed-test history for an owned sending domain and the organization-wide
+   * Use latest.auth only if latest.test_id matches. Report latest.tested_at.
+Quote non-null authentication rates only when latest.auth.status is ok.
+Read inbox_rate_percent independently. Historical tests from before
+registration can include multiple sends from a recurring campaign.
+Do not infer failure counts from seed_count or a pass rate.
+Read seed-test history for an owned sending domain and the organization-wide
 allowance. Results are capped at 100; narrow the date window if tests.truncated
 is true. Only the newest test has full detail here; read another test's by its
 test_id. registration_id cannot locate a
 history row, and absent history does not prove a registration failed.
+Match the intended send in tests.items by test_id. Use latest only for
+that same test. Compare only a dated result with a non-null inbox_rate_percent.
+Wait for pending results. Each observed seed counts equally for that test.
+Compare the UTC day of tested_at with domain placement. For providers with
+status ok, count arrivals as inbox_seeds plus spam_seeds in each row.
+Report each engagement gap with both seed counts. A difference in inbox
+rates between simulated groups does not establish the cause.
    *
    * @example Read seed-test history and allowance
    * // Requires inbox_insights:read permission in the target workspace.

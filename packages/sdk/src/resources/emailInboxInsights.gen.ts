@@ -21,10 +21,13 @@ export class EmailInboxInsightsResourceBase extends Resource {
 UTC days, with at most 30 days between from and to. Rates are percentages, and
 section statuses distinguish missing measurements. Deltas require a requested
 comparison and comparable prior data; absence does not mean stable placement.
-Provider filters add series
-lines without filtering the provider table. The response reports domain-wide
-panel/seed estimates with audience weighting, not delivery counts or a
-marketing/transactional split; a domain name alone does not identify a stream.
+Report summary.inbox_rate_percent as a weighted estimate for the period.
+A seed test counts each observed seed equally for one send. Include window,
+summary.raw_counts.measured and measurement.weighting.source when available.
+Global uses a general provider mix. Account uses the account's configured mix.
+Provider rows show measurements, not individual weights. Never infer a rate
+for an absent provider. Provider filters only affect series lines. A domain
+alone does not distinguish marketing from transactional traffic.
 Read rate measures reading, not opens. Label freshness from freshness.as_of;
 missing days and nulls are not zeros. Associations do not establish a cause.
 This read does not enable monitoring. Use `email.inbox_insights.seed_tests.list`
@@ -49,12 +52,17 @@ dashboard-only. These aggregates cannot prove placement for every customer.
   /**
    * Read SPF, DKIM and DMARC results for a verified domain owned by the workspace.
 Dates are inclusive UTC days, with at most 30 days between from and to.
-Pass rates are percentages. A not_configured section does not establish that
-DNS records are absent or that authentication failed; the source's coverage
-must be checked. Read section statuses, sources.latest_data_date and freshness
-before drawing conclusions. Authentication and placement changes can coincide
-without establishing cause. This read does not configure authentication or
-enable monitoring.
+Report window and each check's source and status. google_postmaster
+averages the days Google reported for that check. For dmarc_rua, SPF
+and DKIM must each pass and align with the From domain to count in
+their respective rates. sources.latest_data_date applies only to the
+sending-source table.
+Quote only non-null percentages with status ok. Zero is measured.
+Never infer failure counts from percentages or message totals.
+A not_configured section does not prove missing DNS records or a failed
+check. Check coverage and freshness. Authentication and placement can
+change together without establishing cause. This read does not configure
+authentication or enable monitoring.
    *
    * @example Read authentication readiness
    * // Requires inbox_insights:read permission in the target workspace.

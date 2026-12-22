@@ -5889,8 +5889,7 @@ export const getComplianceDocumentTemplate = <
  * one returns a 409. Use `POST /v1/compliance/submissions/{submission_id}/resupply` to replace
  * rejected, expired, or missing answers, and read the submission ID from the requirements for
  * that registration. Accepted answers normally cannot be changed. During an open verifier
- * correction and before its deadline, you can replace selected accepted answers. Unchanged entries are ignored; at least
- * one answer must change. Other answers remain unchanged. A closed number or SMS sender submission
+ * correction and before its deadline, you can replace selected accepted answers. During verifier correction, include truthful values for answers with `state: not_applicable` and `editable_for_verifier_repair: true`, even when unchanged. Bird re-reviews values the provider requires and ignores other unchanged entries. At least one answer must change or need that fresh approval. Other answers remain unchanged. A closed number or SMS sender submission
  * whose requirements report `resubmission_allowed` with its `submission_id` is corrected with
  * resupply; when they report `submission_id: null`, the form changed since, and a new submission
  * replaces the closed one. Otherwise Bird must reopen it before you can submit an updated form.
@@ -5992,7 +5991,7 @@ export const getWorkspaceComplianceSubmission = <
  * since: create a new submission.
  *
  * When a verifier requests corrections, you can replace selected accepted answers while that
- * correction remains open and before its deadline. Unchanged entries are ignored, and at least one answer must change.
+ * correction remains open and before its deadline. During verifier correction, include truthful values for answers with `state: not_applicable` and `editable_for_verifier_repair: true`, even when unchanged. Bird re-reviews required registration details and ignores other unchanged entries. At least one answer must change or need that fresh approval.
  * Changed answers are reviewed again; other answers remain unchanged.
  *
  * After an emergency calling submission is approved, its service-address fields can also be
@@ -12743,13 +12742,24 @@ export const updateWhatsAppKeywordRule = <ThrowOnError extends boolean = false>(
  * series, the Gmail tab split, and optionally per-IP detail for the domain's
  * sending infrastructure.
  *
- * Placement figures are estimates from a measurement panel of real
- * mailboxes. Every rate is a percentage of measured placements, never of
- * delivered volume, and the domain-wide summary is weighted against the
- * audience mix described in `measurement`, so it can legitimately differ
- * from any single provider row. Delta fields appear only when the request
- * asks for a comparison and the prior period has data. Without a requested
- * comparison or comparable prior data they are absent, not zero change.
+ * Read `summary.inbox_rate_percent` as a weighted estimate for the inclusive
+ * UTC dates in `window`. Check `summary.raw_counts.measured` for the sample
+ * size. Dividing the raw inbox count by this total gives each observation
+ * equal weight and can produce a different rate.
+ *
+ * Check `measurement.weighting.source` when available. The global mix uses
+ * general provider weights. The account mix uses weights configured for the
+ * account. If the source is absent or null, the report does not identify
+ * the mix. Do not infer individual provider weights from sample sizes.
+ *
+ * Use `providers.items` to check coverage and `raw_counts.measured` on each
+ * row for its sample size. The report does not identify individual weights
+ * or which rows contributed. An absent provider has no reported rate.
+ * Compare this estimate with [the latest seed test](/docs/api/reference/get-email-inbox-insights-seed-tests)
+ * only after checking the dates and provider coverage.
+ *
+ * Delta fields appear only when you request a comparison and the prior
+ * period has data. An absent delta does not mean zero change.
  *
  * The series is sparse: buckets with no measured placement are omitted, not
  * returned as zeros, so charts index by date rather than by position. Each
@@ -12787,19 +12797,29 @@ export const getEmailInboxInsightsPlacement = <
  * Get email authentication standing for a sending domain
  *
  * Returns whether the domain's mail authenticates and who sends as the
- * domain: SPF and DKIM pass rates, the DMARC standing with its published
+ * domain: SPF and DKIM rates, the DMARC standing with its published
  * policy and a conservative ready-for-reject judgement, and a per-source
  * table showing every system observed sending under the domain's name,
  * forwarders and unidentified senders included.
  *
- * The DMARC figures name their source: authoritative aggregate reporting
- * that covers every sender, or Google Postmaster as a fallback covering
- * only mail Google received. Aggregate reports arrive on reporters' own
- * schedules, routinely a day or more behind, so the source table names its
- * latest included day; label from it rather than reading the newest days'
- * sparseness as a regression. For a domain with neither reporting source
- * configured, sections report `not_configured` with a setup path, not an
- * error.
+ * Read `window` for the inclusive UTC dates. Check `status` and `source`
+ * separately on `spf`, `dkim` and `dmarc`. The source can differ by check.
+ * `dmarc_rua` covers mail in aggregate reports from participating receivers.
+ * Its SPF and DKIM rates count messages that passed the respective check
+ * with a domain aligned with the From domain. For example, a valid DKIM
+ * signature from an unrelated domain does not count toward DKIM alignment.
+ * `google_postmaster` covers only mail received by Google and averages the
+ * days with a reported rate for that check. A missing source is unspecified.
+ *
+ * Use a rate only when its section is `ok` and the rate is present. Zero is
+ * a measured result. A null rate or missing report gives no failure verdict.
+ * The aggregate sending-source table can lag. Check `sources.latest_data_date`
+ * for its latest day. A row's volume counts messages, not failures.
+ *
+ * A [seed test](/docs/api/reference/get-email-inbox-insights-seed-tests)
+ * measures results at seed mailboxes. Its authentication rates can differ
+ * from this domain report even on the same day. Neither report gives exact
+ * failure counts for individual checks or establishes why mail went to spam.
  *
  */
 export const getEmailInboxInsightsAuthentication = <
@@ -12973,10 +12993,10 @@ export const getEmailInboxInsightsBlocklists = <
  *
  * The benchmark describes the industry rather than the domain, so it carries
  * no comparison of its own. Compare it against the domain's own inbox rate
- * from the placement resource. Its weighting is a general default rather than
- * any one account's audience mix, a deliberate asymmetry with the placement
- * figure it is compared against, and one worth naming wherever the two
- * appear together.
+ * from the placement resource. The benchmark uses a default provider mix.
+ * Check `measurement.weighting.source` on placement for a global or
+ * account-specific mix. If the source is absent or null, the mix is
+ * unspecified. Do not assume the two reports use different weights.
  *
  * The status is `no_data` when too few measured senders share the industry
  * for a median to be meaningful, when the domain's industry is not
@@ -13237,15 +13257,37 @@ export const listAutomaticSeedingSources = <
  * first, together with the newest test's full results and the organization's
  * seed-test allowance for the current billing period.
  *
- * A seed test sends to a panel of real mailboxes across many providers and
- * reports exactly where each copy landed, so unlike the placement estimates
- * it is a direct measurement of one send. Seed counts are small by nature,
- * so a single seed moves a rate noticeably.
+ * Match the intended send in `tests.items` by `test_id`. Use `latest` only
+ * when present and its `test_id` matches. If detail is absent, use the
+ * matching history row for the rate. If `tested_at` or `inbox_rate_percent`
+ * is null, wait for the result before comparing. A rate of zero is valid.
+ *
+ * Read `latest.inbox_rate_percent` alongside `latest.tested_at` and
+ * `latest.seed_count`. Each observed seed counts equally for that test.
+ * When `latest.providers.status` is `ok`, check each row in
+ * `latest.providers.items`. The included count is `total_seeds`. Add
+ * `inbox_seeds` and `spam_seeds` to see how many arrivals were observed.
+ * Compare coverage with placement for the same UTC day.
+ *
+ * A seed test measures where mail landed at real mailboxes across providers.
+ * Registered tests cover the registration window. Older tests without a
+ * registration can include multiple sends from a recurring campaign.
+ * A single seed can noticeably change the rate when the sample is small.
+ *
+ * Use non-null authentication rates only when `latest.auth.status` is
+ * `ok`. A missing authentication result does not invalidate a measured
+ * `inbox_rate_percent`.
  *
  * The list is capped at 100 tests rather than paged: `tests.truncated` says
  * whether the period holds more than that, and an earlier period reaches the
  * ones left out. A test counts against the billing-period allowance when it is
  * registered, whether or not its send goes out.
+ *
+ * In `latest.engagement_split.items`, compare `engaged_seeds` and `dormant_seeds`
+ * alongside the inbox rates. For example, with one seed in each group, the
+ * gap is +100 percentage points if the engaged seed reaches the inbox and
+ * the dormant seed lands in spam.
+ * A null `gap_pts` means no comparison was available.
  *
  */
 export const getEmailInboxInsightsSeedTests = <
@@ -20128,11 +20170,13 @@ export const listVoiceTrunkGateways = <ThrowOnError extends boolean = false>(
  * `origination_format` control the called and calling number formats. Both
  * number formats default to E.164.
  *
- * A SIP URI already registered on this trunk returns `409 Conflict`. An
- * invalid SIP URI, a SIP URI carrying a user part, or a malformed number
- * format returns `422`. A trunk outside the workspace returns `404 Not Found`.
- * Enable DID delivery or outbound calling on the trunk first. If both are
- * disabled, the request returns `412 Precondition Failed`.
+ * Gateways on one trunk can share a SIP URI when their `name` values differ.
+ * A gateway with the same SIP URI and name as another, or the same SIP URI
+ * when neither has a name, returns `409 Conflict`. An invalid SIP URI, a SIP
+ * URI carrying a user part, or a malformed number format returns `422`. A
+ * trunk outside the workspace returns `404 Not Found`. Enable DID delivery or
+ * outbound calling on the trunk first. If both are disabled, the request
+ * returns `412 Precondition Failed`.
  *
  * A trunk supports at most 20 gateways. Creating another returns 422; delete a gateway before adding its replacement. SIP ports must be between 1 and 65535.
  *
@@ -20232,7 +20276,8 @@ export const getVoiceTrunkGateway = <ThrowOnError extends boolean = false>(
  * combination. Omitted fields stay unchanged; sending an empty string for a
  * number format returns it to E.164.
  *
- * An updated SIP URI that collides with another gateway on this trunk returns
+ * An update that gives this gateway the same SIP URI and name as another
+ * gateway on this trunk, or the same SIP URI when neither has a name, returns
  * `409 Conflict`. An empty body or invalid field returns `422`. A trunk or
  * gateway outside the workspace returns `404 Not Found`. If DID delivery and
  * outbound calling are both disabled, the request returns `412 Precondition Failed`.

@@ -8928,10 +8928,12 @@ export const EmailRecipientSchema = {
         "quota_exceeded",
         "recipient_not_allowed",
         "workspace_suspended",
+        "topic_unsubscribed",
+        "topic_not_subscribed",
         null,
       ],
       description:
-        "Present on `status: rejected` rows. Specifies why the recipient was rejected:\n\n- `recipient_suppressed`: The recipient is on the workspace suppression list, so\n  delivery was never attempted.\n- `transmission_failed`: Transmission to the email provider failed or was never confirmed.\n- `generation_failure`: The message could not be built for delivery (template or\n  content issue).\n- `policy_rejection`: The message was refused by sending policy.\n- `domain_unverified`: The sending domain was not verified.\n- `quota_exceeded`: The organization's send quota was reached.\n- `recipient_not_allowed`: A recipient was not permitted for this send (for shared\n  onboarding-domain sends, recipients must be verified workspace members).\n- `workspace_suspended`: The workspace is suspended, so sending this mail was stopped and it will not be sent after reactivation. Contact Bird support to reactivate the workspace.\n",
+        "Present on `status: rejected` rows. Specifies why the recipient was rejected:\n\n- `recipient_suppressed`: The recipient is on the workspace suppression list, so\n  delivery was never attempted.\n- `transmission_failed`: Transmission to the email provider failed or was never confirmed.\n- `generation_failure`: The message could not be built for delivery (template or\n  content issue).\n- `policy_rejection`: The message was refused by sending policy.\n- `domain_unverified`: The sending domain was not verified.\n- `quota_exceeded`: The organization's send quota was reached.\n- `recipient_not_allowed`: A recipient was not permitted for this send (for shared\n  onboarding-domain sends, recipients must be verified workspace members).\n- `workspace_suspended`: The workspace is suspended, so sending this mail was stopped and it will not be sent after reactivation. Contact Bird support to reactivate the workspace.\n- `topic_unsubscribed`: The recipient unsubscribed from this email's topic.\n- `topic_not_subscribed`: This email's topic defaults to `unsubscribed`. The recipient has not subscribed to it.\n",
     },
     bounce_type: {
       type: ["string", "null"],
@@ -9137,10 +9139,12 @@ export const EmailEventSchema = {
         "quota_exceeded",
         "recipient_not_allowed",
         "workspace_suspended",
+        "topic_unsubscribed",
+        "topic_not_subscribed",
         null,
       ],
       description:
-        "Specific cause of rejection. Present on `email.rejected` events only.\n\n- `recipient_suppressed`: The recipient is on the workspace suppression list.\n- `transmission_failed`: Transmission to the email provider failed or was never confirmed.\n- `generation_failure`: The message could not be built for delivery, because of a template or content issue.\n- `policy_rejection`: The message was refused by sending policy.\n- `domain_unverified`: The sending domain was not verified.\n- `quota_exceeded`: The organization's send quota was reached.\n- `recipient_not_allowed`: This recipient was not allowed for this send. For a send from the shared onboarding domain, every recipient has to be a verified member of the workspace.\n- `workspace_suspended`: The workspace is suspended, so sending this mail was stopped and it will not be sent after reactivation. Contact Bird support to reactivate the workspace.\n",
+        "Specific cause of rejection. Present on `email.rejected` events only.\n\n- `recipient_suppressed`: The recipient is on the workspace suppression list.\n- `transmission_failed`: Transmission to the email provider failed or was never confirmed.\n- `generation_failure`: The message could not be built for delivery, because of a template or content issue.\n- `policy_rejection`: The message was refused by sending policy.\n- `domain_unverified`: The sending domain was not verified.\n- `quota_exceeded`: The organization's send quota was reached.\n- `recipient_not_allowed`: This recipient was not allowed for this send. For a send from the shared onboarding domain, every recipient has to be a verified member of the workspace.\n- `workspace_suspended`: The workspace is suspended, so sending this mail was stopped and it will not be sent after reactivation. Contact Bird support to reactivate the workspace.\n- `topic_unsubscribed`: The recipient unsubscribed from this email's topic.\n- `topic_not_subscribed`: This email's topic defaults to `unsubscribed`. The recipient has not subscribed to it.\n",
     },
     sending_ip: {
       type: ["string", "null"],
@@ -12904,6 +12908,41 @@ export const SMSErrorSchema = {
   },
 } as const;
 
+export const SMSFraudCategorySchema = {
+  type: "string",
+  enum: ["high", "medium", "low", "unknown"],
+  description:
+    "Fraud risk tier for an outbound SMS message.\n\n- `high`: Strong indicators of SMS pumping or rapid recipient velocity.\n- `medium`: Moderate destination risk or elevated recipient velocity.\n- `low`: Assessed with clean traffic or weak historical destination signals.\n- `unknown`: Bird could not assess the message or no assessment ran, including synchronous `202 Accepted` responses, non-authentication messages, messages predating fraud scoring, and sends where velocity evidence was unavailable and no independent destination risk signal applied. Treat an omitted `fraud` object on a replayed pre-upgrade outbound response or event the same way. An `unknown` assessment does not establish that the message is safe.\n",
+} as const;
+
+export const SMSFraudSchema = {
+  type: "object",
+  additionalProperties: false,
+  readOnly: true,
+  required: ["category", "score", "reason"],
+  description:
+    "Fraud risk assessment recorded for an outbound SMS message when Bird processes the send. The assessment is frozen once recorded and is independent of delivery or enforcement outcomes: check the message `status` and error code to see whether Bird rejected or delivered the send. Bird currently returns `category: unknown`, `score: -1`, and `reason: null` for every outbound message while fraud scoring rolls out. An `unknown` assessment does not establish that a message is safe.\n",
+  properties: {
+    category: {
+      $ref: "#/components/schemas/SMSFraudCategory",
+    },
+    score: {
+      type: "integer",
+      minimum: -1,
+      maximum: 100,
+      description:
+        "Numeric fraud score. `-1` when `category` is `unknown`; otherwise an integer from `0` to `100` where higher values indicate higher risk (`0` to `39` for `low`, `40` to `79` for `medium`, `80` to `100` for `high`).\n",
+      example: 90,
+    },
+    reason: {
+      type: ["string", "null"],
+      description:
+        "Primary coarse risk factor when `category` is `medium` or `high`, or `null` when `category` is `low` or `unknown`. Informational; branch on `category` and `score`.\n",
+      example: "Destination risk",
+    },
+  },
+} as const;
+
 export const SMSInReplyToMessageSchema = {
   type: "object",
   additionalProperties: false,
@@ -13212,6 +13251,16 @@ export const SMSMessageSchema = {
       description:
         "Failure detail on a message that failed, was rejected, was not delivered, or expired. Absent otherwise.",
     },
+    fraud: {
+      readOnly: true,
+      allOf: [
+        {
+          $ref: "#/components/schemas/SMSFraud",
+        },
+      ],
+      description:
+        "Fraud risk assessment for an outbound message, frozen when Bird processes the send. Check `status` and `last_error.code` for delivery and enforcement outcomes. Bird currently returns `category: unknown`, `score: -1`, and `reason: null` for every outbound message while fraud scoring rolls out; a cached pre-upgrade idempotency replay can omit `fraud`. Absent on inbound messages.\n",
+    },
     country_code: {
       readOnly: true,
       allOf: [
@@ -13289,6 +13338,11 @@ export const SMSMessageSchema = {
       count: 1,
       encoding: "MMS",
       characters: 11,
+    },
+    fraud: {
+      category: "unknown",
+      score: -1,
+      reason: null,
     },
     requested_language: null,
     resolved_language: null,
@@ -16153,7 +16207,7 @@ export const ComplianceRequirementFieldSchema = {
       type: "array",
       readOnly: true,
       description:
-        "The accepted values, already resolved, when the data type is `enum`. Empty for every other type.\n",
+        "The accepted values, already resolved, when the data type is `enum`. For a restricted `country` field, lists the allowed ISO country codes. An empty list on a `country` field leaves the country picker unrestricted. Empty for other types.\n",
       items: {
         $ref: "#/components/schemas/ComplianceRequirementFieldOption",
       },
@@ -16248,7 +16302,7 @@ export const ComplianceRequirementFieldSchema = {
       type: "boolean",
       readOnly: true,
       description:
-        "Whether you may replace this accepted answer to correct the submission after external verification or update an approved emergency service address. This permission does not change its `state` or `reason`. Submit only answers whose content or attachment identity you change.\n",
+        "Whether you may replace this accepted answer to correct the submission after external verification or update an approved emergency service address. This permission does not change its `state` or `reason`. Submit answers whose content or attachment identity you change. During verifier correction, also include truthful values for answers with `state: not_applicable` and this flag set, even when unchanged. Bird re-reviews required registration details and ignores other unchanged entries. At least one answer must change or need that fresh approval.\n",
     },
     reason: {
       type: ["string", "null"],
@@ -17730,7 +17784,7 @@ export const ComplianceRequirementSchema = {
       type: "boolean",
       readOnly: true,
       description:
-        "Whether this country's requirements are met. `true` when no requirements apply, or once the submission is approved and every required requirement is approved or marked not applicable. This can remain true when an external verifier requests a correction. Once you submit that correction, it must pass review before this becomes true again, including any optional answers you change.\n",
+        "Whether this country's requirements are met. `true` when no requirements apply, or once the submission is approved and every required requirement is approved or marked not applicable where permitted. Provider-required values must be approved. This can remain true when an external verifier requests a correction. Once you submit that correction, it must pass review before this becomes true again, including any optional answers you change.\n",
     },
     needs_input: {
       type: "boolean",
@@ -18216,7 +18270,7 @@ export const ComplianceSubmissionSchema = {
       type: "boolean",
       readOnly: true,
       description:
-        "Whether this country's requirements are met. `true` once the submission is approved and every required requirement is approved or marked not applicable. This can remain true when an external verifier requests a correction. Once you submit that correction, it must pass review before this becomes true again, including any optional answers you change.\n",
+        "Whether this country's requirements are met. `true` once the submission is approved and every required requirement is approved or marked not applicable, except provider-required values, which must be approved. This can remain true when an external verifier requests a correction. Once you submit that correction, it must pass review before this becomes true again, including any optional answers you change.\n",
     },
     items: {
       type: "array",
@@ -18262,7 +18316,7 @@ export const ComplianceSubmissionResupplySchema = {
   additionalProperties: false,
   required: ["answers"],
   description:
-    "Replacement answers for an existing submission. Rejected, expired, or missing answers can\nbe supplied again; accepted answers normally cannot be changed. While the requirements\nresponse reports `answers_editable` with a `submission_id`, you can change any answer on that\nsubmission; send only the ones you change. With `submission_id` null, create a new submission instead.\n\nWhen the requirements response marks an accepted answer as `editable_for_verifier_repair`,\nyou can replace it during an open correction and before its deadline, or update an\napproved emergency service address. Accepted-answer\nrepairs must change content; unchanged accepted entries are ignored. Rejected, expired,\nor missing answers follow the ordinary resupply rules, including same-value retries\nafter a grant is withdrawn. Supplied replacements are reviewed again.\n",
+    "Replacement answers for an existing submission. Rejected, expired, or missing answers can\nbe supplied again; accepted answers normally cannot be changed. While the requirements\nresponse reports `answers_editable` with a `submission_id`, you can change any answer on that\nsubmission; send only the ones you change. With `submission_id` null, create a new submission instead.\n\nWhen the requirements response marks an accepted answer as `editable_for_verifier_repair`,\nyou can replace it during an open correction and before its deadline, or update an\napproved emergency service address. During verifier correction, include truthful values for\nanswers with `state: not_applicable` and `editable_for_verifier_repair: true`, even when unchanged.\nBird re-reviews values the provider requires and ignores other unchanged entries. At least one\nanswer must change or need that fresh approval. Rejected, expired,\nor missing answers follow the ordinary resupply rules, including same-value retries\nafter a grant is withdrawn. Supplied replacements are reviewed again.\n",
   properties: {
     answers: {
       type: "array",
@@ -37648,7 +37702,7 @@ export const EmailInboxInsightsWindowSchema = {
   type: "object",
   additionalProperties: false,
   description:
-    "The period every figure in the response covers: whole UTC calendar days,\ninclusive on both ends. The same window convention the email statistics\nendpoints use, so figures from the two sources describe the same days and\ncan be combined without adjustment.\n",
+    "The requested range uses whole UTC calendar days, inclusive on both ends.\nMatching ranges use the same date boundaries, but each source can report\ndifferent days within them. A range ending on a given day does not mean\nevery source has reported that day.\n",
   required: ["start", "end"],
   properties: {
     start: {
@@ -38222,7 +38276,7 @@ export const EmailInboxInsightsAuthPassRateSchema = {
       type: ["number", "null"],
       readOnly: true,
       description:
-        "Share of the domain's measured mail that passed this check, as a percentage.",
+        "For `dmarc_rua`, the percentage of messages in aggregate reports where this check passed and the authenticated domain aligned with the From domain. A pass alone is insufficient. For `google_postmaster`, this is the average of the daily rates Google reported for this check. Use only non-null values with status `ok`.\n",
       example: 99.8,
     },
     delta_pts: {
@@ -38237,7 +38291,7 @@ export const EmailInboxInsightsAuthPassRateSchema = {
       minLength: 1,
       readOnly: true,
       description:
-        "Where this figure comes from. `dmarc_rua` is authoritative aggregate\nreporting and covers every sender of the domain, forwarders included;\n`google_postmaster` is a fallback covering only mail Google received. It\ncan differ from the source of the DMARC figures, so surface it per check\nrather than once per response.\n\nNull on a check that reports no figure at all, which is what a\n`not_configured` status means: there is no measurement, so there is no\nsource to name.\n",
+        "`dmarc_rua` covers messages in aggregate reports from participating\nreceivers. `google_postmaster` covers only mail Google received.\nRead the source separately for each authentication check.\n\nNull on a check that reports no figure at all, which is what a\n`not_configured` status means: there is no measurement, so there is no\nsource to name.\n",
       "x-extensible-enum": ["dmarc_rua", "google_postmaster"],
       example: "dmarc_rua",
     },
@@ -38288,7 +38342,7 @@ export const EmailInboxInsightsDmarcSchema = {
       type: ["number", "null"],
       readOnly: true,
       description:
-        "Share of the domain's measured mail that passed DMARC alignment, as a percentage.",
+        "DMARC alignment rate as a percentage. For `dmarc_rua`, this is the share of messages in aggregate reports that passed DMARC alignment. For `google_postmaster`, this is the average of the daily rates Google reported for this check. Use only non-null values with status `ok`.\n",
       example: 98.6,
     },
     policy: {
@@ -38332,7 +38386,7 @@ export const EmailInboxInsightsDmarcSchema = {
       minLength: 1,
       readOnly: true,
       description:
-        "Where the DMARC figures come from. `dmarc_rua` is authoritative\naggregate reporting and covers every sender of the domain, forwarders\nincluded; `google_postmaster` is a fallback covering only mail Google\nreceived. The two are not equivalent, so surface which one is shown.\n\nNull when the section reports no figures, which is what a\n`not_configured` status means for a domain with no aggregate reporting\nand no Postmaster connection.\n",
+        "`dmarc_rua` covers messages in aggregate reports from participating\nreceivers. `google_postmaster` covers only mail Google received.\nRead the source separately for each authentication check.\n\nNull when the section reports no figures, which is what a\n`not_configured` status means for a domain with no aggregate reporting\nand no Postmaster connection.\n",
       "x-extensible-enum": ["dmarc_rua", "google_postmaster"],
       example: "dmarc_rua",
     },
@@ -39737,7 +39791,7 @@ export const EmailInboxInsightsSeedTestSummarySchema = {
       format: "date-time",
       readOnly: true,
       description:
-        "When the tested send went out, or null while the test is still awaiting it.",
+        "The time the test was detected, or a reporting day represented as midnight UTC when only the date is available. The timestamp does not identify its precision. Display midnight UTC as a UTC date without inferring a send time. Null while the test awaits a send.\n",
       example: "2026-08-13T09:12:00Z",
     },
     list_type: {
@@ -39965,7 +40019,7 @@ export const EmailInboxInsightsSeedTestAuthSchema = {
   type: "object",
   additionalProperties: false,
   description:
-    "How the tested send authenticated, measured on the seed mail itself rather than on reporting from receivers.\n",
+    "Authentication measured at seed mailboxes for this test. Historical tests from before registration can include multiple sends from a recurring campaign. This status applies only to authentication. Read inbox placement independently. When status is `ok`, a zero rate is measured and a null rate is unknown. Each check can evaluate a different number of messages. The test's `seed_count` does not give those counts. A result other than pass can include a missing verdict, so the remaining percentage does not establish an explicit failure rate.\n",
   required: [
     "spf_pass_rate_percent",
     "dkim_pass_rate_percent",
@@ -39977,21 +40031,21 @@ export const EmailInboxInsightsSeedTestAuthSchema = {
       type: ["number", "null"],
       readOnly: true,
       description:
-        "Share of the test's seed mail that passed SPF, as a percentage.",
+        "Percentage of recorded SPF results that passed. This count excludes null verdicts but can include explicit missing results. Use only non-null rates with status `ok`. The number of results can differ from `seed_count`.\n",
       example: 100,
     },
     dkim_pass_rate_percent: {
       type: ["number", "null"],
       readOnly: true,
       description:
-        "Share of the test's seed mail that passed DKIM, as a percentage.",
+        "Percentage of recorded DKIM results that passed. This count excludes null verdicts but can include explicit missing results. Use only non-null rates with status `ok`. The number of results can differ from `seed_count`.\n",
       example: 100,
     },
     dmarc_aligned_rate_percent: {
       type: ["number", "null"],
       readOnly: true,
       description:
-        "Share of the test's seed mail that passed DMARC alignment, as a percentage.",
+        "Percentage of recorded DMARC alignment results that passed. This count excludes null verdicts but can include explicit missing results. Use only non-null rates with status `ok`. The number of results can differ from `seed_count`.\n",
       example: 100,
     },
     status: {
@@ -40005,7 +40059,7 @@ export const EmailInboxInsightsSeedEngagementSplitRowSchema = {
   type: "object",
   additionalProperties: false,
   description:
-    "How one provider treated engaged seeds against dormant ones. A gap means the provider is sorting the same mail differently by how the recipient behaves.\n",
+    "Inbox placement for two groups of seed mailboxes that simulate engaged and dormant recipients at one provider. Check both seed counts alongside the rates. One message can move a small group’s rate sharply. A gap alone cannot tell you why the messages landed in different folders.\n",
   required: [
     "mailbox_provider",
     "engaged_inbox_rate_percent",
@@ -40018,8 +40072,7 @@ export const EmailInboxInsightsSeedEngagementSplitRowSchema = {
     mailbox_provider: {
       $ref: "#/components/schemas/EmailInboxInsightsMailboxProvider",
       readOnly: true,
-      description:
-        "The provider whose treatment of engaged and dormant seeds this row compares.",
+      description: "The mailbox provider for both groups.",
     },
     engaged_inbox_rate_percent: {
       type: ["number", "null"],
@@ -40039,7 +40092,7 @@ export const EmailInboxInsightsSeedEngagementSplitRowSchema = {
       type: ["number", "null"],
       readOnly: true,
       description:
-        "Engaged inbox rate minus dormant inbox rate, in percentage points. The value can be negative, which means dormant seeds placed better, and is reported as measured rather than floored at zero.\n",
+        "Engaged inbox rate minus dormant inbox rate, in percentage points. A negative value means the dormant group had a higher inbox rate. Zero means the rates were equal. A null value means no comparison was available.\n",
       example: 25,
     },
     engaged_seeds: {
@@ -40069,7 +40122,8 @@ export const EmailInboxInsightsSeedEngagementSplitSchema = {
     items: {
       type: "array",
       readOnly: true,
-      description: "One row per provider where both cohorts placed seeds.",
+      description:
+        "One row per measured provider. A provider can have seeds in only one group.",
       items: {
         $ref: "#/components/schemas/EmailInboxInsightsSeedEngagementSplitRow",
       },
@@ -55943,9 +55997,11 @@ export const EmailRejectionReasonSchema = {
     "quota_exceeded",
     "recipient_not_allowed",
     "workspace_suspended",
+    "topic_unsubscribed",
+    "topic_not_subscribed",
   ],
   description:
-    "Why sending an email was stopped.\n\n- `recipient_suppressed`: The recipient is on the workspace suppression list, so\n  delivery was never attempted.\n- `transmission_failed`: Transmission to the email provider failed or was never confirmed.\n- `generation_failure`: The message could not be built for delivery (template or\n  content issue).\n- `policy_rejection`: The message was refused by sending policy.\n- `domain_unverified`: The sending domain was not verified.\n- `quota_exceeded`: The organization's send quota was reached.\n- `recipient_not_allowed`: A recipient was not permitted for this send (for shared\n  onboarding-domain sends, recipients must be verified workspace members).\n- `workspace_suspended`: The workspace is suspended, so sending this mail was stopped and it will not be sent after reactivation. Contact Bird support to reactivate the workspace.\n",
+    "Why sending an email was stopped.\n\n- `recipient_suppressed`: The recipient is on the workspace suppression list, so\n  delivery was never attempted.\n- `transmission_failed`: Transmission to the email provider failed or was never confirmed.\n- `generation_failure`: The message could not be built for delivery (template or\n  content issue).\n- `policy_rejection`: The message was refused by sending policy.\n- `domain_unverified`: The sending domain was not verified.\n- `quota_exceeded`: The organization's send quota was reached.\n- `recipient_not_allowed`: A recipient was not permitted for this send (for shared\n  onboarding-domain sends, recipients must be verified workspace members).\n- `workspace_suspended`: The workspace is suspended, so sending this mail was stopped and it will not be sent after reactivation. Contact Bird support to reactivate the workspace.\n- `topic_unsubscribed`: The recipient unsubscribed from this email's topic.\n- `topic_not_subscribed`: This email's topic defaults to `unsubscribed`. The recipient has not subscribed to it.\n",
   example: "recipient_suppressed",
 } as const;
 
@@ -56650,7 +56706,7 @@ export const EventPreferenceBaseSchema = {
     topic_id: {
       type: ["string", "null"],
       description:
-        "The topic the statement is limited to, or null when it covers every topic. Reserved: always null in v1. Present-with-null for the same reason as `sender_scope`.",
+        "The topic the statement is limited to (`etp_`-prefixed ID for email topic preferences), or null when it covers every topic. Present-with-null for the same reason as `sender_scope`.",
       example: null,
     },
     coverage: {
@@ -56961,6 +57017,16 @@ export const EventSMSBaseSchema = {
       description:
         "The `cost_center` applied to the message, from the send request or else its messaging profile, echoed on every event for the message. Absent when neither set one.\n",
       example: "CC001234",
+    },
+    fraud: {
+      readOnly: true,
+      allOf: [
+        {
+          $ref: "#/components/schemas/SMSFraud",
+        },
+      ],
+      description:
+        "Fraud risk assessment for this outbound message, frozen when Bird processed the send. Check the event type and `error.code` for delivery and enforcement outcomes. Bird currently returns `category: unknown`, `score: -1`, and `reason: null` for every outbound message while fraud scoring rolls out. Absent on replayed historical events predating fraud scoring.\n",
     },
   },
 } as const;
@@ -60418,13 +60484,16 @@ export const VoiceLegRejectionReasonSchema = {
     "sequence_paused",
     "sequence_archived",
     "sequence_unpublished",
+    "suppressed",
     "emergency_number_inactive",
     "emergency_country_mismatch",
     "emergency_cap_exceeded",
     "emergency_carrier_unavailable",
+    "dialer_attempt_invalid",
+    "dialer_outside_window",
   ],
   description:
-    "Why we rejected the leg. Use `rejection_reason` to identify the cause;\n`sip_response_code` alone cannot distinguish these reasons. Treat an\nunrecognized value as a reason added later.\n\nYou can resolve these issues:\n\n- `source_not_allowed`: The leg came from an IP address that is not in the\n  trunk's allowed-address list. Add the address your PBX sends from.\n- `caller_id_not_verified`: The number in the `From` header is not a verified\n  caller ID for this workspace. Verify it or use a verified caller ID.\n- `number_ownership_not_verified`: Calls are blocked on this purchased number\n  while ownership or activation checks are incomplete. Refused incoming legs\n  do not reach your PBX and have route type `reject`. Find the number under\n  **Numbers** and follow its current ownership or activation step.\n- `no_route_found`: Bird could not route the call. If the leg's\n  `no_route_cause` is `inbound_rule_condition_failed`, check the condition\n  and whether the data it expects is present and has the expected type.\n  Otherwise, contact support with the leg ID to investigate routing.\n- `destination_not_enabled`: Calling to this destination country is disabled.\n  Enable it in your voice destination settings.\n- `insufficient_balance`: Your wallet balance was too low for the leg.\n  Top up or enable automatic top-ups.\n- `daily_spend_exceeded`: The leg would exceed your organization's daily\n  voice spend limit. Retry after the limit resets at the start of the next\n  UTC day.\n- `concurrent_calls_exceeded`: You already have as many legs in progress as\n  your account allows. Wait for one to end or ask support to raise the limit.\n- `calls_per_second_exceeded`: You placed legs faster than your account\n  allows. Reduce your dialing rate and retry.\n- `sequence_paused`: The sequence receiving this call is paused. Resume it\n  to receive calls.\n- `sequence_archived`: The sequence receiving this call is archived. Route\n  the number to an available sequence.\n- `sequence_unpublished`: The sequence receiving this call has no active\n  publication. Publish it to receive calls.\n\n- `emergency_number_inactive`: The trunk's emergency number is not active, or\n  the workspace has no active emergency site for a browser call. Set up an\n  emergency site if needed. If the service is pending, wait for activation.\n  If it needs changes, complete the filing. If it was rejected or canceled,\n  start a new service or choose another emergency number.\n- `emergency_country_mismatch`: The dialed emergency number is not recognised\n  in the configured emergency site's country. Dial an emergency number for\n  that country or use another line.\n- `emergency_cap_exceeded`: The trunk already carries 10 emergency calls.\n  The 11th is refused until one ends.\n\nFor all other reasons, contact support and provide the leg `id`:\n\n- `routing_not_configured`: This trunk has no dial plan, which can happen on\n  a new trunk. For a SIP user's call, the trunk has no outbound routing, or\n  the phone dialled a number without a country code on a trunk with no\n  `country`: set the trunk's country or dial in international format.\n- `destination_blocked`: The destination is blocked by our routing\n  configuration.\n- `call_not_permitted`: The leg could not be priced for your account.\n- `emergency_carrier_unavailable`: No carrier we use accepts emergency calls\n  from the trunk's emergency number.\n",
+    "Why we rejected the leg. Use `rejection_reason` to identify the cause;\n`sip_response_code` alone cannot distinguish these reasons. Treat an\nunrecognized value as a reason added later.\n\nYou can resolve these issues:\n\n- `source_not_allowed`: The leg came from an IP address that is not in the\n  trunk's allowed-address list. Add the address your PBX sends from.\n- `caller_id_not_verified`: The number in the `From` header is not a verified\n  caller ID for this workspace. Verify it or use a verified caller ID.\n- `number_ownership_not_verified`: Calls are blocked on this purchased number\n  while ownership or activation checks are incomplete. Refused incoming legs\n  do not reach your PBX and have route type `reject`. Find the number under\n  **Numbers** and follow its current ownership or activation step.\n- `no_route_found`: Bird could not route the call. If the leg's\n  `no_route_cause` is `inbound_rule_condition_failed`, check the condition\n  and whether the data it expects is present and has the expected type.\n  Otherwise, contact support with the leg ID to investigate routing.\n- `destination_not_enabled`: Calling to this destination country is disabled.\n  Enable it in your voice destination settings.\n- `insufficient_balance`: Your wallet balance was too low for the leg.\n  Top up or enable automatic top-ups.\n- `daily_spend_exceeded`: The leg would exceed your organization's daily\n  voice spend limit. Retry after the limit resets at the start of the next\n  UTC day.\n- `concurrent_calls_exceeded`: You already have as many legs in progress as\n  your account allows. Wait for one to end or ask support to raise the limit.\n- `calls_per_second_exceeded`: You placed legs faster than your account\n  allows. Reduce your dialing rate and retry.\n- `sequence_paused`: The sequence receiving this call is paused. Resume it\n  to receive calls.\n- `sequence_archived`: The sequence receiving this call is archived. Route\n  the number to an available sequence.\n- `sequence_unpublished`: The sequence receiving this call has no active\n  publication. Publish it to receive calls.\n- `suppressed`: The destination number is on your workspace's voice\n  Do-Not-Call list, or the person asked not to be called. Bird refuses\n  legs it would place to the phone network for this number. Emergency\n  calls and legs to your own trunk gateways are not checked.\n\n- `emergency_number_inactive`: The trunk's emergency number is not active, or\n  the workspace has no active emergency site for a browser call. Set up an\n  emergency site if needed. If the service is pending, wait for activation.\n  If it needs changes, complete the filing. If it was rejected or canceled,\n  start a new service or choose another emergency number.\n- `emergency_country_mismatch`: The dialed emergency number is not recognised\n  in the configured emergency site's country. Dial an emergency number for\n  that country or use another line.\n- `emergency_cap_exceeded`: The trunk already carries 10 emergency calls.\n  The 11th is refused until one ends.\n- `dialer_attempt_invalid`: The power dialer card this call was placed for\n  is no longer valid: it expired, its list was paused or archived, the entry\n  was withdrawn, or the call was not a dial to the card's number from its\n  caller ID. Move on to the next card.\n- `dialer_outside_window`: The prospect's local time is outside the list's\n  calling window. Skip the card, or call again when the window opens.\n\nFor all other reasons, contact support and provide the leg `id`:\n\n- `routing_not_configured`: This trunk has no dial plan, which can happen on\n  a new trunk. For a SIP user's call, the trunk has no outbound routing, or\n  the phone dialled a number without a country code on a trunk with no\n  `country`: set the trunk's country or dial in international format.\n- `destination_blocked`: The destination is blocked by our routing\n  configuration.\n- `call_not_permitted`: The leg could not be priced for your account.\n- `emergency_carrier_unavailable`: No carrier we use accepts emergency calls\n  from the trunk's emergency number.\n",
   example: "destination_not_enabled",
 } as const;
 
@@ -60976,7 +61045,7 @@ export const VoiceLegSchema = {
         },
       ],
       description:
-        "Why we rejected the leg. Sequence-state reasons require\n`voice_management:read`; the field is absent without that permission.\nAlso absent on connected legs and legs rejected\nby the carrier or recipient. For carrier or recipient rejections, see\n`sip_response_code`; a `6xx` decline gives the leg a `rejected` status.\n\nRead alongside `route` when present. A number's own configured rejection\nhas no rejection reason; the route records that configuration. An\nunavailable sequence has a reason identifying its state when you have\nthat permission.\n",
+        "Why we rejected the leg. Sequence-state reasons require\n`voice_management:read`; the field is absent without that permission.\nAlso absent on connected legs and legs rejected\nby the carrier or recipient. For carrier or recipient rejections, see\n`sip_response_code`; a `6xx` decline gives the leg a `rejected` status.\nAn absent reason alone does not prove the call reached the carrier,\nbecause we do not publish a reason for every refusal.\n\nRead alongside `route` when present. A number's own configured rejection\nhas no rejection reason; the route records that configuration. An\nunavailable sequence has a reason identifying its state when you have\nthat permission.\n",
     },
     no_route_cause: {
       readOnly: true,
@@ -62176,7 +62245,7 @@ export const NumbersOrderComplianceSchema = {
   additionalProperties: false,
   required: ["answers"],
   description:
-    "Ownership paperwork for a number being ordered, where its country requires any. Optional always: the order completes and the number is yours either way, and supplying this only decides whether it can carry traffic sooner. Read `GET /v1/compliance/requirements` for the number to learn what is asked for, or file it after the order with `POST /v1/compliance/submissions`. Filing this cannot fail your order: if it is refused, the number is still yours and you can file again. The answers are a legal representation filed under the name of the business they describe. Sending this block uses the order's existing `numbers` scope at write level.\n",
+    "Optional ownership paperwork for a number being ordered. Read `GET /v1/compliance/requirements` to learn what is asked for, or file after the order with `POST /v1/compliance/submissions`. Filing is best effort: if it is refused, the number is still yours and you can file again. The answers are a legal representation filed under the name of the business they describe. Sending this block uses the order's existing `numbers` scope at write level.\n",
   properties: {
     answers: {
       type: "array",
@@ -72447,10 +72516,12 @@ export const EmailEventWritableSchema = {
         "quota_exceeded",
         "recipient_not_allowed",
         "workspace_suspended",
+        "topic_unsubscribed",
+        "topic_not_subscribed",
         null,
       ],
       description:
-        "Specific cause of rejection. Present on `email.rejected` events only.\n\n- `recipient_suppressed`: The recipient is on the workspace suppression list.\n- `transmission_failed`: Transmission to the email provider failed or was never confirmed.\n- `generation_failure`: The message could not be built for delivery, because of a template or content issue.\n- `policy_rejection`: The message was refused by sending policy.\n- `domain_unverified`: The sending domain was not verified.\n- `quota_exceeded`: The organization's send quota was reached.\n- `recipient_not_allowed`: This recipient was not allowed for this send. For a send from the shared onboarding domain, every recipient has to be a verified member of the workspace.\n- `workspace_suspended`: The workspace is suspended, so sending this mail was stopped and it will not be sent after reactivation. Contact Bird support to reactivate the workspace.\n",
+        "Specific cause of rejection. Present on `email.rejected` events only.\n\n- `recipient_suppressed`: The recipient is on the workspace suppression list.\n- `transmission_failed`: Transmission to the email provider failed or was never confirmed.\n- `generation_failure`: The message could not be built for delivery, because of a template or content issue.\n- `policy_rejection`: The message was refused by sending policy.\n- `domain_unverified`: The sending domain was not verified.\n- `quota_exceeded`: The organization's send quota was reached.\n- `recipient_not_allowed`: This recipient was not allowed for this send. For a send from the shared onboarding domain, every recipient has to be a verified member of the workspace.\n- `workspace_suspended`: The workspace is suspended, so sending this mail was stopped and it will not be sent after reactivation. Contact Bird support to reactivate the workspace.\n- `topic_unsubscribed`: The recipient unsubscribed from this email's topic.\n- `topic_not_subscribed`: This email's topic defaults to `unsubscribed`. The recipient has not subscribed to it.\n",
     },
     sending_ip: {
       type: ["string", "null"],
@@ -73386,6 +73457,34 @@ export const SMSErrorWritableSchema = {
   },
 } as const;
 
+export const SMSFraudWritableSchema = {
+  type: "object",
+  additionalProperties: false,
+  readOnly: true,
+  required: ["category", "score", "reason"],
+  description:
+    "Fraud risk assessment recorded for an outbound SMS message when Bird processes the send. The assessment is frozen once recorded and is independent of delivery or enforcement outcomes: check the message `status` and error code to see whether Bird rejected or delivered the send. Bird currently returns `category: unknown`, `score: -1`, and `reason: null` for every outbound message while fraud scoring rolls out. An `unknown` assessment does not establish that a message is safe.\n",
+  properties: {
+    category: {
+      $ref: "#/components/schemas/SMSFraudCategory",
+    },
+    score: {
+      type: "integer",
+      minimum: -1,
+      maximum: 100,
+      description:
+        "Numeric fraud score. `-1` when `category` is `unknown`; otherwise an integer from `0` to `100` where higher values indicate higher risk (`0` to `39` for `low`, `40` to `79` for `medium`, `80` to `100` for `high`).\n",
+      example: 90,
+    },
+    reason: {
+      type: ["string", "null"],
+      description:
+        "Primary coarse risk factor when `category` is `medium` or `high`, or `null` when `category` is `low` or `unknown`. Informational; branch on `category` and `score`.\n",
+      example: "Destination risk",
+    },
+  },
+} as const;
+
 export const SMSInReplyToMessageWritableSchema = {
   type: "object",
   additionalProperties: false,
@@ -73495,6 +73594,11 @@ export const SMSMessageWritableSchema = {
       count: 1,
       encoding: "MMS",
       characters: 11,
+    },
+    fraud: {
+      category: "unknown",
+      score: -1,
+      reason: null,
     },
     requested_language: null,
     resolved_language: null,

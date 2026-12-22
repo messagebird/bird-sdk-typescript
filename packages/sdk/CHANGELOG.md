@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.178.0
+
+- **Breaking:** the email event and recipient `rejection_reason` types gain `topic_unsubscribed` and `topic_not_subscribed`, so an exhaustive switch over them that checks the remainder as never stops compiling; add cases for `topic_unsubscribed` and `topic_not_subscribed`. The `EmailRejectionReason` constants for `email.rejected` events also gain both values.
+- Add `fraud` (`category`, `score`, `reason`) to outbound SMS messages and outbound SMS webhook events; assessments currently return `unknown` with score -1 and no reason while fraud scoring rolls out.
+- Compliance correction help now explains when to resubmit a truthful unchanged `not_applicable` answer for registration review: include its value when `editable_for_verifier_repair` is true.
+- Inbox Insights guidance now explains how to read each authentication check’s `source` and `status` and compare domain reports with one seed test.
+- Inbox Insights seed-test guidance explains how to interpret `gap_pts` alongside both seed counts and distinguish a missing comparison from equal inbox rates.
+- Inbox Insights guidance now explains how to compare seed tests with weighted placement and how to interpret `measurement.weighting.source` when reading industry benchmarks.
+- Voice leg responses include `suppressed` in `rejection_reason` when an outbound call is refused because the number must not be called.
+
 ## 0.177.0
 
 - Add `plan_payment_id` to wallet `payments_under_review`: the plan payment a held payment was made for, when it was made for one.

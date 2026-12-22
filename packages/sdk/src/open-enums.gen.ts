@@ -791,6 +791,8 @@ export const EmailRejectionReason = {
   QuotaExceeded: "quota_exceeded",
   RecipientNotAllowed: "recipient_not_allowed",
   RecipientSuppressed: "recipient_suppressed",
+  TopicNotSubscribed: "topic_not_subscribed",
+  TopicUnsubscribed: "topic_unsubscribed",
   TransmissionFailed: "transmission_failed",
   WorkspaceSuspended: "workspace_suspended",
 } as const;
@@ -1387,6 +1389,8 @@ export const VoiceLegRejectionReason = {
   DailySpendExceeded: "daily_spend_exceeded",
   DestinationBlocked: "destination_blocked",
   DestinationNotEnabled: "destination_not_enabled",
+  DialerAttemptInvalid: "dialer_attempt_invalid",
+  DialerOutsideWindow: "dialer_outside_window",
   EmergencyCapExceeded: "emergency_cap_exceeded",
   EmergencyCarrierUnavailable: "emergency_carrier_unavailable",
   EmergencyCountryMismatch: "emergency_country_mismatch",
@@ -1399,6 +1403,7 @@ export const VoiceLegRejectionReason = {
   SequencePaused: "sequence_paused",
   SequenceUnpublished: "sequence_unpublished",
   SourceNotAllowed: "source_not_allowed",
+  Suppressed: "suppressed",
 } as const;
 
 /** A known VoiceLegRejectionReason value. */

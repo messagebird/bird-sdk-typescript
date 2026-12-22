@@ -4957,6 +4957,8 @@ export type EmailRecipient = {
    * - `recipient_not_allowed`: A recipient was not permitted for this send (for shared
    *   onboarding-domain sends, recipients must be verified workspace members).
    * - `workspace_suspended`: The workspace is suspended, so sending this mail was stopped and it will not be sent after reactivation. Contact Bird support to reactivate the workspace.
+   * - `topic_unsubscribed`: The recipient unsubscribed from this email's topic.
+   * - `topic_not_subscribed`: This email's topic defaults to `unsubscribed`. The recipient has not subscribed to it.
    *
    */
   readonly rejection_reason?:
@@ -4968,6 +4970,8 @@ export type EmailRecipient = {
     | "quota_exceeded"
     | "recipient_not_allowed"
     | "workspace_suspended"
+    | "topic_unsubscribed"
+    | "topic_not_subscribed"
     | null;
   /**
    * Bounce classification for `bounced` and `deferred` rows, or null when the recipient
@@ -5132,6 +5136,8 @@ export type EmailEvent = {
    * - `quota_exceeded`: The organization's send quota was reached.
    * - `recipient_not_allowed`: This recipient was not allowed for this send. For a send from the shared onboarding domain, every recipient has to be a verified member of the workspace.
    * - `workspace_suspended`: The workspace is suspended, so sending this mail was stopped and it will not be sent after reactivation. Contact Bird support to reactivate the workspace.
+   * - `topic_unsubscribed`: The recipient unsubscribed from this email's topic.
+   * - `topic_not_subscribed`: This email's topic defaults to `unsubscribed`. The recipient has not subscribed to it.
    *
    */
   rejection_reason?:
@@ -5143,6 +5149,8 @@ export type EmailEvent = {
     | "quota_exceeded"
     | "recipient_not_allowed"
     | "workspace_suspended"
+    | "topic_unsubscribed"
+    | "topic_not_subscribed"
     | null;
   /**
    * The IP address used to send this message. Useful for spotting a deliverability problem that is tied to one specific sending IP rather than affecting all of them. Present on `email.delivered`, `email.bounced`, `email.out_of_band_bounce`, and `email.deferred` events.
@@ -7341,6 +7349,35 @@ export type SmsError = {
 } | null;
 
 /**
+ * Fraud risk tier for an outbound SMS message.
+ *
+ * - `high`: Strong indicators of SMS pumping or rapid recipient velocity.
+ * - `medium`: Moderate destination risk or elevated recipient velocity.
+ * - `low`: Assessed with clean traffic or weak historical destination signals.
+ * - `unknown`: Bird could not assess the message or no assessment ran, including synchronous `202 Accepted` responses, non-authentication messages, messages predating fraud scoring, and sends where velocity evidence was unavailable and no independent destination risk signal applied. Treat an omitted `fraud` object on a replayed pre-upgrade outbound response or event the same way. An `unknown` assessment does not establish that the message is safe.
+ *
+ */
+export type SmsFraudCategory = "high" | "medium" | "low" | "unknown";
+
+/**
+ * Fraud risk assessment recorded for an outbound SMS message when Bird processes the send. The assessment is frozen once recorded and is independent of delivery or enforcement outcomes: check the message `status` and error code to see whether Bird rejected or delivered the send. Bird currently returns `category: unknown`, `score: -1`, and `reason: null` for every outbound message while fraud scoring rolls out. An `unknown` assessment does not establish that a message is safe.
+ *
+ */
+export type SmsFraud = {
+  category: SmsFraudCategory;
+  /**
+   * Numeric fraud score. `-1` when `category` is `unknown`; otherwise an integer from `0` to `100` where higher values indicate higher risk (`0` to `39` for `low`, `40` to `79` for `medium`, `80` to `100` for `high`).
+   *
+   */
+  score: number;
+  /**
+   * Primary coarse risk factor when `category` is `medium` or `high`, or `null` when `category` is `low` or `unknown`. Informational; branch on `category` and `score`.
+   *
+   */
+  reason: string | null;
+};
+
+/**
  * The outbound message a received message was paired with. Bird pairs a reply with the latest recorded outbound message sent to this subscriber with `messaging_profile_id` naming the reply's attributed profile and from the receiving number, within the matching window captured at acceptance and counted from `sent_at`. The pairing is inferred from timing; the subscriber does not report which message they answered.
  *
  */
@@ -7496,6 +7533,11 @@ export type SmsMessage = {
    * Failure detail on a message that failed, was rejected, was not delivered, or expired. Absent otherwise.
    */
   last_error?: SmsError;
+  /**
+   * Fraud risk assessment for an outbound message, frozen when Bird processes the send. Check `status` and `last_error.code` for delivery and enforcement outcomes. Bird currently returns `category: unknown`, `score: -1`, and `reason: null` for every outbound message while fraud scoring rolls out; a cached pre-upgrade idempotency replay can omit `fraud`. Absent on inbound messages.
+   *
+   */
+  readonly fraud?: SmsFraud;
   /**
    * On an outbound message, the country of the recipient's number. On a received message, the country of the sender's number, or of your number that received it when the sender is not a phone number, such as a short code or an alphanumeric sender. The same value as the message's `sms.*` events' `country_code`. Absent when not known.
    *
@@ -9071,7 +9113,7 @@ export type ComplianceRequirementField = {
    */
   readonly section_label: string;
   /**
-   * The accepted values, already resolved, when the data type is `enum`. Empty for every other type.
+   * The accepted values, already resolved, when the data type is `enum`. For a restricted `country` field, lists the allowed ISO country codes. An empty list on a `country` field leaves the country picker unrestricted. Empty for other types.
    *
    */
   readonly options: Array<ComplianceRequirementFieldOption>;
@@ -9121,7 +9163,7 @@ export type ComplianceRequirementField = {
    */
   readonly expires_at: string | null;
   /**
-   * Whether you may replace this accepted answer to correct the submission after external verification or update an approved emergency service address. This permission does not change its `state` or `reason`. Submit only answers whose content or attachment identity you change.
+   * Whether you may replace this accepted answer to correct the submission after external verification or update an approved emergency service address. This permission does not change its `state` or `reason`. Submit answers whose content or attachment identity you change. During verifier correction, also include truthful values for answers with `state: not_applicable` and this flag set, even when unchanged. Bird re-reviews required registration details and ignores other unchanged entries. At least one answer must change or need that fresh approval.
    *
    */
   readonly editable_for_verifier_repair: boolean;
@@ -9866,7 +9908,7 @@ export type ComplianceRequirement = {
   readonly program: ComplianceProgram | null;
   readonly country_code: CountryCode;
   /**
-   * Whether this country's requirements are met. `true` when no requirements apply, or once the submission is approved and every required requirement is approved or marked not applicable. This can remain true when an external verifier requests a correction. Once you submit that correction, it must pass review before this becomes true again, including any optional answers you change.
+   * Whether this country's requirements are met. `true` when no requirements apply, or once the submission is approved and every required requirement is approved or marked not applicable where permitted. Provider-required values must be approved. This can remain true when an external verifier requests a correction. Once you submit that correction, it must pass review before this becomes true again, including any optional answers you change.
    *
    */
   readonly satisfied: boolean;
@@ -10089,7 +10131,7 @@ export type ComplianceSubmission = {
    */
   readonly verifying_user_id?: UserId;
   /**
-   * Whether this country's requirements are met. `true` once the submission is approved and every required requirement is approved or marked not applicable. This can remain true when an external verifier requests a correction. Once you submit that correction, it must pass review before this becomes true again, including any optional answers you change.
+   * Whether this country's requirements are met. `true` once the submission is approved and every required requirement is approved or marked not applicable, except provider-required values, which must be approved. This can remain true when an external verifier requests a correction. Once you submit that correction, it must pass review before this becomes true again, including any optional answers you change.
    *
    */
   readonly satisfied: boolean;
@@ -10123,8 +10165,10 @@ export type ComplianceSubmission = {
  *
  * When the requirements response marks an accepted answer as `editable_for_verifier_repair`,
  * you can replace it during an open correction and before its deadline, or update an
- * approved emergency service address. Accepted-answer
- * repairs must change content; unchanged accepted entries are ignored. Rejected, expired,
+ * approved emergency service address. During verifier correction, include truthful values for
+ * answers with `state: not_applicable` and `editable_for_verifier_repair: true`, even when unchanged.
+ * Bird re-reviews values the provider requires and ignores other unchanged entries. At least one
+ * answer must change or need that fresh approval. Rejected, expired,
  * or missing answers follow the ordinary resupply rules, including same-value retries
  * after a grant is withdrawn. Supplied replacements are reviewed again.
  *
@@ -20247,10 +20291,10 @@ export type EmailInboxInsightsEnvelopeBase = {
 };
 
 /**
- * The period every figure in the response covers: whole UTC calendar days,
- * inclusive on both ends. The same window convention the email statistics
- * endpoints use, so figures from the two sources describe the same days and
- * can be combined without adjustment.
+ * The requested range uses whole UTC calendar days, inclusive on both ends.
+ * Matching ranges use the same date boundaries, but each source can report
+ * different days within them. A range ending on a given day does not mean
+ * every source has reported that day.
  *
  */
 export type EmailInboxInsightsWindow = {
@@ -20599,7 +20643,8 @@ export type EmailInboxInsightsPlacement = EmailInboxInsightsEnvelope & {
  */
 export type EmailInboxInsightsAuthPassRate = {
   /**
-   * Share of the domain's measured mail that passed this check, as a percentage.
+   * For `dmarc_rua`, the percentage of messages in aggregate reports where this check passed and the authenticated domain aligned with the From domain. A pass alone is insufficient. For `google_postmaster`, this is the average of the daily rates Google reported for this check. Use only non-null values with status `ok`.
+   *
    */
   readonly pass_rate_percent: number | null;
   /**
@@ -20608,11 +20653,9 @@ export type EmailInboxInsightsAuthPassRate = {
    */
   readonly delta_pts?: number;
   /**
-   * Where this figure comes from. `dmarc_rua` is authoritative aggregate
-   * reporting and covers every sender of the domain, forwarders included;
-   * `google_postmaster` is a fallback covering only mail Google received. It
-   * can differ from the source of the DMARC figures, so surface it per check
-   * rather than once per response.
+   * `dmarc_rua` covers messages in aggregate reports from participating
+   * receivers. `google_postmaster` covers only mail Google received.
+   * Read the source separately for each authentication check.
    *
    * Null on a check that reports no figure at all, which is what a
    * `not_configured` status means: there is no measurement, so there is no
@@ -20645,7 +20688,8 @@ export type EmailInboxInsightsDmarcReadinessReason =
  */
 export type EmailInboxInsightsDmarc = {
   /**
-   * Share of the domain's measured mail that passed DMARC alignment, as a percentage.
+   * DMARC alignment rate as a percentage. For `dmarc_rua`, this is the share of messages in aggregate reports that passed DMARC alignment. For `google_postmaster`, this is the average of the daily rates Google reported for this check. Use only non-null values with status `ok`.
+   *
    */
   readonly aligned_rate_percent: number | null;
   /**
@@ -20669,10 +20713,9 @@ export type EmailInboxInsightsDmarc = {
    */
   readonly delta_pts?: number;
   /**
-   * Where the DMARC figures come from. `dmarc_rua` is authoritative
-   * aggregate reporting and covers every sender of the domain, forwarders
-   * included; `google_postmaster` is a fallback covering only mail Google
-   * received. The two are not equivalent, so surface which one is shown.
+   * `dmarc_rua` covers messages in aggregate reports from participating
+   * receivers. `google_postmaster` covers only mail Google received.
+   * Read the source separately for each authentication check.
    *
    * Null when the section reports no figures, which is what a
    * `not_configured` status means for a domain with no aggregate reporting
@@ -21515,7 +21558,8 @@ export type EmailInboxInsightsSeedTestSummary = {
    */
   readonly subject: string | null;
   /**
-   * When the tested send went out, or null while the test is still awaiting it.
+   * The time the test was detected, or a reporting day represented as midnight UTC when only the date is available. The timestamp does not identify its precision. Display midnight UTC as a UTC date without inferring a send time. Null while the test awaits a send.
+   *
    */
   readonly tested_at: string | null;
   /**
@@ -21639,32 +21683,35 @@ export type EmailInboxInsightsSeedTestProviders = {
 };
 
 /**
- * How the tested send authenticated, measured on the seed mail itself rather than on reporting from receivers.
+ * Authentication measured at seed mailboxes for this test. Historical tests from before registration can include multiple sends from a recurring campaign. This status applies only to authentication. Read inbox placement independently. When status is `ok`, a zero rate is measured and a null rate is unknown. Each check can evaluate a different number of messages. The test's `seed_count` does not give those counts. A result other than pass can include a missing verdict, so the remaining percentage does not establish an explicit failure rate.
  *
  */
 export type EmailInboxInsightsSeedTestAuth = {
   /**
-   * Share of the test's seed mail that passed SPF, as a percentage.
+   * Percentage of recorded SPF results that passed. This count excludes null verdicts but can include explicit missing results. Use only non-null rates with status `ok`. The number of results can differ from `seed_count`.
+   *
    */
   readonly spf_pass_rate_percent: number | null;
   /**
-   * Share of the test's seed mail that passed DKIM, as a percentage.
+   * Percentage of recorded DKIM results that passed. This count excludes null verdicts but can include explicit missing results. Use only non-null rates with status `ok`. The number of results can differ from `seed_count`.
+   *
    */
   readonly dkim_pass_rate_percent: number | null;
   /**
-   * Share of the test's seed mail that passed DMARC alignment, as a percentage.
+   * Percentage of recorded DMARC alignment results that passed. This count excludes null verdicts but can include explicit missing results. Use only non-null rates with status `ok`. The number of results can differ from `seed_count`.
+   *
    */
   readonly dmarc_aligned_rate_percent: number | null;
   readonly status: EmailInboxInsightsSectionStatus;
 };
 
 /**
- * How one provider treated engaged seeds against dormant ones. A gap means the provider is sorting the same mail differently by how the recipient behaves.
+ * Inbox placement for two groups of seed mailboxes that simulate engaged and dormant recipients at one provider. Check both seed counts alongside the rates. One message can move a small group’s rate sharply. A gap alone cannot tell you why the messages landed in different folders.
  *
  */
 export type EmailInboxInsightsSeedEngagementSplitRow = {
   /**
-   * The provider whose treatment of engaged and dormant seeds this row compares.
+   * The mailbox provider for both groups.
    */
   readonly mailbox_provider: EmailInboxInsightsMailboxProvider;
   /**
@@ -21676,7 +21723,7 @@ export type EmailInboxInsightsSeedEngagementSplitRow = {
    */
   readonly dormant_inbox_rate_percent: number | null;
   /**
-   * Engaged inbox rate minus dormant inbox rate, in percentage points. The value can be negative, which means dormant seeds placed better, and is reported as measured rather than floored at zero.
+   * Engaged inbox rate minus dormant inbox rate, in percentage points. A negative value means the dormant group had a higher inbox rate. Zero means the rates were equal. A null value means no comparison was available.
    *
    */
   readonly gap_pts: number | null;
@@ -21696,7 +21743,7 @@ export type EmailInboxInsightsSeedEngagementSplitRow = {
  */
 export type EmailInboxInsightsSeedEngagementSplit = {
   /**
-   * One row per provider where both cohorts placed seeds.
+   * One row per measured provider. A provider can have seeds in only one group.
    */
   readonly items: Array<EmailInboxInsightsSeedEngagementSplitRow>;
   readonly status: EmailInboxInsightsSectionStatus;
@@ -30474,6 +30521,8 @@ export type EventEmailReceived = {
  * - `recipient_not_allowed`: A recipient was not permitted for this send (for shared
  *   onboarding-domain sends, recipients must be verified workspace members).
  * - `workspace_suspended`: The workspace is suspended, so sending this mail was stopped and it will not be sent after reactivation. Contact Bird support to reactivate the workspace.
+ * - `topic_unsubscribed`: The recipient unsubscribed from this email's topic.
+ * - `topic_not_subscribed`: This email's topic defaults to `unsubscribed`. The recipient has not subscribed to it.
  *
  */
 export type EmailRejectionReason =
@@ -30485,6 +30534,8 @@ export type EmailRejectionReason =
   | "quota_exceeded"
   | "recipient_not_allowed"
   | "workspace_suspended"
+  | "topic_unsubscribed"
+  | "topic_not_subscribed"
   | (string & {});
 
 /**
@@ -30908,7 +30959,7 @@ export type EventPreferenceBase = {
    */
   sender_scope: string | null;
   /**
-   * The topic the statement is limited to, or null when it covers every topic. Reserved: always null in v1. Present-with-null for the same reason as `sender_scope`.
+   * The topic the statement is limited to (`etp_`-prefixed ID for email topic preferences), or null when it covers every topic. Present-with-null for the same reason as `sender_scope`.
    */
   topic_id: string | null;
   coverage: PreferenceCoverage;
@@ -31082,6 +31133,11 @@ export type EventSmsBase = {
    *
    */
   cost_center?: string;
+  /**
+   * Fraud risk assessment for this outbound message, frozen when Bird processed the send. Check the event type and `error.code` for delivery and enforcement outcomes. Bird currently returns `category: unknown`, `score: -1`, and `reason: null` for every outbound message while fraud scoring rolls out. Absent on replayed historical events predating fraud scoring.
+   *
+   */
+  readonly fraud?: SmsFraud;
 };
 
 /**
@@ -33000,6 +33056,10 @@ export type VoiceActor = {
  *   the number to an available sequence.
  * - `sequence_unpublished`: The sequence receiving this call has no active
  *   publication. Publish it to receive calls.
+ * - `suppressed`: The destination number is on your workspace's voice
+ *   Do-Not-Call list, or the person asked not to be called. Bird refuses
+ *   legs it would place to the phone network for this number. Emergency
+ *   calls and legs to your own trunk gateways are not checked.
  *
  * - `emergency_number_inactive`: The trunk's emergency number is not active, or
  *   the workspace has no active emergency site for a browser call. Set up an
@@ -33011,6 +33071,12 @@ export type VoiceActor = {
  *   that country or use another line.
  * - `emergency_cap_exceeded`: The trunk already carries 10 emergency calls.
  *   The 11th is refused until one ends.
+ * - `dialer_attempt_invalid`: The power dialer card this call was placed for
+ *   is no longer valid: it expired, its list was paused or archived, the entry
+ *   was withdrawn, or the call was not a dial to the card's number from its
+ *   caller ID. Move on to the next card.
+ * - `dialer_outside_window`: The prospect's local time is outside the list's
+ *   calling window. Skip the card, or call again when the window opens.
  *
  * For all other reasons, contact support and provide the leg `id`:
  *
@@ -33041,10 +33107,13 @@ export type VoiceLegRejectionReason =
   | "sequence_paused"
   | "sequence_archived"
   | "sequence_unpublished"
+  | "suppressed"
   | "emergency_number_inactive"
   | "emergency_country_mismatch"
   | "emergency_cap_exceeded"
   | "emergency_carrier_unavailable"
+  | "dialer_attempt_invalid"
+  | "dialer_outside_window"
   | (string & {});
 
 /**
@@ -33327,6 +33396,8 @@ export type VoiceLeg = {
    * Also absent on connected legs and legs rejected
    * by the carrier or recipient. For carrier or recipient rejections, see
    * `sip_response_code`; a `6xx` decline gives the leg a `rejected` status.
+   * An absent reason alone does not prove the call reached the carrier,
+   * because we do not publish a reason for every refusal.
    *
    * Read alongside `route` when present. A number's own configured rejection
    * has no rejection reason; the route records that configuration. An
@@ -33858,7 +33929,7 @@ export type NumbersOrderList = {
 } & ListEnvelope;
 
 /**
- * Ownership paperwork for a number being ordered, where its country requires any. Optional always: the order completes and the number is yours either way, and supplying this only decides whether it can carry traffic sooner. Read `GET /v1/compliance/requirements` for the number to learn what is asked for, or file it after the order with `POST /v1/compliance/submissions`. Filing this cannot fail your order: if it is refused, the number is still yours and you can file again. The answers are a legal representation filed under the name of the business they describe. Sending this block uses the order's existing `numbers` scope at write level.
+ * Optional ownership paperwork for a number being ordered. Read `GET /v1/compliance/requirements` to learn what is asked for, or file after the order with `POST /v1/compliance/submissions`. Filing is best effort: if it is refused, the number is still yours and you can file again. The answers are a legal representation filed under the name of the business they describe. Sending this block uses the order's existing `numbers` scope at write level.
  *
  */
 export type NumbersOrderCompliance = {
@@ -39380,6 +39451,8 @@ export type EmailEventWritable = {
    * - `quota_exceeded`: The organization's send quota was reached.
    * - `recipient_not_allowed`: This recipient was not allowed for this send. For a send from the shared onboarding domain, every recipient has to be a verified member of the workspace.
    * - `workspace_suspended`: The workspace is suspended, so sending this mail was stopped and it will not be sent after reactivation. Contact Bird support to reactivate the workspace.
+   * - `topic_unsubscribed`: The recipient unsubscribed from this email's topic.
+   * - `topic_not_subscribed`: This email's topic defaults to `unsubscribed`. The recipient has not subscribed to it.
    *
    */
   rejection_reason?:
@@ -39391,6 +39464,8 @@ export type EmailEventWritable = {
     | "quota_exceeded"
     | "recipient_not_allowed"
     | "workspace_suspended"
+    | "topic_unsubscribed"
+    | "topic_not_subscribed"
     | null;
   /**
    * The IP address used to send this message. Useful for spotting a deliverability problem that is tied to one specific sending IP rather than affecting all of them. Present on `email.delivered`, `email.bounced`, `email.out_of_band_bounce`, and `email.deferred` events.
@@ -39907,6 +39982,24 @@ export type SmsErrorWritable = {
    */
   permanent?: boolean | null;
 } | null;
+
+/**
+ * Fraud risk assessment recorded for an outbound SMS message when Bird processes the send. The assessment is frozen once recorded and is independent of delivery or enforcement outcomes: check the message `status` and error code to see whether Bird rejected or delivered the send. Bird currently returns `category: unknown`, `score: -1`, and `reason: null` for every outbound message while fraud scoring rolls out. An `unknown` assessment does not establish that a message is safe.
+ *
+ */
+export type SmsFraudWritable = {
+  category: SmsFraudCategory;
+  /**
+   * Numeric fraud score. `-1` when `category` is `unknown`; otherwise an integer from `0` to `100` where higher values indicate higher risk (`0` to `39` for `low`, `40` to `79` for `medium`, `80` to `100` for `high`).
+   *
+   */
+  score: number;
+  /**
+   * Primary coarse risk factor when `category` is `medium` or `high`, or `null` when `category` is `low` or `unknown`. Informational; branch on `category` and `score`.
+   *
+   */
+  reason: string | null;
+};
 
 /**
  * The outbound message a received message was paired with. Bird pairs a reply with the latest recorded outbound message sent to this subscriber with `messaging_profile_id` naming the reply's attributed profile and from the receiving number, within the matching window captured at acceptance and counted from `sent_at`. The pairing is inferred from timing; the subscriber does not report which message they answered.
@@ -57821,6 +57914,10 @@ export type GetWorkspaceComplianceRequirementsErrors = {
    */
   404: Error;
   /**
+   * Resource conflict
+   */
+  409: Error;
+  /**
    * The request has invalid field values, violates a business rule, or carries a query parameter the endpoint does not declare. Field validation errors use `type: validation_error` and include the affected fields in `details`. Business-rule errors identify the failed rule in `type`.
    *
    */
@@ -57833,6 +57930,11 @@ export type GetWorkspaceComplianceRequirementsErrors = {
    * Internal server error
    */
   500: Error;
+  /**
+   * The service is temporarily unavailable. If `Retry-After` is present, wait for that delay before retrying; otherwise, retry with exponential backoff. Reuse the same idempotency key and request when retrying a mutation.
+   *
+   */
+  503: Error;
 };
 
 export type GetWorkspaceComplianceRequirementsError =
