@@ -13275,6 +13275,11 @@ export const listAutomaticSeedingSources = <
  * `inbox_seeds` and `spam_seeds` to see how many arrivals were observed.
  * Compare coverage with placement for the same UTC day.
  *
+ * On the Gmail row, `gmail_category.share_percent` uses only messages with
+ * category data across inbox and spam. For example, 100% Promotions does
+ * not tell you how many inbox messages Gmail classified as Promotions.
+ * Use `inbox_rate_percent` on that row for Gmail inbox placement.
+ *
  * A seed test measures where mail landed at real mailboxes across providers.
  * Registered tests cover the registration window. Older tests without a
  * registration can include multiple sends from a recurring campaign.
@@ -14529,7 +14534,9 @@ export const listSuppressions = <ThrowOnError extends boolean = false>(
 /**
  * Create an email suppression
  *
- * Adds an email address to the suppression list, stopping all email to it. The record is created with reason `manual` and blocks every message category, including transactional.
+ * Adds an email address to the suppression list, stopping all email to it. The record is created with reason `manual` and blocks every message category, including transactional email such as receipts and password resets.
+ *
+ * Don't use suppressions for a "do not send marketing" list. To stop only marketing to an address, record a preference with `POST /v1/preferences`, using status `revoked` and coverage `non_transactional`. A preference covers one Brand, and one without `brand_id` covers only the original Brand, so record one for each Brand that sends marketing. Transactional email still reaches the address.
  *
  * Adding is idempotent: a `201` means a new record was created, and a `200` means a `manual` suppression for the address already existed and is returned unchanged. An address suppressed for another reason (for example `hard_bounce`) gets a separate `manual` record, and delivery stays blocked until every blocking record is removed.
  *
@@ -21961,13 +21968,13 @@ export const getEsimOfferRequirements = <ThrowOnError extends boolean = false>(
   });
 
 /**
- * Order a batch of eSIMs
+ * Buy eSIM packages in a batch
  *
- * Purchase one-time packages for up to 20 new eSIMs. Include the accepted `offer_revision` and `expected_price` for every item. All items are validated and stored together before any is charged. The batch shares the existing organization eSIM allowance and workspace in-flight order limit; insufficient capacity rejects the whole batch.
+ * Purchase up to 20 one-time packages for new or existing eSIMs. Set `esim_id` on an item to top up that profile. New purchases and top-ups can share a batch. Include the accepted `offer_revision` and `expected_price` for every item. All items are validated and stored together before any is charged. New profiles consume the organization eSIM allowance. Each order consumes workspace in-flight capacity. Top-ups must fit the target profile's package limit, including unfinished purchases. Insufficient capacity rejects the whole batch.
  *
  * CLI and MCP callers receive one browser confirmation for the entire request. Each item becomes a separate order with its own charge, provisioning outcome and any credit. Some orders can complete while others fail or wait for funds. HTTP `202` means the batch was accepted, not that any eSIM is ready.
  *
- * Keep the batch ID and poll [Get an eSIM order batch](/docs/api/reference/get-esim-order-batch). Retry a lost create response with the same `Idempotency-Key` and the exact same request body. For three hours, the response cache returns the original accepted response; use GET for current order states. After that window, the durable batch key still recovers the original orders for the same purchase intent, even after provisioning. To buy another batch, use a new key. Deliver installation details separately after each order completes.
+ * Keep the batch ID and poll [Get an eSIM order batch](/docs/api/reference/get-esim-order-batch). Retry a lost create response with the same `Idempotency-Key` and the exact same request body. For three hours, the response cache returns the original accepted response; use GET for current order states. After that window, the durable batch key still recovers the original orders for the same purchase intent, even after provisioning. To buy another batch, use a new key. Deliver installation details separately for new eSIMs after their orders complete. Existing profiles keep their installation credentials.
  *
  */
 export const createEsimOrderBatch = <ThrowOnError extends boolean = false>(

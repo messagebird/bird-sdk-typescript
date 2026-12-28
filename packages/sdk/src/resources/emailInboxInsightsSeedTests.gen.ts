@@ -90,6 +90,8 @@ that same test. Compare only a dated result with a non-null inbox_rate_percent.
 Wait for pending results. Each observed seed counts equally for that test.
 Compare the UTC day of tested_at with domain placement. For providers with
 status ok, count arrivals as inbox_seeds plus spam_seeds in each row.
+Gmail category shares cover messages with category data across inbox
+and spam. Do not infer how many inbox messages had that category.
 Report each engagement gap with both seed counts. A difference in inbox
 rates between simulated groups does not establish the cause.
    *

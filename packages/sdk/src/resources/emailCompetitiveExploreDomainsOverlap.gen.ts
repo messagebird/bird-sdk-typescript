@@ -35,9 +35,11 @@ or get a brand's domains with `email.competitive.explore.brands.get` after
 Refusals are free. `E24011`: use `email.competitive.declaration.set`.
 Without verified sending domains, suggestions are empty; confirm the company
 is absent from the panel before declaring `not_in_panel`. `E24014`/`E24015`:
-remove own/watched subjects or peers. `E24012`: monthly days exhausted;
-reset is the 1st (UTC). Choose other domains; watching a brand cannot bypass
-the watched-domain refusal. `E24016`: subject or peer unknown, or no peers
+replace the subject if you own or watch it. Remove domains you own or
+watch from `with`. Keep at least one eligible peer distinct from the
+subject. `E24012`: monthly days exhausted;
+reset is the 1st (UTC). Choose other domains. Watching a brand cannot bypass
+this limit. `E24016`: subject or peer unknown, or no peers
 answered; try others. `E03000`: ask for a wallet top-up. `E24007` (HTTP
 402): an organization admin must raise the caller's monthly cap or reset it
 in the wallet currency. Use `email.competitive.brands.search` to find brands

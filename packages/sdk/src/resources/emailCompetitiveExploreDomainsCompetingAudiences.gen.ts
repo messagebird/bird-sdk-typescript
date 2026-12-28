@@ -34,7 +34,7 @@ repeated refresh can charge again, even with the same idempotency key.
 Refusals are free. `E24011`: use `email.competitive.declaration.set`.
 Without verified sending domains, suggestions are empty; confirm the company
 is absent from the panel before declaring `not_in_panel`. `E24015`: the
-subject is watched and cannot be queried here. `E24012`: monthly days
+subject is watched. Choose an unwatched domain outside your workspace. `E24012`: monthly days
 exhausted; reset is the 1st (UTC). Watching the brand does not bypass this:
 watched subjects are refused. `E24014`: own domain. `E24016`: unknown
 domain. `E03000`: ask for a wallet top-up. `E24007` (HTTP 402): an

@@ -2028,7 +2028,7 @@ export const EmailEngagementStatsSchema = {
   additionalProperties: false,
   readOnly: true,
   description:
-    "Engagement counts and rates for the scope of the containing row (a time bucket, a breakdown dimension, or the whole period). `opens`, `opens_non_prefetched` and `clicks` count distinct engagement events (deduplicated occurrences). The `unique_*` fields count distinct recipients. `unsubscribes` counts distinct unsubscribe events. An event counts in the time bucket when it occurs, even if the message was sent in an earlier bucket. Counts are deduplicated with a scalable approximate counting method, so very large counts are close estimates rather than exact tallies. Each rate divides the counts in this scope and is null when its denominator is zero.\n",
+    "Engagement counts and rates for the scope of the containing row (a time bucket, a breakdown dimension, or the whole period). `opens`, `opens_non_prefetched` and `clicks` count distinct engagement events (deduplicated occurrences). The `unique_*` fields count distinct recipients. `unsubscribes` counts each recipient who unsubscribed once per email. An event counts in the time bucket when it occurs, even if the message was sent in an earlier bucket. Counts are deduplicated with a scalable approximate counting method, so very large counts are close estimates rather than exact tallies. Each rate divides the counts in this scope and is null when its denominator is zero.\n",
   required: [
     "opens",
     "opens_non_prefetched",
@@ -2047,7 +2047,7 @@ export const EmailEngagementStatsSchema = {
       minimum: 0,
       readOnly: true,
       description:
-        "Distinct open events, counting repeat opens from the same recipient and opens auto-fetched by inbox privacy features (such as Apple Mail Privacy Protection and the Gmail image proxy).\n",
+        "Distinct open events, counting repeat opens from the same recipient and opens auto-fetched by inbox privacy features such as Apple Mail Privacy Protection.\n",
       example: 5420,
     },
     opens_non_prefetched: {
@@ -2094,7 +2094,7 @@ export const EmailEngagementStatsSchema = {
       minimum: 0,
       readOnly: true,
       description:
-        "Distinct unsubscribe events, recorded via the list-unsubscribe header or the footer link.",
+        "Recipients who unsubscribed using their mailbox provider's unsubscribe button or the link in the email. Each recipient counts once per email.",
       example: 12,
     },
     open_rate: {
@@ -2118,7 +2118,7 @@ export const EmailEngagementStatsSchema = {
       minimum: 0,
       readOnly: true,
       description:
-        "Unsubscribe events relative to effectively delivered recipients in the same scope, computed as `unsubscribes / delivery.effective_delivered` (`delivery.delivered` on rows without an `effective_delivered` field). Unsubscribes are attributed by event time, so the rate can exceed 1. Null when the denominator is zero.\n",
+        "Recipients who unsubscribed relative to effectively delivered recipients in the same scope, computed as `unsubscribes / delivery.effective_delivered` (`delivery.delivered` on rows without an `effective_delivered` field). Unsubscribes are attributed by event time, so the rate can exceed 1. Null when the denominator is zero.\n",
       example: 0.0009,
     },
   },
@@ -7124,6 +7124,20 @@ export const MailboxIDSchema = {
   example: "mbx_01krdgeqcxet5s7t44vh8rt9mg",
 } as const;
 
+export const DomainIDSchema = {
+  type: "string",
+  minLength: 1,
+  pattern: "^dom_[0-9a-hjkmnp-tv-z]{26}$",
+  example: "dom_01krdgeqcxet5s7t44vh8rt9mg",
+} as const;
+
+export const VoiceNumberIDSchema = {
+  type: "string",
+  minLength: 1,
+  pattern: "^vnu_[0-9a-hjkmnp-tv-z]{26}$",
+  example: "vnu_01krdgeqcxet5s7t44vh8rt9mg",
+} as const;
+
 export const RealtimeRegionSchema = {
   type: "object",
   additionalProperties: false,
@@ -9164,7 +9178,7 @@ export const EmailEventSchema = {
     is_prefetched: {
       type: ["boolean", "null"],
       description:
-        "True when the open was auto-fetched by an inbox privacy feature (Apple Mail Privacy Protection, the Gmail image proxy) rather than a person actually opening the message. Use it to calculate open rate accurately. Present on `email.opened` events only.\n",
+        "True when an inbox privacy feature such as Apple Mail Privacy Protection fetched the tracking pixel automatically rather than a person opening the message. Gmail usually loads images through its image proxy when the message is opened, and those opens report false. Gmail can also prefetch images before the message is displayed, and those opens report true when identified. Present on `email.opened` events only, and absent when the open was not classified; the `email.opened` webhook sends null for the same open. Skipping opens where this is true excludes known automated fetches only: an open without this field passes that filter, and false does not prove a person opened the message. To match Bird's open rate, drop opens where this is true, then count distinct recipients.\n",
     },
     url: {
       type: ["string", "null"],
@@ -9996,7 +10010,7 @@ export const EmailBroadcastSchema = {
       readOnly: true,
       example: 2140,
       description:
-        "How many distinct recipients opened the message at least once, excluding opens auto-fetched by inbox privacy features (such as Apple Mail Privacy Protection and the Gmail image proxy). A recipient who opened several times, or whose inbox prefetched the message, counts once. Absent when `sent_count` is.",
+        "How many distinct recipients opened the message at least once, excluding opens auto-fetched by inbox privacy features such as Apple Mail Privacy Protection. Gmail image proxy opens happen when the message is opened, so they count. Opens identified as Gmail prefetching images before the message is displayed do not. A recipient with at least one open that was not auto-fetched counts once, however many times they opened. A recipient whose only opens were auto-fetched is not counted. Absent when `sent_count` is.",
     },
     unique_clicks: {
       type: "integer",
@@ -20775,13 +20789,6 @@ export const VerificationNextChannelRequestSchema = {
   },
 } as const;
 
-export const DomainIDSchema = {
-  type: "string",
-  minLength: 1,
-  pattern: "^dom_[0-9a-hjkmnp-tv-z]{26}$",
-  example: "dom_01krdgeqcxet5s7t44vh8rt9mg",
-} as const;
-
 export const WhatsAppMessageIDSchema = {
   type: "string",
   minLength: 1,
@@ -28821,13 +28828,6 @@ export const WhatsAppNumberEventListSchema = {
       $ref: "#/components/schemas/_ListEnvelope",
     },
   ],
-} as const;
-
-export const VoiceNumberIDSchema = {
-  type: "string",
-  minLength: 1,
-  pattern: "^vnu_[0-9a-hjkmnp-tv-z]{26}$",
-  example: "vnu_01krdgeqcxet5s7t44vh8rt9mg",
 } as const;
 
 export const WhatsAppDisplayNameStatusSchema = {
@@ -39910,19 +39910,20 @@ export const EmailInboxInsightsSeedTestListSchema = {
 export const EmailInboxInsightsGmailCategorySchema = {
   type: "object",
   additionalProperties: false,
-  description: "Which Gmail tab the test's Gmail seeds mostly landed under.",
+  description:
+    "The most common Gmail category among messages with category data.",
   required: ["category", "share_percent"],
   properties: {
     category: {
       $ref: "#/components/schemas/EmailInboxInsightsGmailTab",
       readOnly: true,
-      description: "The tab the test's Gmail seeds mostly landed under.",
+      description: "The most frequently reported Gmail category for this test.",
     },
     share_percent: {
       type: ["number", "null"],
       readOnly: true,
       description:
-        "Share of the test's Gmail seeds that landed under this tab, as a percentage.",
+        "Percentage of Gmail messages with category data in this category, across inbox and spam. A null value means the share is unavailable.\n",
       example: 61,
     },
   },
@@ -39989,7 +39990,7 @@ export const EmailInboxInsightsSeedTestProviderSchema = {
       $ref: "#/components/schemas/EmailInboxInsightsGmailCategory",
       readOnly: true,
       description:
-        "Which Gmail tab the seeds landed under. Present only on the Gmail row, since no other provider sorts mail into tabs.\n",
+        "The most common category across Gmail inbox and spam placements. Only present when Gmail category data is available.\n",
     },
   },
 } as const;
@@ -41142,7 +41143,7 @@ export const EmailStatsQueryRequestSchema = {
         $ref: "#/components/schemas/EmailStatsQueryMetric",
       },
       description:
-        "Distinct metrics to return. Unselected metrics are absent. delivered and unique engagement counts estimate distinct message recipients. opens, opens_non_prefetched, clicks, unsubscribes, and oob_bounces estimate deduplicated events. effective_delivered and all_bounces are derived counts. Counts need not add up across buckets or groups. unique_opens and unique_clicks count message recipients, not distinct people across messages. Use returned period metrics; do not reconstruct totals from buckets or average rates or percentiles.\n\ndelivered counts message recipients with a delivery event without subtracting later bounces. effective_delivered is max(delivered - oob_bounces, 0). open_rate uses unique_opens_non_prefetched divided by effective_delivered; click_rate uses unique_clicks divided by effective_delivered. bounce_rate uses min(bounced + oob_bounces, delivered + bounced) divided by (delivered + bounced). complaint_rate and unsubscribe_rate use complained and unsubscribes, respectively, divided by effective_delivered. Undefined rates are null. Engagement rates can exceed 1 across event-time windows.\n\nAn unknown prefetch flag is treated as false. confirmed_unique_opens is the union of message recipients with opens or clicks; confirmed_unique_opens_non_prefetched excludes prefetched opens from that union. Differences between estimated distinct counts cannot establish exact audience overlaps or explain missing opens. Neither confirmation nor prefetch exclusion establishes a count or range of real people who engaged.\n\nLatency percentiles describe eligible measured logical events, excluding missing latency values and including zero. A percentile is null when no eligible samples exist. delivered is not the latency sample count. Report percentile values without inferring the unmeasured population or the distribution between them. They do not establish maxima or exact threshold counts; multiplying delivered by percentile fractions or subtracting processing and delivery percentiles cannot determine slow-message counts or a stage's latency.\n",
+        "Distinct metrics to return. Unselected metrics are absent. delivered and unique engagement counts estimate distinct message recipients. opens, opens_non_prefetched, clicks, and oob_bounces estimate deduplicated events. unsubscribes counts each recipient who unsubscribed once per email. effective_delivered and all_bounces are derived counts. Counts need not add up across buckets or groups. unique_opens, unique_clicks, and unsubscribes count message recipients, not distinct people across messages. Use returned period metrics; do not reconstruct totals from buckets or average rates or percentiles.\n\ndelivered counts message recipients with a delivery event without subtracting later bounces. effective_delivered is max(delivered - oob_bounces, 0). open_rate uses unique_opens_non_prefetched divided by effective_delivered; click_rate uses unique_clicks divided by effective_delivered. bounce_rate uses min(bounced + oob_bounces, delivered + bounced) divided by (delivered + bounced). complaint_rate and unsubscribe_rate use complained and unsubscribes, respectively, divided by effective_delivered. Undefined rates are null. Engagement rates can exceed 1 across event-time windows.\n\nAn unknown prefetch flag is treated as false. confirmed_unique_opens is the union of message recipients with opens or clicks; confirmed_unique_opens_non_prefetched excludes prefetched opens from that union. Differences between estimated distinct counts cannot establish exact audience overlaps or explain missing opens. Neither confirmation nor prefetch exclusion establishes a count or range of real people who engaged.\n\nLatency percentiles describe eligible measured logical events, excluding missing latency values and including zero. A percentile is null when no eligible samples exist. delivered is not the latency sample count. Report percentile values without inferring the unmeasured population or the distribution between them. They do not establish maxima or exact threshold counts; multiplying delivered by percentile fractions or subtracting processing and delivery percentiles cannot determine slow-message counts or a stage's latency.\n",
     },
     group_by: {
       $ref: "#/components/schemas/EmailStatsQueryDimension",
@@ -41435,7 +41436,7 @@ export const EmailStatsQueryMetricsSchema = {
       type: "integer",
       format: "int64",
       minimum: 0,
-      description: "Distinct unsubscribe events.",
+      description: "Recipients who unsubscribed, counted once per email.",
     },
     unique_opens: {
       type: "integer",
@@ -41534,7 +41535,7 @@ export const EmailStatsQueryMetricsSchema = {
       format: "double",
       minimum: 0,
       description:
-        "Ratio of `unsubscribes / effective_delivered`, using distinct unsubscribe events as the numerator. Uncapped and can exceed 1. Null when `effective_delivered` is zero.",
+        "Ratio of `unsubscribes / effective_delivered`. Uncapped and can exceed 1. Null when `effective_delivered` is zero.",
     },
     oob_rate: {
       type: ["number", "null"],
@@ -42326,7 +42327,7 @@ export const EmailEngagementCountsSchema = {
       minimum: 0,
       readOnly: true,
       description:
-        "Distinct open events, counting repeat opens from the same recipient and opens auto-fetched by inbox privacy features (such as Apple Mail Privacy Protection and the Gmail image proxy).\n",
+        "Distinct open events, counting repeat opens from the same recipient and opens auto-fetched by inbox privacy features such as Apple Mail Privacy Protection.\n",
       example: 5420,
     },
     opens_non_prefetched: {
@@ -51497,7 +51498,7 @@ export const MailboxStatsSummarySchema = {
   additionalProperties: false,
   readOnly: true,
   description:
-    "Single-row aggregate of the mailbox's email activity across the full requested period. Counts use each field's message, recipient, or event identity across the whole window. Repeat opens, clicks, and unsubscribes from the same recipient contribute as separate events; unique engagement fields count distinct recipients. Adding per-bucket distinct counts can overstate the summary. Latency percentiles are computed across the whole period. Rates are `null` when their denominator is zero.\n",
+    "Single-row aggregate of the mailbox's email activity across the full requested period. Counts use each field's message, recipient, or event identity across the whole window. Repeat opens and clicks from the same recipient count as separate events. Unique engagement fields count distinct recipients, and `unsubscribes` counts each recipient once per email. Adding per-bucket distinct counts can overstate the summary. Latency percentiles are computed across the whole period. Rates are `null` when their denominator is zero.\n",
   required: ["sends_accepted", "delivery", "engagement", "latency", "received"],
   properties: {
     sends_accepted: {
@@ -55763,6 +55764,12 @@ export const EventEmailOpenedDataSchema = {
             "User-agent string of the client that opened the email, or null when it is not known.",
           example: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)",
         },
+        is_prefetched: {
+          type: ["boolean", "null"],
+          description:
+            "True when an inbox privacy feature such as Apple Mail Privacy Protection fetched the tracking pixel automatically, false when the open was not identified as such a fetch, and null when the open was not classified. Gmail usually loads images through its image proxy when the message is opened, and those opens report false. Gmail can also prefetch images before the message is displayed, and those opens report true when identified. Skipping opens where this is true excludes known automated fetches only: a null open passes that filter, and false does not prove a person opened the message. To match Bird's open rate, drop opens where this is true, then count distinct recipients. Bird sends it on every new event; events recorded before the field existed omit it, including when a retry or replay resends them.\n",
+          example: false,
+        },
       },
     },
   ],
@@ -55931,6 +55938,19 @@ export const EventEmailReceivedDataSchema = {
     workspace_id: {
       $ref: "#/components/schemas/WorkspaceID",
       description: "ID of the workspace that owns this event.",
+    },
+    inbound_address_id: {
+      oneOf: [
+        {
+          $ref: "#/components/schemas/InboundAddressID",
+        },
+        {
+          type: "null",
+        },
+      ],
+      description:
+        "ID of the registered Bird inbound address that received this delivery, or null when the delivery did not match a registered inbound address.",
+      example: null,
     },
     message_id: {
       type: ["string", "null"],
@@ -60889,14 +60909,14 @@ export const VoiceLegCostSchema = {
     "transcription_amount",
   ],
   description:
-    "The rated Voice charges for a leg, split into their components. For Flash calling (coming soon), this covers only network usage and excludes the verification attempt fee. A Flash leg that rang without an answer has a total of zero and a null `outbound_amount` because there was no connected usage to charge. The Verify attempt cost includes both charges.\n",
+    "The Voice charges for a rated leg, split by component. For Flash Call, this cost covers connected usage and excludes the verification attempt fee. If the call rang without an answer, the total is zero and `outbound_amount` is null. In the Dashboard, open the verification in Verify to see the combined charge under **Recorded cost** when available. Organization billing users can check posted wallet debits in **Billing and payments** > **Spend**.\n",
   properties: {
     amount: {
       type: "string",
       minLength: 1,
       readOnly: true,
       description:
-        "Sum of the Voice components below, as a decimal string. Net of tax, which applies to your wallet balance rather than to an individual charge. For Flash calling (coming soon), this excludes the verification attempt fee and can be `0.000000` for a rated, unanswered leg.\n",
+        "Sum of the Voice charges before tax, as a decimal string. Bird adds any applicable tax to each wallet debit. For Flash Call, this total can be `0.000000` even when you pay an attempt fee because Voice excludes that fee.\n",
       example: "0.013000",
     },
     currency_code: {
@@ -61192,7 +61212,7 @@ export const VoiceLegSchema = {
       $ref: "#/components/schemas/VoiceLegCost",
       readOnly: true,
       description:
-        "The rated Voice charges for this leg, net of tax, at full precision. Absent for an unrated or exempt leg, including a verification call Bird places and answers on your behalf. For Flash calling (coming soon), a leg that rang without an answer has a total of zero and a null `outbound_amount`; the verification attempt fee is excluded.",
+        "The Voice charges for this leg before tax, at full precision. The API omits this field for an unrated or exempt leg, including a verification call Bird places and answers on your behalf. For Flash Call, the Voice cost excludes the verification attempt fee. A rated leg that rang without an answer has a total of zero and a null `outbound_amount`. When available, **Recorded cost** in the Dashboard's Verify section shows the attempt fee and Voice charge together.",
     },
   },
 } as const;
@@ -69318,12 +69338,29 @@ export const EsimOrderBatchItemSchema = {
   type: "object",
   additionalProperties: false,
   description:
-    "One new eSIM and its one-time package. Use the accepted checkout price and revision. Top-ups and recurring purchases use their existing individual operations.",
+    "One one-time data package for a new or existing eSIM. Set esim_id to top up an existing profile. Use the accepted price and revision. Recurring purchases use their individual operations.",
+  not: {
+    required: ["esim_id", "subscriber_id"],
+    properties: {
+      esim_id: {},
+      subscriber_id: {},
+    },
+  },
   required: ["offer_id", "offer_revision", "expected_price"],
   properties: {
     offer_id: {
       $ref: "#/components/schemas/EsimOfferID",
       description: "Offer to purchase.",
+    },
+    esim_id: {
+      $ref: "#/components/schemas/EsimID",
+      description:
+        "Existing eSIM to add the package to. Omit to provision a new eSIM.",
+    },
+    acknowledge_shortened_validity: {
+      type: "boolean",
+      description:
+        "Set to true to accept package validity shortened by the existing eSIM's service period. Without acknowledgment, a shortened top-up rejects the batch before admission.",
     },
     offer_revision: {
       type: "integer",
@@ -69340,12 +69377,12 @@ export const EsimOrderBatchItemSchema = {
     subscriber_id: {
       $ref: "#/components/schemas/EsimSubscriberID",
       description:
-        "Workspace subscriber to assign when this eSIM is delivered. Omit to leave it unassigned.",
+        "Workspace subscriber to assign to a new eSIM. Omit for a top-up, which retains the existing assignment.",
     },
     display_name: {
       type: "string",
       maxLength: 120,
-      description: "Display name for the new eSIM.",
+      description: "Display name for a new eSIM. Ignored for a top-up.",
     },
     tags: {
       type: "array",
@@ -69353,13 +69390,13 @@ export const EsimOrderBatchItemSchema = {
       items: {
         $ref: "#/components/schemas/Tag",
       },
-      description: "Tags for the new eSIM.",
+      description: "Tags for a new eSIM. Ignored for a top-up.",
     },
     metadata: {
       type: "object",
       additionalProperties: true,
       description:
-        "Your own key-value data for this eSIM. Maximum 2 KB serialized.",
+        "Your own key-value data for this purchase, also copied to a new eSIM. A top-up does not change the existing profile metadata. Maximum 2 KB serialized.",
     },
   },
 } as const;
@@ -69368,7 +69405,7 @@ export const EsimOrderBatchCreateSchema = {
   type: "object",
   additionalProperties: false,
   description:
-    "Purchase one-time packages for up to 20 new eSIMs in one confirmed request. Each entry creates a separate order, including repeated identical entries.",
+    "Purchase up to 20 one-time packages for new or existing eSIMs in one confirmed request. Each entry creates a separate order, including repeated identical entries.",
   required: ["orders"],
   properties: {
     orders: {
@@ -69400,7 +69437,7 @@ export const EsimOrderBatchCreateSchema = {
           amount: "12.50",
           currency_code: "EUR",
         },
-        display_name: "Traveler 2",
+        esim_id: "esm_01krdgeqcxet5s7t44vh8rt9mg",
       },
     ],
   },
@@ -72709,7 +72746,7 @@ export const EmailEventWritableSchema = {
     is_prefetched: {
       type: ["boolean", "null"],
       description:
-        "True when the open was auto-fetched by an inbox privacy feature (Apple Mail Privacy Protection, the Gmail image proxy) rather than a person actually opening the message. Use it to calculate open rate accurately. Present on `email.opened` events only.\n",
+        "True when an inbox privacy feature such as Apple Mail Privacy Protection fetched the tracking pixel automatically rather than a person opening the message. Gmail usually loads images through its image proxy when the message is opened, and those opens report false. Gmail can also prefetch images before the message is displayed, and those opens report true when identified. Present on `email.opened` events only, and absent when the open was not classified; the `email.opened` webhook sends null for the same open. Skipping opens where this is true excludes known automated fetches only: an open without this field passes that filter, and false does not prove a person opened the message. To match Bird's open rate, drop opens where this is true, then count distinct recipients.\n",
     },
     url: {
       type: ["string", "null"],
@@ -81753,7 +81790,7 @@ export const MailboxStatsSummaryWritableSchema = {
   additionalProperties: false,
   readOnly: true,
   description:
-    "Single-row aggregate of the mailbox's email activity across the full requested period. Counts use each field's message, recipient, or event identity across the whole window. Repeat opens, clicks, and unsubscribes from the same recipient contribute as separate events; unique engagement fields count distinct recipients. Adding per-bucket distinct counts can overstate the summary. Latency percentiles are computed across the whole period. Rates are `null` when their denominator is zero.\n",
+    "Single-row aggregate of the mailbox's email activity across the full requested period. Counts use each field's message, recipient, or event identity across the whole window. Repeat opens and clicks from the same recipient count as separate events. Unique engagement fields count distinct recipients, and `unsubscribes` counts each recipient once per email. Adding per-bucket distinct counts can overstate the summary. Latency percentiles are computed across the whole period. Rates are `null` when their denominator is zero.\n",
 } as const;
 
 export const MailboxStatsPointWritableSchema = {
@@ -83573,6 +83610,12 @@ export const EventEmailOpenedDataWritableSchema = {
           description:
             "User-agent string of the client that opened the email, or null when it is not known.",
           example: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)",
+        },
+        is_prefetched: {
+          type: ["boolean", "null"],
+          description:
+            "True when an inbox privacy feature such as Apple Mail Privacy Protection fetched the tracking pixel automatically, false when the open was not identified as such a fetch, and null when the open was not classified. Gmail usually loads images through its image proxy when the message is opened, and those opens report false. Gmail can also prefetch images before the message is displayed, and those opens report true when identified. Skipping opens where this is true excludes known automated fetches only: a null open passes that filter, and false does not prove a person opened the message. To match Bird's open rate, drop opens where this is true, then count distinct recipients. Bird sends it on every new event; events recorded before the field existed omit it, including when a retry or replay resends them.\n",
+          example: false,
         },
       },
     },
