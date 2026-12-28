@@ -32876,6 +32876,7 @@ export type VoicePartyEndpointType =
   | "bridge_pstn"
   | "bridge_sip"
   | "webhook"
+  | "whatsapp"
   | (string & {});
 
 export type VoicePartySipEndpoint = {
@@ -37281,9 +37282,9 @@ export type VoiceCall = {
 };
 
 /**
- * Canonical E.164 phone number, with a leading plus sign and four to fifteen digits.
+ * A phone number in E.164 form, such as `+12025550100`, or a WhatsApp number written as `wa` followed by its E.164 form, such as `wa+12025550100`.
  */
-export type VoiceSequencePhoneNumber = string;
+export type VoiceCallAddress = string;
 
 export type CreateVoiceCallSequenceRequest = unknown & {
   /**
@@ -37308,13 +37309,13 @@ export type CreateVoiceCallSequenceRequest = unknown & {
 
 export type CreateVoiceCallRequest = {
   /**
-   * Calling number that this workspace is permitted to present.
+   * Calling number that this workspace is permitted to present. For a WhatsApp call, the workspace's WhatsApp number with calling turned on, as `wa+<E.164>`.
    */
-  from: VoiceSequencePhoneNumber;
+  from: VoiceCallAddress;
   /**
-   * Recipient number in canonical E.164 form.
+   * Recipient number in E.164 form. For a WhatsApp call, the WhatsApp user's number as `wa+<E.164>`. Use `wa+` on both `from` and `to`, or on neither.
    */
-  to: VoiceSequencePhoneNumber;
+  to: VoiceCallAddress;
   /**
    * Maximum ringing time for the original dialing attempt, shared across routing candidates.
    */

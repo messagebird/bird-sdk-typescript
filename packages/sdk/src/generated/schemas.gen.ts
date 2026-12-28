@@ -60208,6 +60208,7 @@ export const VoicePartyEndpointTypeSchema = {
     "bridge_pstn",
     "bridge_sip",
     "webhook",
+    "whatsapp",
   ],
   description:
     "The technical participant observed on one side of a call. Additional endpoint types may appear in retained observations.",
@@ -68642,13 +68643,14 @@ export const VoiceCallSchema = {
   },
 } as const;
 
-export const VoiceSequencePhoneNumberSchema = {
+export const VoiceCallAddressSchema = {
   type: "string",
   minLength: 5,
-  maxLength: 16,
-  pattern: "^\\+[1-9][0-9]{3,14}$",
+  maxLength: 18,
+  pattern: "^(wa)?\\+[1-9][0-9]{3,14}$",
   description:
-    "Canonical E.164 phone number, with a leading plus sign and four to fifteen digits.",
+    "A phone number in E.164 form, such as `+12025550100`, or a WhatsApp number written as `wa` followed by its E.164 form, such as `wa+12025550100`.",
+  example: "+12025550100",
 } as const;
 
 export const CreateVoiceCallSequenceRequestSchema = {
@@ -68700,13 +68702,14 @@ export const CreateVoiceCallRequestSchema = {
   required: ["from", "to", "sequence"],
   properties: {
     from: {
-      $ref: "#/components/schemas/VoiceSequencePhoneNumber",
+      $ref: "#/components/schemas/VoiceCallAddress",
       description:
-        "Calling number that this workspace is permitted to present.",
+        "Calling number that this workspace is permitted to present. For a WhatsApp call, the workspace's WhatsApp number with calling turned on, as `wa+<E.164>`.",
     },
     to: {
-      $ref: "#/components/schemas/VoiceSequencePhoneNumber",
-      description: "Recipient number in canonical E.164 form.",
+      $ref: "#/components/schemas/VoiceCallAddress",
+      description:
+        "Recipient number in E.164 form. For a WhatsApp call, the WhatsApp user's number as `wa+<E.164>`. Use `wa+` on both `from` and `to`, or on neither.",
     },
     ringing_timeout_seconds: {
       type: "integer",

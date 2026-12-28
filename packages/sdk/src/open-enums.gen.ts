@@ -1435,6 +1435,7 @@ export const VoicePartyEndpointType = {
   Sip: "sip",
   Voicemail: "voicemail",
   Webhook: "webhook",
+  Whatsapp: "whatsapp",
 } as const;
 
 /** A known VoicePartyEndpointType value. */

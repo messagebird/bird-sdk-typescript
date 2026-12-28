@@ -21619,6 +21619,15 @@ export const getVoiceLegRecordingAudio = <ThrowOnError extends boolean = false>(
  * Draft and test selectors are not accepted. See the
  * [Create Call guide](https://bird.com/docs/guides/voice/create-calls).
  *
+ * To place a WhatsApp call, write both `from` and `to` as `wa` followed by
+ * the E.164 number, such as `wa+12025550100`. `from` must be one of the
+ * workspace's WhatsApp numbers with calling turned on. If the number calls
+ * only users who allowed calls, the user in `to` must have allowed calls from
+ * it, by accepting a call permission request or after calling it. Otherwise
+ * the request returns 422 before the call is accepted. A
+ * WhatsApp call never connects to a phone number, so a request that uses
+ * `wa+` on only one side also returns 422. WhatsApp calling charges apply.
+ *
  * An inline definition must pass the same checks as publishing a sequence;
  * the first blocking problem returns 422 with its location under
  * `/sequence/definition`. Its run executes at most 16 commands, including
