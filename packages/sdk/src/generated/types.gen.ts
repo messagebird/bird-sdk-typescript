@@ -110,6 +110,21 @@ export type WebhookEvent =
       type: "email.scheduled";
     } & EventEmailScheduled)
   | ({
+      type: "email.topic.archived";
+    } & EventEmailTopicArchived)
+  | ({
+      type: "email.topic.created";
+    } & EventEmailTopicCreated)
+  | ({
+      type: "email.topic.restored";
+    } & EventEmailTopicRestored)
+  | ({
+      type: "email.topic.updated";
+    } & EventEmailTopicUpdated)
+  | ({
+      type: "email.topic_unsubscribed";
+    } & EventEmailTopicUnsubscribed)
+  | ({
       type: "email.unsubscribed";
     } & EventEmailUnsubscribed)
   | ({
@@ -484,6 +499,8 @@ export type Error = {
 export type SortOrder = "asc" | "desc";
 
 export type BrandId = string;
+
+export type EmailTopicId = string;
 
 /**
  * A template's slug: what you send it by, for example `welcome-email`. Email and SMS slugs stay fixed after creation. WhatsApp slugs can change only before the first submission. A slug can contain lowercase letters, numbers, hyphens, and underscores, has to start and end with a letter or a number, and can be up to 63 characters long.
@@ -4653,6 +4670,11 @@ export type EmailMessage = {
    *
    */
   readonly brand_id?: BrandId | null;
+  /**
+   * The marketing email topic selected when this message was accepted, or `null` when sent without a topic.
+   *
+   */
+  readonly topic_id?: EmailTopicId | null;
 };
 
 export type EmailMessageList = {
@@ -4825,6 +4847,10 @@ export type EmailMessageSendRequest = {
    * Selects the business whose email preferences and unsubscribe page apply; omission or null selects the workspace's default Brand. The selection stays fixed for scheduled sends and retries. An explicit ID must belong to this workspace and must not be archived. An unknown, foreign or archived Brand returns `422`.
    */
   brand_id?: BrandId | null;
+  /**
+   * Selects a marketing email topic for this send. Only allowed on marketing sends without custom `List-Unsubscribe` headers. Must reference an active topic in this workspace and requires an active Brand. The selected topic stays fixed for scheduled sends and retries.
+   */
+  topic_id?: EmailTopicId | null;
 };
 
 /**
@@ -4881,6 +4907,11 @@ export type EmailMessageBatchItem = {
    *
    */
   readonly brand_id?: BrandId | null;
+  /**
+   * The marketing email topic selected for this batch item, or `null` when sent without a topic.
+   *
+   */
+  readonly topic_id?: EmailTopicId | null;
 };
 
 export type EmailMessageBatchResponse = {
@@ -5056,8 +5087,9 @@ export type EmailRecipientList = {
  * - `email.canceled`: A scheduled send was canceled before it fired. Fires once for each message regardless of its recipient count.
  * - `email.opened`: The recipient opened the message. Can fire more than once per recipient.
  * - `email.clicked`: The recipient clicked a tracked link in the message. Can fire more than once per recipient.
- * - `email.unsubscribed`: The recipient opted out through a tracked unsubscribe link in the message.
- * - `email.list_unsubscribed`: The recipient opted out through the one-click unsubscribe control in their mail client.
+ * - `email.unsubscribed`: The recipient opted out of all marketing emails through a tracked unsubscribe link in the message.
+ * - `email.topic_unsubscribed`: The recipient opted out of a specific email topic through the hosted unsubscribe page or one-click topic unsubscribe.
+ * - `email.list_unsubscribed`: The recipient opted out of all marketing emails through the one-click unsubscribe control in their mail client.
  * - `email.complained`: The recipient reported the message as spam through their mailbox provider.
  *
  * We can add new event types to this list over time, so treat a value you do not recognize as a new type rather than as an error.
@@ -5077,6 +5109,7 @@ export type EmailEventType =
   | "email.processed"
   | "email.rejected"
   | "email.scheduled"
+  | "email.topic_unsubscribed"
   | "email.unsubscribed"
   | (string & {});
 
@@ -5196,6 +5229,10 @@ export type EmailEvent = {
    * Client user-agent string. Present on `email.opened` and `email.clicked` events when available.
    */
   user_agent?: string | null;
+  /**
+   * The email topic recorded on this event (for example on `email.topic_unsubscribed` or a topic-scoped send event), or `null` when not topic-scoped.
+   */
+  readonly topic_id?: EmailTopicId | null;
 };
 
 export type EmailEventList = {
@@ -5841,6 +5878,16 @@ export type EmailBroadcast = {
    * The business whose email preferences and unsubscribe page apply.
    */
   readonly brand_id?: BrandId | null;
+  /**
+   * The marketing email topic selected for this broadcast, or `null` when no topic is set.
+   */
+  readonly topic_id?: EmailTopicId | null;
+  /**
+   * Aggregate counts of audience contacts skipped when this broadcast was prepared, keyed by skip reason (such as `topic_unsubscribed` and `topic_not_subscribed`). Returns `null` before preparation or when no skips were recorded.
+   */
+  readonly skip_counts?: {
+    [key: string]: number;
+  } | null;
 };
 
 export type EmailBroadcastList = {
@@ -5970,6 +6017,10 @@ export type EmailBroadcastCreateRequest = {
    * Selects the business whose email preferences and unsubscribe page apply. Omission or null selects the workspace's default Brand when the broadcast is first scheduled or sent. An explicit ID must belong to this workspace and be active; unknown, foreign or archived IDs return `422`. The selected Brand stays fixed through delivery and retries.
    */
   brand_id?: BrandId | null;
+  /**
+   * Selects an active marketing email topic for this broadcast. Only allowed when `category` is `marketing`. Unknown, foreign, or archived topics return `422`. The selected topic stays fixed through delivery and retries.
+   */
+  topic_id?: EmailTopicId | null;
 };
 
 /**
@@ -6127,6 +6178,10 @@ export type EmailBroadcastUpdateRequest = {
    * Changes the business whose email preferences and unsubscribe page apply while this broadcast is a draft. Omission keeps the selection; null clears it so the workspace's default Brand is selected at first scheduling or sending. Explicit selection returns `422` when unavailable or when the ID is unknown, belongs to another workspace or is archived. Changing the Brand on a scheduled broadcast returns `422`. Broadcasts that are no longer editable retain the existing `409` conflict response.
    */
   brand_id?: BrandId | null;
+  /**
+   * Changes the marketing email topic while this broadcast is a draft. Omission keeps the current selection; `null` clears it. Only allowed when `category` is `marketing`. Unknown, foreign, or archived topics, or changing the topic on a scheduled broadcast, return `422`.
+   */
+  topic_id?: EmailTopicId | null;
 };
 
 /**
@@ -6959,6 +7014,10 @@ export type PreferenceStatement = {
    * Select the business for an email preference. Omitted or null selects the original business. Unsupported on other channels. An additional Brand supports non_transactional coverage only. Existing opt-outs can be recorded for archived Brands; grants to archived Brands return 422. A Brand not found in this workspace returns 404.
    */
   brand_id?: BrandId | null;
+  /**
+   * Limit an email preference statement to one email topic. Supported only on the email channel with `non_transactional` coverage. Opt-outs are accepted on archived topics; grants on archived topics return `422`.
+   */
+  topic_id?: EmailTopicId | null;
 };
 
 /**
@@ -19798,7 +19857,7 @@ export type WhatsAppBusinessAccount = {
    */
   readonly waba: string;
   /**
-   * The account's name, as WhatsApp reports it.
+   * The account's display name as WhatsApp reports it, or a fallback label derived from its active connected phone number when WhatsApp has not reported one.
    */
   readonly name: string;
   /**
@@ -23191,6 +23250,42 @@ export type EmailStatsByBrandResponse = {
 } & ListEnvelope;
 
 /**
+ * Distinct recipients who unsubscribed from one scope (an email topic, or all marketing when `topic_id` is `null`) in the requested period. Rows overlap when a recipient unsubscribes from multiple scopes and do not sum to the total unsubscribes count.
+ */
+export type EmailUnsubscribeScopeStatsPoint = {
+  /**
+   * Email topic that the unsubscribe applied to, or `null` for all-marketing opt-outs.
+   */
+  readonly topic_id: EmailTopicId | null;
+  /**
+   * Current name of the topic when `topic_id` is set, or `null` for all-marketing opt-outs.
+   */
+  readonly topic_name: string | null;
+  /**
+   * Returns `true` when `topic_id` refers to an archived topic; `false` for active topics and all-marketing opt-outs.
+   */
+  readonly topic_archived: boolean;
+  /**
+   * Distinct recipients who unsubscribed from this scope during the period.
+   */
+  readonly unsubscribes: number;
+};
+
+/**
+ * Unsubscribe counts broken down by scope (each email topic plus all marketing). Rows overlap because one recipient can opt out of a topic and then all marketing from the same email.
+ */
+export type EmailStatsUnsubscribesResponse = {
+  /**
+   * The resolved window the response covers, plus `data_as_of`.
+   */
+  readonly period: EmailStatsBrandPeriod;
+  /**
+   * Unsubscribe rows by scope, ordered by `unsubscribes` descending. A row with `topic_id` set to `null` represents all-marketing opt-outs.
+   */
+  readonly data: Array<EmailUnsubscribeScopeStatsPoint>;
+};
+
+/**
  * The boundaries this signal's status was judged against. Use them to classify your own slices, such as per-domain or per-tag rates, against the same bands. The `direction` field identifies the risky side of the boundaries: `above` means the status degrades as the value rises past a boundary, as with bounce and complaint rates, and `below` means it degrades as the value falls, as with delivery rate. The boundaries are exclusive, so a value exactly on one keeps the better status. Omitted for a metric with no risk boundaries, such as open rate.
  *
  */
@@ -23827,6 +23922,156 @@ export type SuppressionCreate = {
    *
    */
   email: string;
+};
+
+/**
+ * Who receives marketing emails naming this topic when they have not recorded a choice for it:
+ *
+ * - `subscribed`: Everyone receives the topic until they opt out.
+ * - `unsubscribed`: Only people who have explicitly opted in for this topic and Brand receive it.
+ *
+ * Fixed at creation and cannot be changed later.
+ *
+ */
+export type EmailTopicDefault = "subscribed" | "unsubscribed";
+
+/**
+ * What the mailbox one-click Unsubscribe button stops for an email sent under this topic:
+ *
+ * - `topic`: Stops only this topic for the sending Brand.
+ * - `all_marketing`: Stops all marketing email from the sending Brand.
+ *
+ * Required when creating a topic, with no default. Updating this setting applies to emails sent afterward; links already sent keep the scope recorded when they were sent.
+ *
+ */
+export type EmailTopicOneClick = "topic" | "all_marketing";
+
+/**
+ * Which recipient unsubscribe pages list this topic as a switch:
+ *
+ * - `public`: Listed on every recipient page for this workspace.
+ * - `private`: Listed only when the page was opened from an email of this topic.
+ *
+ */
+export type EmailTopicVisibility = "public" | "private";
+
+/**
+ * A named kind of marketing email that recipients can opt out of or opt in to separately per Brand.
+ */
+export type EmailTopic = {
+  readonly id: EmailTopicId;
+  /**
+   * Topic name shown to recipients on the hosted unsubscribe page. Unique case-insensitively among active topics in this workspace.
+   */
+  name: string;
+  /**
+   * Optional short description shown beneath the topic name on the hosted unsubscribe page.
+   */
+  description: string | null;
+  default: EmailTopicDefault;
+  one_click: EmailTopicOneClick;
+  visibility: EmailTopicVisibility;
+  /**
+   * Number of current opt-outs from this topic, across all Brands.
+   */
+  readonly opt_out_count: number;
+  /**
+   * Number of current opt-ins to this topic, across all Brands.
+   */
+  readonly opt_in_count: number;
+  /**
+   * When this topic was archived, or `null` while active.
+   */
+  readonly archived_at: string | null;
+} & Timestamps;
+
+/**
+ * Email topics in this workspace. Active lists return all active topics (capped at 10) on one page; archived lists are cursor-paginated, most recently archived first.
+ */
+export type EmailTopicList = {
+  /**
+   * Email topics on this page.
+   */
+  data: Array<EmailTopic>;
+} & ListEnvelope;
+
+/**
+ * Create a workspace email topic.
+ */
+export type EmailTopicCreate = {
+  /**
+   * Topic name shown to recipients. Trimmed; unique case-insensitively among active topics in this workspace.
+   */
+  name: string;
+  /**
+   * Optional description shown to recipients on the hosted unsubscribe page.
+   */
+  description?: string | null;
+  default: EmailTopicDefault;
+  one_click: EmailTopicOneClick;
+  /**
+   * Which recipient unsubscribe pages list this topic as a switch:
+   *
+   * - `public`: Listed on every recipient page for this workspace.
+   * - `private`: Listed only when the page was opened from an email of this topic.
+   *
+   */
+  visibility?: EmailTopicVisibility;
+};
+
+/**
+ * Update an active email topic. Omitted fields stay unchanged. The `default` rule is fixed at creation and cannot be changed.
+ */
+export type EmailTopicUpdate = {
+  /**
+   * New topic name shown to recipients. Trimmed; unique case-insensitively among active topics in this workspace.
+   */
+  name?: string;
+  /**
+   * Updated description shown to recipients. Send `null` or an empty string to clear it.
+   */
+  description?: string | null;
+  one_click?: EmailTopicOneClick;
+  visibility?: EmailTopicVisibility;
+};
+
+/**
+ * Check whether a recipient's preferences allow marketing email for this topic and Brand.
+ */
+export type EmailTopicRecipientCheckRequest = {
+  /**
+   * Recipient email address to evaluate.
+   */
+  email: string;
+  /**
+   * Brand whose preferences to evaluate. Omit or pass `null` to use the workspace's default Brand.
+   */
+  brand_id?: BrandId | null;
+};
+
+/**
+ * Why the recipient is ineligible to receive marketing mail for this topic from the selected Brand:
+ *
+ * - `topic_unsubscribed`: The recipient opted out of this topic for this Brand.
+ * - `topic_not_subscribed`: This topic defaults to `unsubscribed` and the recipient has not opted in for this Brand.
+ * - `unsubscribed_from_marketing`: The recipient opted out of all marketing (or has an active attributed spam complaint) for this Brand.
+ *
+ */
+export type EmailTopicRecipientIneligibleReason =
+  "topic_unsubscribed" | "topic_not_subscribed" | "unsubscribed_from_marketing";
+
+/**
+ * Preference eligibility result for one recipient on this email topic and Brand. Delivery suppressions such as hard bounces are evaluated at send time and are not part of this check.
+ */
+export type EmailTopicRecipientCheckResponse = {
+  /**
+   * Returns `true` when the recipient's stated preferences allow receiving marketing email for this topic from the selected Brand.
+   */
+  readonly eligible: boolean;
+  /**
+   * Why the recipient is not eligible when `eligible` is `false`; `null` or absent when eligible.
+   */
+  readonly reason?: EmailTopicRecipientIneligibleReason | null;
 };
 
 /**
@@ -29088,6 +29333,11 @@ export type EmailSmtpConfig = {
      *
      */
     brand_id?: string | null;
+    /**
+     * Default marketing email topic applied to SMTP messages submitted with this key, or `null` when no topic is set.
+     *
+     */
+    topic_id?: string | null;
   };
 
 export type EmailSmtpConfigList = {
@@ -29136,6 +29386,11 @@ export type EmailSmtpConfigUpdate = {
    *
    */
   brand_id?: string | null;
+  /**
+   * Select an active marketing email topic for messages submitted with this key. Allowed only when the key's category is `marketing`. Send `null` to clear the topic, or omit to keep the current selection. Clearing a saved topic remains allowed even if topics are no longer available to the workspace.
+   *
+   */
+  topic_id?: string | null;
 };
 
 /**
@@ -29197,6 +29452,11 @@ export type WebhookEventType =
   | "email.received"
   | "email.rejected"
   | "email.scheduled"
+  | "email.topic.archived"
+  | "email.topic.created"
+  | "email.topic.restored"
+  | "email.topic.updated"
+  | "email.topic_unsubscribed"
   | "email.unsubscribed"
   | "email_mailbox.message_delivered"
   | "email_mailbox.message_failed"
@@ -30078,24 +30338,24 @@ export type EventEmailBase = {
    */
   recipient_role: RecipientRole;
   /**
-   * Tags from the send request when available. Null when no tags were supplied. On email.unsubscribed and email.list_unsubscribed from Bird unsubscribe links, null for individual sends and when broadcast context is unavailable. Correlate using workspace_id and email_id even when tags are null.
+   * Tags from the send request when available. Null when no tags were supplied. On email.unsubscribed, email.list_unsubscribed, and email.topic_unsubscribed from Bird unsubscribe links, null for individual sends and when broadcast context is unavailable. Correlate using workspace_id and email_id even when tags are null.
    *
    */
   tags: Array<Tag> | null;
   /**
-   * Metadata from the send request when available. Null when no metadata was supplied. On email.unsubscribed and email.list_unsubscribed from Bird unsubscribe links, null for individual sends and when broadcast context is unavailable. Keep a mapping from workspace_id and email_id to your own records for correlation.
+   * Metadata from the send request when available. Null when no metadata was supplied. On email.unsubscribed, email.list_unsubscribed, and email.topic_unsubscribed from Bird unsubscribe links, null for individual sends and when broadcast context is unavailable. Keep a mapping from workspace_id and email_id to your own records for correlation.
    *
    */
   metadata: {
     [key: string]: unknown;
   } | null;
   /**
-   * The `reference` from the send request, echoed on the message's events. Absent when the send set none, and on `email.unsubscribed` and `email.list_unsubscribed` events Bird records from its own unsubscribe links, which carry no send fields.
+   * The `reference` from the send request, echoed on the message's events. Absent when the send set none, and on `email.unsubscribed`, `email.list_unsubscribed`, and `email.topic_unsubscribed` events Bird records from its own unsubscribe links, which carry no send fields.
    *
    */
   reference?: MessageReference;
   /**
-   * The broadcast this send went out as part of, echoed on every per-recipient event for the send so you can attribute engagement to the broadcast without an extra lookup. Null when the send was not part of a broadcast. On `email.unsubscribed` and `email.list_unsubscribed`, null can also mean the recipient used an unsubscribe link that names no broadcast, so on those two events null does not rule a broadcast out.
+   * The broadcast this send went out as part of, echoed on every per-recipient event for the send so you can attribute engagement to the broadcast without an extra lookup. Null when the send was not part of a broadcast. On `email.unsubscribed`, `email.list_unsubscribed`, and `email.topic_unsubscribed`, null can also mean the recipient used an unsubscribe link that names no broadcast, so on those events null does not rule a broadcast out.
    *
    */
   broadcast_id: EmailBroadcastId | null;
@@ -30616,6 +30876,160 @@ export type EventEmailScheduled = {
    */
   timestamp: string;
   data: EventEmailScheduledData;
+};
+
+/**
+ * Always `email.topic.archived` for this event.
+ */
+export type EmailTopicArchivedEventType = "email.topic.archived";
+
+/**
+ * Identity and configuration fields shared by every email topic lifecycle event.
+ */
+export type EventEmailTopicBase = {
+  /**
+   * The email topic resource.
+   */
+  topic_id: EmailTopicId;
+  /**
+   * The workspace that owns this email topic.
+   */
+  workspace_id: WorkspaceId;
+  /**
+   * Current topic name shown to recipients.
+   */
+  name: string;
+  /**
+   * Optional description shown to recipients, or `null` when unset.
+   */
+  description: string | null;
+  default: EmailTopicDefault;
+  one_click: EmailTopicOneClick;
+  visibility: EmailTopicVisibility;
+  /**
+   * When this topic was archived, or `null` while active.
+   */
+  archived_at: string | null;
+};
+
+/**
+ * Payload of the `email.topic.archived` event.
+ */
+export type EventEmailTopicArchivedData = EventEmailTopicBase;
+
+/**
+ * A workspace email topic was archived.
+ */
+export type EventEmailTopicArchived = {
+  type: EmailTopicArchivedEventType;
+  /**
+   * When the topic was archived.
+   */
+  timestamp: string;
+  data: EventEmailTopicArchivedData;
+};
+
+/**
+ * Always `email.topic.created` for this event.
+ */
+export type EmailTopicCreatedEventType = "email.topic.created";
+
+/**
+ * Payload of the `email.topic.created` event.
+ */
+export type EventEmailTopicCreatedData = EventEmailTopicBase;
+
+/**
+ * A workspace email topic was created.
+ */
+export type EventEmailTopicCreated = {
+  type: EmailTopicCreatedEventType;
+  /**
+   * When the topic was created.
+   */
+  timestamp: string;
+  data: EventEmailTopicCreatedData;
+};
+
+/**
+ * Always `email.topic.restored` for this event.
+ */
+export type EmailTopicRestoredEventType = "email.topic.restored";
+
+/**
+ * Payload of the `email.topic.restored` event.
+ */
+export type EventEmailTopicRestoredData = EventEmailTopicBase;
+
+/**
+ * An archived workspace email topic was restored to active status.
+ */
+export type EventEmailTopicRestored = {
+  type: EmailTopicRestoredEventType;
+  /**
+   * When the topic was restored.
+   */
+  timestamp: string;
+  data: EventEmailTopicRestoredData;
+};
+
+/**
+ * Always `email.topic.updated` for this event.
+ */
+export type EmailTopicUpdatedEventType = "email.topic.updated";
+
+/**
+ * Payload of the `email.topic.updated` event.
+ */
+export type EventEmailTopicUpdatedData = EventEmailTopicBase;
+
+/**
+ * A workspace email topic was updated.
+ */
+export type EventEmailTopicUpdated = {
+  type: EmailTopicUpdatedEventType;
+  /**
+   * When the topic was updated.
+   */
+  timestamp: string;
+  data: EventEmailTopicUpdatedData;
+};
+
+/**
+ * Always `email.topic_unsubscribed` for this event.
+ */
+export type EmailTopicUnsubscribedEventType = "email.topic_unsubscribed";
+
+/**
+ * How the recipient unsubscribed from the email topic:
+ *
+ * - `link`: Confirmed through the hosted unsubscribe page or topic preference switches.
+ * - `list_unsubscribe`: Triggered via an RFC 8058 mailbox one-click `List-Unsubscribe` action.
+ *
+ */
+export type EmailTopicUnsubscribeMethod = "link" | "list_unsubscribe";
+
+/**
+ * Payload of the `email.topic_unsubscribed` event.
+ */
+export type EventEmailTopicUnsubscribedData = EventEmailBase & {
+  /**
+   * The email topic the recipient unsubscribed from.
+   */
+  topic_id: EmailTopicId;
+  method: EmailTopicUnsubscribeMethod;
+};
+
+/**
+ * The recipient opted out of a specific email topic through the hosted unsubscribe page or one-click topic unsubscribe. Does not imply an all-marketing opt-out.
+ */
+export type EventEmailTopicUnsubscribed = {
+  type: EmailTopicUnsubscribedEventType;
+  /**
+   * Time the topic unsubscribe was recorded.
+   */
+  timestamp: string;
+  data: EventEmailTopicUnsubscribedData;
 };
 
 /**
@@ -38472,6 +38886,21 @@ export type WebhookEventWritable =
       type: "email.scheduled";
     } & EventEmailScheduledWritable)
   | ({
+      type: "email.topic.archived";
+    } & EventEmailTopicArchived)
+  | ({
+      type: "email.topic.created";
+    } & EventEmailTopicCreated)
+  | ({
+      type: "email.topic.restored";
+    } & EventEmailTopicRestored)
+  | ({
+      type: "email.topic.updated";
+    } & EventEmailTopicUpdated)
+  | ({
+      type: "email.topic_unsubscribed";
+    } & EventEmailTopicUnsubscribedWritable)
+  | ({
       type: "email.unsubscribed";
     } & EventEmailUnsubscribedWritable)
   | ({
@@ -43093,6 +43522,33 @@ export type SuppressionListWritable = {
 } & ListEnvelope;
 
 /**
+ * A named kind of marketing email that recipients can opt out of or opt in to separately per Brand.
+ */
+export type EmailTopicWritable = {
+  /**
+   * Topic name shown to recipients on the hosted unsubscribe page. Unique case-insensitively among active topics in this workspace.
+   */
+  name: string;
+  /**
+   * Optional short description shown beneath the topic name on the hosted unsubscribe page.
+   */
+  description: string | null;
+  default: EmailTopicDefault;
+  one_click: EmailTopicOneClick;
+  visibility: EmailTopicVisibility;
+};
+
+/**
+ * Email topics in this workspace. Active lists return all active topics (capped at 10) on one page; archived lists are cursor-paginated, most recently archived first.
+ */
+export type EmailTopicListWritable = {
+  /**
+   * Email topics on this page.
+   */
+  data: Array<EmailTopicWritable>;
+} & ListEnvelope;
+
+/**
  * One brand on the watchlist, with its figures for the requested period. Your own
  * workspace appears as a row too, so the table can be read as a single ranking.
  *
@@ -44464,6 +44920,11 @@ export type EmailSmtpConfigWritable = {
    *
    */
   brand_id?: string | null;
+  /**
+   * Default marketing email topic applied to SMTP messages submitted with this key, or `null` when no topic is set.
+   *
+   */
+  topic_id?: string | null;
 };
 
 export type EmailSmtpConfigListWritable = {
@@ -44762,24 +45223,24 @@ export type EventEmailBaseWritable = {
    */
   recipient_role: RecipientRole;
   /**
-   * Tags from the send request when available. Null when no tags were supplied. On email.unsubscribed and email.list_unsubscribed from Bird unsubscribe links, null for individual sends and when broadcast context is unavailable. Correlate using workspace_id and email_id even when tags are null.
+   * Tags from the send request when available. Null when no tags were supplied. On email.unsubscribed, email.list_unsubscribed, and email.topic_unsubscribed from Bird unsubscribe links, null for individual sends and when broadcast context is unavailable. Correlate using workspace_id and email_id even when tags are null.
    *
    */
   tags: Array<Tag> | null;
   /**
-   * Metadata from the send request when available. Null when no metadata was supplied. On email.unsubscribed and email.list_unsubscribed from Bird unsubscribe links, null for individual sends and when broadcast context is unavailable. Keep a mapping from workspace_id and email_id to your own records for correlation.
+   * Metadata from the send request when available. Null when no metadata was supplied. On email.unsubscribed, email.list_unsubscribed, and email.topic_unsubscribed from Bird unsubscribe links, null for individual sends and when broadcast context is unavailable. Keep a mapping from workspace_id and email_id to your own records for correlation.
    *
    */
   metadata: {
     [key: string]: unknown;
   } | null;
   /**
-   * The `reference` from the send request, echoed on the message's events. Absent when the send set none, and on `email.unsubscribed` and `email.list_unsubscribed` events Bird records from its own unsubscribe links, which carry no send fields.
+   * The `reference` from the send request, echoed on the message's events. Absent when the send set none, and on `email.unsubscribed`, `email.list_unsubscribed`, and `email.topic_unsubscribed` events Bird records from its own unsubscribe links, which carry no send fields.
    *
    */
   reference?: MessageReference;
   /**
-   * The broadcast this send went out as part of, echoed on every per-recipient event for the send so you can attribute engagement to the broadcast without an extra lookup. Null when the send was not part of a broadcast. On `email.unsubscribed` and `email.list_unsubscribed`, null can also mean the recipient used an unsubscribe link that names no broadcast, so on those two events null does not rule a broadcast out.
+   * The broadcast this send went out as part of, echoed on every per-recipient event for the send so you can attribute engagement to the broadcast without an extra lookup. Null when the send was not part of a broadcast. On `email.unsubscribed`, `email.list_unsubscribed`, and `email.topic_unsubscribed`, null can also mean the recipient used an unsubscribe link that names no broadcast, so on those events null does not rule a broadcast out.
    *
    */
   broadcast_id: EmailBroadcastId | null;
@@ -45166,6 +45627,29 @@ export type EventEmailScheduledWritable = {
    */
   timestamp: string;
   data: EventEmailScheduledDataWritable;
+};
+
+/**
+ * Payload of the `email.topic_unsubscribed` event.
+ */
+export type EventEmailTopicUnsubscribedDataWritable = EventEmailBaseWritable & {
+  /**
+   * The email topic the recipient unsubscribed from.
+   */
+  topic_id: EmailTopicId;
+  method: EmailTopicUnsubscribeMethod;
+};
+
+/**
+ * The recipient opted out of a specific email topic through the hosted unsubscribe page or one-click topic unsubscribe. Does not imply an all-marketing opt-out.
+ */
+export type EventEmailTopicUnsubscribedWritable = {
+  type: EmailTopicUnsubscribedEventType;
+  /**
+   * Time the topic unsubscribe was recorded.
+   */
+  timestamp: string;
+  data: EventEmailTopicUnsubscribedDataWritable;
 };
 
 /**
@@ -47269,6 +47753,11 @@ export type IncludeTotal = boolean;
 export type OrderAsc = SortOrder;
 
 /**
+ * Required client-supplied deduplication key for this write. Reuse it for retries of the same intent. Successful results replay within the configured idempotency window (three hours by default); selected connected-app writes also replay uncertain-write conflicts. Use a new key only after confirming the prior result and beginning a different action.
+ */
+export type RequiredIdempotencyKey = string;
+
+/**
  * IANA timezone identifier used to group statistics, for example `Asia/Kathmandu`. The default is UTC. Day and hour boundaries, including the default window when `from` and `to` are omitted, follow this timezone. When this parameter is set, pass `from` and `to` as calendar days or `Z` instants instead of timestamps with explicit UTC offsets.
  *
  */
@@ -47278,11 +47767,6 @@ export type StatsTimezone = string;
  * Restrict statistics to SMS or MMS. Omit to include both. This filter can be combined with an existing dimension filter where the operation supports one. Previously recorded statistics remain attributed to SMS. New activity uses the message type, so a late MMS delivery can appear under MMS while its earlier send remains under SMS.
  */
 export type SmsStatsContentType = SmsContentType;
-
-/**
- * Required client-supplied deduplication key for this write. Reuse it for retries of the same intent. Successful results replay within the configured idempotency window (three hours by default); selected connected-app writes also replay uncertain-write conflicts. Use a new key only after confirming the prior result and beginning a different action.
- */
-export type RequiredIdempotencyKey = string;
 
 /**
  * Limits the response to resources created at or after this timestamp. Combine it with `created_before` to select a time window. Use an RFC 3339 timestamp with a timezone offset.
@@ -49521,6 +50005,10 @@ export type ListEmailBroadcastsData = {
      * Filter by audience. Only broadcasts that use this audience are returned.
      */
     audience_id?: AudienceId;
+    /**
+     * Return only broadcasts configured with this email topic.
+     */
+    topic_id?: EmailTopicId;
     /**
      * Filter by tag. Pass `name` to match any broadcast that has that tag name, or pass `name:value` to match a specific tag pair, for example `campaign:spring_launch`.
      *
@@ -51948,6 +52436,10 @@ export type ListContactPreferencesData = {
      */
     brand_id?: BrandId;
     /**
+     * Return only email preferences scoped to this email topic.
+     */
+    topic_id?: EmailTopicId;
+    /**
      * Maximum number of items to return per page.
      */
     limit?: number;
@@ -52040,6 +52532,10 @@ export type ListPreferencesData = {
      * Return only this Brand's email preferences, including older preferences belonging to the original business. Omit to return all matching preferences. Empty, repeated or malformed values return 422. Where the endpoint also accepts a channel filter, it must be email. A Brand not found in this workspace returns 404.
      */
     brand_id?: BrandId;
+    /**
+     * Return only email preferences scoped to this email topic.
+     */
+    topic_id?: EmailTopicId;
     /**
      * Maximum number of items to return per page.
      */

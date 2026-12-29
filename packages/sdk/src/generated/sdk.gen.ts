@@ -12359,9 +12359,11 @@ export const getAmbTemplateVersionLanguage = <
  *
  * Returns a paginated list of the WhatsApp Business Accounts your workspace has
  * connected, so you can choose which one a template belongs to. Only accounts
- * whose setup finished are listed: an account appears once WhatsApp has reported
- * its name and at least one of its phone numbers has finished connecting. Page through the
- * full set with the cursors the response returns.
+ * whose setup finished are listed: an account appears once at least one of its
+ * phone numbers has finished connecting. When WhatsApp has not reported a display
+ * name for an account, Bird returns a fallback label derived from its active
+ * connected phone number. Page through the full set with the cursors the response
+ * returns.
  *
  * Each account also carries the state WhatsApp last reported for it. That covers
  * its own status, how far WhatsApp's review of it has got, whether Meta has
@@ -12405,8 +12407,10 @@ export const listWhatsAppBusinessAccounts = <
  * WhatsApp reports for it. Both forms resolve to the same account.
  *
  * Only accounts whose setup finished can be read: an account is readable once
- * WhatsApp has reported its name and at least one of its phone numbers has
- * finished connecting. An account the list hides is `404` here too, in either form.
+ * at least one of its phone numbers has finished connecting. When WhatsApp has
+ * not reported a display name for an account, Bird returns a fallback label
+ * derived from its active connected phone number. An account the list hides is
+ * `404` here too, in either form.
  *
  * The account carries the state WhatsApp last reported for it: its own status,
  * how far WhatsApp's review of it has got, whether Meta has verified the

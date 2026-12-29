@@ -101,6 +101,21 @@ export const WebhookEventSchema = {
       $ref: "#/components/schemas/EventEmailScheduled",
     },
     {
+      $ref: "#/components/schemas/EventEmailTopicArchived",
+    },
+    {
+      $ref: "#/components/schemas/EventEmailTopicCreated",
+    },
+    {
+      $ref: "#/components/schemas/EventEmailTopicRestored",
+    },
+    {
+      $ref: "#/components/schemas/EventEmailTopicUpdated",
+    },
+    {
+      $ref: "#/components/schemas/EventEmailTopicUnsubscribed",
+    },
+    {
       $ref: "#/components/schemas/EventEmailUnsubscribed",
     },
     {
@@ -270,6 +285,12 @@ export const WebhookEventSchema = {
       "email.received": "#/components/schemas/EventEmailReceived",
       "email.rejected": "#/components/schemas/EventEmailRejected",
       "email.scheduled": "#/components/schemas/EventEmailScheduled",
+      "email.topic.archived": "#/components/schemas/EventEmailTopicArchived",
+      "email.topic.created": "#/components/schemas/EventEmailTopicCreated",
+      "email.topic.restored": "#/components/schemas/EventEmailTopicRestored",
+      "email.topic.updated": "#/components/schemas/EventEmailTopicUpdated",
+      "email.topic_unsubscribed":
+        "#/components/schemas/EventEmailTopicUnsubscribed",
       "email.unsubscribed": "#/components/schemas/EventEmailUnsubscribed",
       "email_mailbox.message_delivered":
         "#/components/schemas/EventEmailMailboxMessageDelivered",
@@ -717,6 +738,13 @@ export const BrandIDSchema = {
   minLength: 1,
   pattern: "^bnd_[0-9a-hjkmnp-tv-z]{26}$",
   example: "bnd_01krdgeqcxet5s7t44vh8rt9mg",
+} as const;
+
+export const EmailTopicIDSchema = {
+  type: "string",
+  minLength: 1,
+  pattern: "^etp_[0-9a-hjkmnp-tv-z]{26}$",
+  example: "etp_01krdgeqcxet5s7t44vh8rt9mg",
 } as const;
 
 export const TemplateSlugSchema = {
@@ -8360,6 +8388,19 @@ export const EmailMessageSchema = {
       description:
         "The business whose email preferences and unsubscribe page apply.\n",
     },
+    topic_id: {
+      oneOf: [
+        {
+          $ref: "#/components/schemas/EmailTopicID",
+        },
+        {
+          type: "null",
+        },
+      ],
+      readOnly: true,
+      description:
+        "The marketing email topic selected when this message was accepted, or `null` when sent without a topic.\n",
+    },
   },
 } as const;
 
@@ -8654,6 +8695,18 @@ export const EmailMessageSendRequestSchema = {
       description:
         "Selects the business whose email preferences and unsubscribe page apply; omission or null selects the workspace's default Brand. The selection stays fixed for scheduled sends and retries. An explicit ID must belong to this workspace and must not be archived. An unknown, foreign or archived Brand returns `422`.",
     },
+    topic_id: {
+      oneOf: [
+        {
+          $ref: "#/components/schemas/EmailTopicID",
+        },
+        {
+          type: "null",
+        },
+      ],
+      description:
+        "Selects a marketing email topic for this send. Only allowed on marketing sends without custom `List-Unsubscribe` headers. Must reference an active topic in this workspace and requires an active Brand. The selected topic stays fixed for scheduled sends and retries.",
+    },
   },
   example: {
     from: "Acme Support <noreply@acme.com>",
@@ -8825,6 +8878,19 @@ export const EmailMessageBatchItemSchema = {
       readOnly: true,
       description:
         "The business whose email preferences and unsubscribe page apply.\n",
+    },
+    topic_id: {
+      oneOf: [
+        {
+          $ref: "#/components/schemas/EmailTopicID",
+        },
+        {
+          type: "null",
+        },
+      ],
+      readOnly: true,
+      description:
+        "The marketing email topic selected for this batch item, or `null` when sent without a topic.\n",
     },
   },
 } as const;
@@ -9056,7 +9122,7 @@ export const EmailEventTypeSchema = {
   type: "string",
   minLength: 1,
   description:
-    "Type of an event in a message's per-recipient delivery timeline.\n\n- `email.scheduled`: We accepted a send scheduled for a future time. Fires once for each message regardless of its recipient count.\n- `email.accepted`: We accepted the send and are getting ready to deliver it. Fires once per requested recipient.\n- `email.processed`: We queued the message for delivery to the recipient's mail server.\n- `email.deferred`: The recipient's mail server temporarily refused the message. Delivery remains pending and is retried. Can fire more than once per recipient.\n- `email.delivered`: The recipient's mail server accepted the message.\n- `email.bounced`: Delivery permanently failed at the recipient's mail server.\n- `email.out_of_band_bounce`: A bounce notification arrived after the message had already been accepted for delivery.\n- `email.rejected`: We stopped sending the message, for example because the recipient is suppressed.\n- `email.canceled`: A scheduled send was canceled before it fired. Fires once for each message regardless of its recipient count.\n- `email.opened`: The recipient opened the message. Can fire more than once per recipient.\n- `email.clicked`: The recipient clicked a tracked link in the message. Can fire more than once per recipient.\n- `email.unsubscribed`: The recipient opted out through a tracked unsubscribe link in the message.\n- `email.list_unsubscribed`: The recipient opted out through the one-click unsubscribe control in their mail client.\n- `email.complained`: The recipient reported the message as spam through their mailbox provider.\n\nWe can add new event types to this list over time, so treat a value you do not recognize as a new type rather than as an error.\n",
+    "Type of an event in a message's per-recipient delivery timeline.\n\n- `email.scheduled`: We accepted a send scheduled for a future time. Fires once for each message regardless of its recipient count.\n- `email.accepted`: We accepted the send and are getting ready to deliver it. Fires once per requested recipient.\n- `email.processed`: We queued the message for delivery to the recipient's mail server.\n- `email.deferred`: The recipient's mail server temporarily refused the message. Delivery remains pending and is retried. Can fire more than once per recipient.\n- `email.delivered`: The recipient's mail server accepted the message.\n- `email.bounced`: Delivery permanently failed at the recipient's mail server.\n- `email.out_of_band_bounce`: A bounce notification arrived after the message had already been accepted for delivery.\n- `email.rejected`: We stopped sending the message, for example because the recipient is suppressed.\n- `email.canceled`: A scheduled send was canceled before it fired. Fires once for each message regardless of its recipient count.\n- `email.opened`: The recipient opened the message. Can fire more than once per recipient.\n- `email.clicked`: The recipient clicked a tracked link in the message. Can fire more than once per recipient.\n- `email.unsubscribed`: The recipient opted out of all marketing emails through a tracked unsubscribe link in the message.\n- `email.topic_unsubscribed`: The recipient opted out of a specific email topic through the hosted unsubscribe page or one-click topic unsubscribe.\n- `email.list_unsubscribed`: The recipient opted out of all marketing emails through the one-click unsubscribe control in their mail client.\n- `email.complained`: The recipient reported the message as spam through their mailbox provider.\n\nWe can add new event types to this list over time, so treat a value you do not recognize as a new type rather than as an error.\n",
   "x-extensible-enum": [
     "email.accepted",
     "email.bounced",
@@ -9071,6 +9137,7 @@ export const EmailEventTypeSchema = {
     "email.processed",
     "email.rejected",
     "email.scheduled",
+    "email.topic_unsubscribed",
     "email.unsubscribed",
   ],
   example: "email.delivered",
@@ -9208,6 +9275,19 @@ export const EmailEventSchema = {
       type: ["string", "null"],
       description:
         "Client user-agent string. Present on `email.opened` and `email.clicked` events when available.",
+    },
+    topic_id: {
+      readOnly: true,
+      oneOf: [
+        {
+          $ref: "#/components/schemas/EmailTopicID",
+        },
+        {
+          type: "null",
+        },
+      ],
+      description:
+        "The email topic recorded on this event (for example on `email.topic_unsubscribed` or a topic-scoped send event), or `null` when not topic-scoped.",
     },
   },
 } as const;
@@ -10121,6 +10201,30 @@ export const EmailBroadcastSchema = {
       description:
         "The business whose email preferences and unsubscribe page apply.",
     },
+    topic_id: {
+      oneOf: [
+        {
+          $ref: "#/components/schemas/EmailTopicID",
+        },
+        {
+          type: "null",
+        },
+      ],
+      readOnly: true,
+      description:
+        "The marketing email topic selected for this broadcast, or `null` when no topic is set.",
+    },
+    skip_counts: {
+      type: ["object", "null"],
+      readOnly: true,
+      additionalProperties: {
+        type: "integer",
+        format: "int64",
+        minimum: 0,
+      },
+      description:
+        "Aggregate counts of audience contacts skipped when this broadcast was prepared, keyed by skip reason (such as `topic_unsubscribed` and `topic_not_subscribed`). Returns `null` before preparation or when no skips were recorded.",
+    },
   },
   example: {
     id: "eb_01krdgeqcxet5s7t44vh8rt9mg",
@@ -10341,6 +10445,18 @@ export const EmailBroadcastCreateRequestSchema = {
       ],
       description:
         "Selects the business whose email preferences and unsubscribe page apply. Omission or null selects the workspace's default Brand when the broadcast is first scheduled or sent. An explicit ID must belong to this workspace and be active; unknown, foreign or archived IDs return `422`. The selected Brand stays fixed through delivery and retries.",
+    },
+    topic_id: {
+      oneOf: [
+        {
+          $ref: "#/components/schemas/EmailTopicID",
+        },
+        {
+          type: "null",
+        },
+      ],
+      description:
+        "Selects an active marketing email topic for this broadcast. Only allowed when `category` is `marketing`. Unknown, foreign, or archived topics return `422`. The selected topic stays fixed through delivery and retries.",
     },
   },
   example: {
@@ -10610,6 +10726,18 @@ export const EmailBroadcastUpdateRequestSchema = {
       ],
       description:
         "Changes the business whose email preferences and unsubscribe page apply while this broadcast is a draft. Omission keeps the selection; null clears it so the workspace's default Brand is selected at first scheduling or sending. Explicit selection returns `422` when unavailable or when the ID is unknown, belongs to another workspace or is archived. Changing the Brand on a scheduled broadcast returns `422`. Broadcasts that are no longer editable retain the existing `409` conflict response.",
+    },
+    topic_id: {
+      oneOf: [
+        {
+          $ref: "#/components/schemas/EmailTopicID",
+        },
+        {
+          type: "null",
+        },
+      ],
+      description:
+        "Changes the marketing email topic while this broadcast is a draft. Omission keeps the current selection; `null` clears it. Only allowed when `category` is `marketing`. Unknown, foreign, or archived topics, or changing the topic on a scheduled broadcast, return `422`.",
     },
   },
   example: {
@@ -12207,6 +12335,18 @@ export const PreferenceStatementSchema = {
       ],
       description:
         "Select the business for an email preference. Omitted or null selects the original business. Unsupported on other channels. An additional Brand supports non_transactional coverage only. Existing opt-outs can be recorded for archived Brands; grants to archived Brands return 422. A Brand not found in this workspace returns 404.",
+    },
+    topic_id: {
+      oneOf: [
+        {
+          $ref: "#/components/schemas/EmailTopicID",
+        },
+        {
+          type: "null",
+        },
+      ],
+      description:
+        "Limit an email preference statement to one email topic. Supported only on the email channel with `non_transactional` coverage. Opt-outs are accepted on archived topics; grants on archived topics return `422`.",
     },
   },
 } as const;
@@ -36840,7 +36980,8 @@ export const WhatsAppBusinessAccountSchema = {
       type: "string",
       minLength: 1,
       readOnly: true,
-      description: "The account's name, as WhatsApp reports it.",
+      description:
+        "The account's display name as WhatsApp reports it, or a fallback label derived from its active connected phone number when WhatsApp has not reported one.",
       example: "Acme Inc",
     },
     status: {
@@ -42798,6 +42939,78 @@ export const EmailStatsByBrandResponseSchema = {
   ],
 } as const;
 
+export const EmailUnsubscribeScopeStatsPointSchema = {
+  type: "object",
+  additionalProperties: false,
+  description:
+    "Distinct recipients who unsubscribed from one scope (an email topic, or all marketing when `topic_id` is `null`) in the requested period. Rows overlap when a recipient unsubscribes from multiple scopes and do not sum to the total unsubscribes count.",
+  required: ["topic_id", "topic_name", "topic_archived", "unsubscribes"],
+  properties: {
+    topic_id: {
+      readOnly: true,
+      oneOf: [
+        {
+          $ref: "#/components/schemas/EmailTopicID",
+        },
+        {
+          type: "null",
+        },
+      ],
+      description:
+        "Email topic that the unsubscribe applied to, or `null` for all-marketing opt-outs.",
+      example: "etp_01krdgeqcxet5s7t44vh8rt9mg",
+    },
+    topic_name: {
+      type: ["string", "null"],
+      readOnly: true,
+      description:
+        "Current name of the topic when `topic_id` is set, or `null` for all-marketing opt-outs.",
+      example: "Newsletter",
+    },
+    topic_archived: {
+      type: "boolean",
+      readOnly: true,
+      description:
+        "Returns `true` when `topic_id` refers to an archived topic; `false` for active topics and all-marketing opt-outs.",
+      example: false,
+    },
+    unsubscribes: {
+      type: "integer",
+      format: "int64",
+      minimum: 0,
+      readOnly: true,
+      description:
+        "Distinct recipients who unsubscribed from this scope during the period.",
+      example: 14,
+    },
+  },
+} as const;
+
+export const EmailStatsUnsubscribesResponseSchema = {
+  type: "object",
+  additionalProperties: false,
+  description:
+    "Unsubscribe counts broken down by scope (each email topic plus all marketing). Rows overlap because one recipient can opt out of a topic and then all marketing from the same email.",
+  required: ["period", "data"],
+  properties: {
+    period: {
+      $ref: "#/components/schemas/EmailStatsBrandPeriod",
+      readOnly: true,
+      description:
+        "The resolved window the response covers, plus `data_as_of`.",
+    },
+    data: {
+      type: "array",
+      readOnly: true,
+      description:
+        "Unsubscribe rows by scope, ordered by `unsubscribes` descending. A row with `topic_id` set to `null` represents all-marketing opt-outs.",
+      items: {
+        $ref: "#/components/schemas/EmailUnsubscribeScopeStatsPoint",
+      },
+    },
+  },
+} as const;
+
 export const EmailHealthSignalThresholdsSchema = {
   type: "object",
   additionalProperties: false,
@@ -43833,6 +44046,281 @@ export const SuppressionCreateSchema = {
       description:
         "The address to stop sending to. Normalized before storage and matching: lowercased and trimmed of surrounding whitespace.\n",
       example: "user@example.com",
+    },
+  },
+} as const;
+
+export const EmailTopicDefaultSchema = {
+  type: "string",
+  minLength: 1,
+  enum: ["subscribed", "unsubscribed"],
+  description:
+    "Who receives marketing emails naming this topic when they have not recorded a choice for it:\n\n- `subscribed`: Everyone receives the topic until they opt out.\n- `unsubscribed`: Only people who have explicitly opted in for this topic and Brand receive it.\n\nFixed at creation and cannot be changed later.\n",
+  example: "subscribed",
+} as const;
+
+export const EmailTopicOneClickSchema = {
+  type: "string",
+  minLength: 1,
+  enum: ["topic", "all_marketing"],
+  description:
+    "What the mailbox one-click Unsubscribe button stops for an email sent under this topic:\n\n- `topic`: Stops only this topic for the sending Brand.\n- `all_marketing`: Stops all marketing email from the sending Brand.\n\nRequired when creating a topic, with no default. Updating this setting applies to emails sent afterward; links already sent keep the scope recorded when they were sent.\n",
+  example: "topic",
+} as const;
+
+export const EmailTopicVisibilitySchema = {
+  type: "string",
+  minLength: 1,
+  enum: ["public", "private"],
+  description:
+    "Which recipient unsubscribe pages list this topic as a switch:\n\n- `public`: Listed on every recipient page for this workspace.\n- `private`: Listed only when the page was opened from an email of this topic.\n",
+  example: "public",
+} as const;
+
+export const EmailTopicSchema = {
+  readOnly: true,
+  unevaluatedProperties: false,
+  description:
+    "A named kind of marketing email that recipients can opt out of or opt in to separately per Brand.",
+  allOf: [
+    {
+      type: "object",
+      required: [
+        "id",
+        "name",
+        "description",
+        "default",
+        "one_click",
+        "visibility",
+        "opt_out_count",
+        "opt_in_count",
+        "archived_at",
+      ],
+      properties: {
+        id: {
+          readOnly: true,
+          $ref: "#/components/schemas/EmailTopicID",
+        },
+        name: {
+          type: "string",
+          minLength: 1,
+          maxLength: 100,
+          description:
+            "Topic name shown to recipients on the hosted unsubscribe page. Unique case-insensitively among active topics in this workspace.",
+          example: "Product updates",
+        },
+        description: {
+          type: ["string", "null"],
+          maxLength: 500,
+          description:
+            "Optional short description shown beneath the topic name on the hosted unsubscribe page.",
+          example: "Releases, new features, and changelog highlights.",
+        },
+        default: {
+          $ref: "#/components/schemas/EmailTopicDefault",
+        },
+        one_click: {
+          $ref: "#/components/schemas/EmailTopicOneClick",
+        },
+        visibility: {
+          $ref: "#/components/schemas/EmailTopicVisibility",
+        },
+        opt_out_count: {
+          type: "integer",
+          format: "int64",
+          minimum: 0,
+          readOnly: true,
+          description:
+            "Number of current opt-outs from this topic, across all Brands.",
+          example: 42,
+        },
+        opt_in_count: {
+          type: "integer",
+          format: "int64",
+          minimum: 0,
+          readOnly: true,
+          description:
+            "Number of current opt-ins to this topic, across all Brands.",
+          example: 128,
+        },
+        archived_at: {
+          type: ["string", "null"],
+          format: "date-time",
+          readOnly: true,
+          description: "When this topic was archived, or `null` while active.",
+          example: null,
+        },
+      },
+    },
+    {
+      $ref: "#/components/schemas/Timestamps",
+    },
+  ],
+} as const;
+
+export const EmailTopicListSchema = {
+  unevaluatedProperties: false,
+  description:
+    "Email topics in this workspace. Active lists return all active topics (capped at 10) on one page; archived lists are cursor-paginated, most recently archived first.",
+  allOf: [
+    {
+      type: "object",
+      required: ["data"],
+      properties: {
+        data: {
+          type: "array",
+          description: "Email topics on this page.",
+          items: {
+            $ref: "#/components/schemas/EmailTopic",
+          },
+        },
+      },
+    },
+    {
+      $ref: "#/components/schemas/_ListEnvelope",
+    },
+  ],
+} as const;
+
+export const EmailTopicCreateSchema = {
+  type: "object",
+  additionalProperties: false,
+  description: "Create a workspace email topic.",
+  required: ["name", "default", "one_click"],
+  properties: {
+    name: {
+      type: "string",
+      minLength: 1,
+      maxLength: 100,
+      description:
+        "Topic name shown to recipients. Trimmed; unique case-insensitively among active topics in this workspace.",
+      example: "Newsletter",
+    },
+    description: {
+      type: ["string", "null"],
+      maxLength: 500,
+      description:
+        "Optional description shown to recipients on the hosted unsubscribe page.",
+      example: "Monthly product news and guides.",
+    },
+    default: {
+      $ref: "#/components/schemas/EmailTopicDefault",
+    },
+    one_click: {
+      $ref: "#/components/schemas/EmailTopicOneClick",
+    },
+    visibility: {
+      description:
+        "Which recipient unsubscribe pages list this topic as a switch:\n\n- `public`: Listed on every recipient page for this workspace.\n- `private`: Listed only when the page was opened from an email of this topic.\n",
+      allOf: [
+        {
+          $ref: "#/components/schemas/EmailTopicVisibility",
+        },
+      ],
+      default: "public",
+    },
+  },
+} as const;
+
+export const EmailTopicUpdateSchema = {
+  type: "object",
+  additionalProperties: false,
+  description:
+    "Update an active email topic. Omitted fields stay unchanged. The `default` rule is fixed at creation and cannot be changed.",
+  properties: {
+    name: {
+      type: "string",
+      minLength: 1,
+      maxLength: 100,
+      description:
+        "New topic name shown to recipients. Trimmed; unique case-insensitively among active topics in this workspace.",
+      example: "Monthly newsletter",
+    },
+    description: {
+      type: ["string", "null"],
+      maxLength: 500,
+      description:
+        "Updated description shown to recipients. Send `null` or an empty string to clear it.",
+    },
+    one_click: {
+      $ref: "#/components/schemas/EmailTopicOneClick",
+    },
+    visibility: {
+      $ref: "#/components/schemas/EmailTopicVisibility",
+    },
+  },
+} as const;
+
+export const EmailTopicRecipientCheckRequestSchema = {
+  type: "object",
+  additionalProperties: false,
+  description:
+    "Check whether a recipient's preferences allow marketing email for this topic and Brand.",
+  required: ["email"],
+  properties: {
+    email: {
+      type: "string",
+      format: "email",
+      minLength: 1,
+      maxLength: 320,
+      description: "Recipient email address to evaluate.",
+      example: "alice@example.com",
+    },
+    brand_id: {
+      oneOf: [
+        {
+          $ref: "#/components/schemas/BrandID",
+        },
+        {
+          type: "null",
+        },
+      ],
+      description:
+        "Brand whose preferences to evaluate. Omit or pass `null` to use the workspace's default Brand.",
+    },
+  },
+} as const;
+
+export const EmailTopicRecipientIneligibleReasonSchema = {
+  type: "string",
+  minLength: 1,
+  enum: [
+    "topic_unsubscribed",
+    "topic_not_subscribed",
+    "unsubscribed_from_marketing",
+  ],
+  description:
+    "Why the recipient is ineligible to receive marketing mail for this topic from the selected Brand:\n\n- `topic_unsubscribed`: The recipient opted out of this topic for this Brand.\n- `topic_not_subscribed`: This topic defaults to `unsubscribed` and the recipient has not opted in for this Brand.\n- `unsubscribed_from_marketing`: The recipient opted out of all marketing (or has an active attributed spam complaint) for this Brand.\n",
+  example: "topic_unsubscribed",
+} as const;
+
+export const EmailTopicRecipientCheckResponseSchema = {
+  type: "object",
+  additionalProperties: false,
+  description:
+    "Preference eligibility result for one recipient on this email topic and Brand. Delivery suppressions such as hard bounces are evaluated at send time and are not part of this check.",
+  required: ["eligible"],
+  properties: {
+    eligible: {
+      type: "boolean",
+      readOnly: true,
+      description:
+        "Returns `true` when the recipient's stated preferences allow receiving marketing email for this topic from the selected Brand.",
+      example: true,
+    },
+    reason: {
+      readOnly: true,
+      oneOf: [
+        {
+          $ref: "#/components/schemas/EmailTopicRecipientIneligibleReason",
+        },
+        {
+          type: "null",
+        },
+      ],
+      description:
+        "Why the recipient is not eligible when `eligible` is `false`; `null` or absent when eligible.",
+      example: null,
     },
   },
 } as const;
@@ -53287,6 +53775,12 @@ export const EmailSmtpConfigSchema = {
           description:
             "Brand selected for SMTP messages submitted with this key. `null` means messages use the workspace default Brand.\n",
         },
+        topic_id: {
+          type: ["string", "null"],
+          pattern: "^etp_[0-9a-hjkmnp-tv-z]{26}$",
+          description:
+            "Default marketing email topic applied to SMTP messages submitted with this key, or `null` when no topic is set.\n",
+        },
       },
     },
   ],
@@ -53355,6 +53849,12 @@ export const EmailSmtpConfigUpdateSchema = {
       pattern: "^bnd_[0-9a-hjkmnp-tv-z]{26}$",
       description:
         "Select an active Brand in this workspace for messages submitted with this key. Send `null` to use the workspace default Brand, or omit to keep the current selection. An unavailable selection returns `422`; a Brand whose setup is incomplete returns `503`. When rotating an API key, configure the replacement key's Brand before switching SMTP traffic; the new key does not inherit these settings.\n",
+    },
+    topic_id: {
+      type: ["string", "null"],
+      pattern: "^etp_[0-9a-hjkmnp-tv-z]{26}$",
+      description:
+        "Select an active marketing email topic for messages submitted with this key. Allowed only when the key's category is `marketing`. Send `null` to clear the topic, or omit to keep the current selection. Clearing a saved topic remains allowed even if topics are no longer available to the workspace.\n",
     },
   },
 } as const;
@@ -53441,6 +53941,11 @@ export const WebhookEventTypeSchema = {
     "email.received",
     "email.rejected",
     "email.scheduled",
+    "email.topic.archived",
+    "email.topic.created",
+    "email.topic.restored",
+    "email.topic.updated",
+    "email.topic_unsubscribed",
     "email.unsubscribed",
     "email_mailbox.message_delivered",
     "email_mailbox.message_failed",
@@ -55225,13 +55730,13 @@ export const EventEmailBaseSchema = {
         $ref: "#/components/schemas/Tag",
       },
       description:
-        "Tags from the send request when available. Null when no tags were supplied. On email.unsubscribed and email.list_unsubscribed from Bird unsubscribe links, null for individual sends and when broadcast context is unavailable. Correlate using workspace_id and email_id even when tags are null.\n",
+        "Tags from the send request when available. Null when no tags were supplied. On email.unsubscribed, email.list_unsubscribed, and email.topic_unsubscribed from Bird unsubscribe links, null for individual sends and when broadcast context is unavailable. Correlate using workspace_id and email_id even when tags are null.\n",
     },
     metadata: {
       type: ["object", "null"],
       additionalProperties: true,
       description:
-        "Metadata from the send request when available. Null when no metadata was supplied. On email.unsubscribed and email.list_unsubscribed from Bird unsubscribe links, null for individual sends and when broadcast context is unavailable. Keep a mapping from workspace_id and email_id to your own records for correlation.\n",
+        "Metadata from the send request when available. Null when no metadata was supplied. On email.unsubscribed, email.list_unsubscribed, and email.topic_unsubscribed from Bird unsubscribe links, null for individual sends and when broadcast context is unavailable. Keep a mapping from workspace_id and email_id to your own records for correlation.\n",
       example: {
         order_id: "ord_123",
       },
@@ -55243,7 +55748,7 @@ export const EventEmailBaseSchema = {
         },
       ],
       description:
-        "The `reference` from the send request, echoed on the message's events. Absent when the send set none, and on `email.unsubscribed` and `email.list_unsubscribed` events Bird records from its own unsubscribe links, which carry no send fields.\n",
+        "The `reference` from the send request, echoed on the message's events. Absent when the send set none, and on `email.unsubscribed`, `email.list_unsubscribed`, and `email.topic_unsubscribed` events Bird records from its own unsubscribe links, which carry no send fields.\n",
     },
     broadcast_id: {
       oneOf: [
@@ -55255,7 +55760,7 @@ export const EventEmailBaseSchema = {
         },
       ],
       description:
-        "The broadcast this send went out as part of, echoed on every per-recipient event for the send so you can attribute engagement to the broadcast without an extra lookup. Null when the send was not part of a broadcast. On `email.unsubscribed` and `email.list_unsubscribed`, null can also mean the recipient used an unsubscribe link that names no broadcast, so on those two events null does not rule a broadcast out.\n",
+        "The broadcast this send went out as part of, echoed on every per-recipient event for the send so you can attribute engagement to the broadcast without an extra lookup. Null when the send was not part of a broadcast. On `email.unsubscribed`, `email.list_unsubscribed`, and `email.topic_unsubscribed`, null can also mean the recipient used an unsubscribe link that names no broadcast, so on those events null does not rule a broadcast out.\n",
       example: "eb_01krdgeqcxet5s7t44vh8rt9mg",
     },
     brand_id: {
@@ -56156,6 +56661,289 @@ export const EventEmailScheduledSchema = {
     },
     data: {
       $ref: "#/components/schemas/EventEmailScheduledData",
+    },
+  },
+} as const;
+
+export const EmailTopicArchivedEventTypeSchema = {
+  type: "string",
+  minLength: 1,
+  enum: ["email.topic.archived"],
+  description: "Always `email.topic.archived` for this event.",
+  example: "email.topic.archived",
+} as const;
+
+export const EventEmailTopicBaseSchema = {
+  type: "object",
+  description:
+    "Identity and configuration fields shared by every email topic lifecycle event.",
+  required: [
+    "topic_id",
+    "workspace_id",
+    "name",
+    "description",
+    "default",
+    "one_click",
+    "visibility",
+    "archived_at",
+  ],
+  properties: {
+    topic_id: {
+      $ref: "#/components/schemas/EmailTopicID",
+      description: "The email topic resource.",
+      example: "etp_01krdgeqcxet5s7t44vh8rt9mg",
+    },
+    workspace_id: {
+      $ref: "#/components/schemas/WorkspaceID",
+      description: "The workspace that owns this email topic.",
+      example: "ws_01krdgeqcxet5s7t44vh8rt9mg",
+    },
+    name: {
+      type: "string",
+      minLength: 1,
+      maxLength: 100,
+      description: "Current topic name shown to recipients.",
+      example: "Newsletter",
+    },
+    description: {
+      type: ["string", "null"],
+      maxLength: 500,
+      description:
+        "Optional description shown to recipients, or `null` when unset.",
+      example: "Monthly product news and guides.",
+    },
+    default: {
+      $ref: "#/components/schemas/EmailTopicDefault",
+    },
+    one_click: {
+      $ref: "#/components/schemas/EmailTopicOneClick",
+    },
+    visibility: {
+      $ref: "#/components/schemas/EmailTopicVisibility",
+    },
+    archived_at: {
+      type: ["string", "null"],
+      format: "date-time",
+      description: "When this topic was archived, or `null` while active.",
+      example: null,
+    },
+  },
+} as const;
+
+export const EventEmailTopicArchivedDataSchema = {
+  type: "object",
+  description: "Payload of the `email.topic.archived` event.",
+  allOf: [
+    {
+      $ref: "#/components/schemas/EventEmailTopicBase",
+    },
+  ],
+} as const;
+
+export const EventEmailTopicArchivedSchema = {
+  type: "object",
+  additionalProperties: false,
+  description: "A workspace email topic was archived.",
+  required: ["type", "timestamp", "data"],
+  properties: {
+    type: {
+      $ref: "#/components/schemas/EmailTopicArchivedEventType",
+    },
+    timestamp: {
+      type: "string",
+      minLength: 1,
+      format: "date-time",
+      description: "When the topic was archived.",
+      example: "2026-05-21T12:00:00Z",
+    },
+    data: {
+      $ref: "#/components/schemas/EventEmailTopicArchivedData",
+    },
+  },
+} as const;
+
+export const EmailTopicCreatedEventTypeSchema = {
+  type: "string",
+  minLength: 1,
+  enum: ["email.topic.created"],
+  description: "Always `email.topic.created` for this event.",
+  example: "email.topic.created",
+} as const;
+
+export const EventEmailTopicCreatedDataSchema = {
+  type: "object",
+  description: "Payload of the `email.topic.created` event.",
+  allOf: [
+    {
+      $ref: "#/components/schemas/EventEmailTopicBase",
+    },
+  ],
+} as const;
+
+export const EventEmailTopicCreatedSchema = {
+  type: "object",
+  additionalProperties: false,
+  description: "A workspace email topic was created.",
+  required: ["type", "timestamp", "data"],
+  properties: {
+    type: {
+      $ref: "#/components/schemas/EmailTopicCreatedEventType",
+    },
+    timestamp: {
+      type: "string",
+      minLength: 1,
+      format: "date-time",
+      description: "When the topic was created.",
+      example: "2026-05-21T12:00:00Z",
+    },
+    data: {
+      $ref: "#/components/schemas/EventEmailTopicCreatedData",
+    },
+  },
+} as const;
+
+export const EmailTopicRestoredEventTypeSchema = {
+  type: "string",
+  minLength: 1,
+  enum: ["email.topic.restored"],
+  description: "Always `email.topic.restored` for this event.",
+  example: "email.topic.restored",
+} as const;
+
+export const EventEmailTopicRestoredDataSchema = {
+  type: "object",
+  description: "Payload of the `email.topic.restored` event.",
+  allOf: [
+    {
+      $ref: "#/components/schemas/EventEmailTopicBase",
+    },
+  ],
+} as const;
+
+export const EventEmailTopicRestoredSchema = {
+  type: "object",
+  additionalProperties: false,
+  description:
+    "An archived workspace email topic was restored to active status.",
+  required: ["type", "timestamp", "data"],
+  properties: {
+    type: {
+      $ref: "#/components/schemas/EmailTopicRestoredEventType",
+    },
+    timestamp: {
+      type: "string",
+      minLength: 1,
+      format: "date-time",
+      description: "When the topic was restored.",
+      example: "2026-05-21T12:00:00Z",
+    },
+    data: {
+      $ref: "#/components/schemas/EventEmailTopicRestoredData",
+    },
+  },
+} as const;
+
+export const EmailTopicUpdatedEventTypeSchema = {
+  type: "string",
+  minLength: 1,
+  enum: ["email.topic.updated"],
+  description: "Always `email.topic.updated` for this event.",
+  example: "email.topic.updated",
+} as const;
+
+export const EventEmailTopicUpdatedDataSchema = {
+  type: "object",
+  description: "Payload of the `email.topic.updated` event.",
+  allOf: [
+    {
+      $ref: "#/components/schemas/EventEmailTopicBase",
+    },
+  ],
+} as const;
+
+export const EventEmailTopicUpdatedSchema = {
+  type: "object",
+  additionalProperties: false,
+  description: "A workspace email topic was updated.",
+  required: ["type", "timestamp", "data"],
+  properties: {
+    type: {
+      $ref: "#/components/schemas/EmailTopicUpdatedEventType",
+    },
+    timestamp: {
+      type: "string",
+      minLength: 1,
+      format: "date-time",
+      description: "When the topic was updated.",
+      example: "2026-05-21T12:00:00Z",
+    },
+    data: {
+      $ref: "#/components/schemas/EventEmailTopicUpdatedData",
+    },
+  },
+} as const;
+
+export const EmailTopicUnsubscribedEventTypeSchema = {
+  type: "string",
+  minLength: 1,
+  enum: ["email.topic_unsubscribed"],
+  description: "Always `email.topic_unsubscribed` for this event.",
+  example: "email.topic_unsubscribed",
+} as const;
+
+export const EmailTopicUnsubscribeMethodSchema = {
+  type: "string",
+  minLength: 1,
+  enum: ["link", "list_unsubscribe"],
+  description:
+    "How the recipient unsubscribed from the email topic:\n\n- `link`: Confirmed through the hosted unsubscribe page or topic preference switches.\n- `list_unsubscribe`: Triggered via an RFC 8058 mailbox one-click `List-Unsubscribe` action.\n",
+  example: "link",
+} as const;
+
+export const EventEmailTopicUnsubscribedDataSchema = {
+  type: "object",
+  unevaluatedProperties: false,
+  description: "Payload of the `email.topic_unsubscribed` event.",
+  allOf: [
+    {
+      $ref: "#/components/schemas/EventEmailBase",
+    },
+    {
+      type: "object",
+      required: ["topic_id", "method"],
+      properties: {
+        topic_id: {
+          $ref: "#/components/schemas/EmailTopicID",
+          description: "The email topic the recipient unsubscribed from.",
+          example: "etp_01krdgeqcxet5s7t44vh8rt9mg",
+        },
+        method: {
+          $ref: "#/components/schemas/EmailTopicUnsubscribeMethod",
+        },
+      },
+    },
+  ],
+} as const;
+
+export const EventEmailTopicUnsubscribedSchema = {
+  type: "object",
+  additionalProperties: false,
+  description:
+    "The recipient opted out of a specific email topic through the hosted unsubscribe page or one-click topic unsubscribe. Does not imply an all-marketing opt-out.",
+  required: ["type", "timestamp", "data"],
+  properties: {
+    type: {
+      $ref: "#/components/schemas/EmailTopicUnsubscribedEventType",
+    },
+    timestamp: {
+      type: "string",
+      minLength: 1,
+      format: "date-time",
+      description: "Time the topic unsubscribe was recorded.",
+      example: "2026-05-21T12:00:00Z",
+    },
+    data: {
+      $ref: "#/components/schemas/EventEmailTopicUnsubscribedData",
     },
   },
 } as const;
@@ -71059,6 +71847,21 @@ export const WebhookEventWritableSchema = {
       $ref: "#/components/schemas/EventEmailScheduledWritable",
     },
     {
+      $ref: "#/components/schemas/EventEmailTopicArchived",
+    },
+    {
+      $ref: "#/components/schemas/EventEmailTopicCreated",
+    },
+    {
+      $ref: "#/components/schemas/EventEmailTopicRestored",
+    },
+    {
+      $ref: "#/components/schemas/EventEmailTopicUpdated",
+    },
+    {
+      $ref: "#/components/schemas/EventEmailTopicUnsubscribedWritable",
+    },
+    {
       $ref: "#/components/schemas/EventEmailUnsubscribedWritable",
     },
     {
@@ -71228,6 +72031,12 @@ export const WebhookEventWritableSchema = {
       "email.received": "#/components/schemas/EventEmailReceived",
       "email.rejected": "#/components/schemas/EventEmailRejectedWritable",
       "email.scheduled": "#/components/schemas/EventEmailScheduledWritable",
+      "email.topic.archived": "#/components/schemas/EventEmailTopicArchived",
+      "email.topic.created": "#/components/schemas/EventEmailTopicCreated",
+      "email.topic.restored": "#/components/schemas/EventEmailTopicRestored",
+      "email.topic.updated": "#/components/schemas/EventEmailTopicUpdated",
+      "email.topic_unsubscribed":
+        "#/components/schemas/EventEmailTopicUnsubscribedWritable",
       "email.unsubscribed":
         "#/components/schemas/EventEmailUnsubscribedWritable",
       "email_mailbox.message_delivered":
@@ -79709,6 +80518,69 @@ export const SuppressionListWritableSchema = {
   ],
 } as const;
 
+export const EmailTopicWritableSchema = {
+  readOnly: true,
+  unevaluatedProperties: false,
+  description:
+    "A named kind of marketing email that recipients can opt out of or opt in to separately per Brand.",
+  allOf: [
+    {
+      type: "object",
+      required: ["name", "description", "default", "one_click", "visibility"],
+      properties: {
+        name: {
+          type: "string",
+          minLength: 1,
+          maxLength: 100,
+          description:
+            "Topic name shown to recipients on the hosted unsubscribe page. Unique case-insensitively among active topics in this workspace.",
+          example: "Product updates",
+        },
+        description: {
+          type: ["string", "null"],
+          maxLength: 500,
+          description:
+            "Optional short description shown beneath the topic name on the hosted unsubscribe page.",
+          example: "Releases, new features, and changelog highlights.",
+        },
+        default: {
+          $ref: "#/components/schemas/EmailTopicDefault",
+        },
+        one_click: {
+          $ref: "#/components/schemas/EmailTopicOneClick",
+        },
+        visibility: {
+          $ref: "#/components/schemas/EmailTopicVisibility",
+        },
+      },
+    },
+  ],
+} as const;
+
+export const EmailTopicListWritableSchema = {
+  unevaluatedProperties: false,
+  description:
+    "Email topics in this workspace. Active lists return all active topics (capped at 10) on one page; archived lists are cursor-paginated, most recently archived first.",
+  allOf: [
+    {
+      type: "object",
+      required: ["data"],
+      properties: {
+        data: {
+          type: "array",
+          description: "Email topics on this page.",
+          items: {
+            $ref: "#/components/schemas/EmailTopicWritable",
+          },
+        },
+      },
+    },
+    {
+      $ref: "#/components/schemas/_ListEnvelope",
+    },
+  ],
+} as const;
+
 export const EmailCompetitiveWatchlistRowWritableSchema = {
   type: "object",
   additionalProperties: false,
@@ -82334,6 +83206,12 @@ export const EmailSmtpConfigWritableSchema = {
           description:
             "Brand selected for SMTP messages submitted with this key. `null` means messages use the workspace default Brand.\n",
         },
+        topic_id: {
+          type: ["string", "null"],
+          pattern: "^etp_[0-9a-hjkmnp-tv-z]{26}$",
+          description:
+            "Default marketing email topic applied to SMTP messages submitted with this key, or `null` when no topic is set.\n",
+        },
       },
     },
   ],
@@ -83110,13 +83988,13 @@ export const EventEmailBaseWritableSchema = {
         $ref: "#/components/schemas/Tag",
       },
       description:
-        "Tags from the send request when available. Null when no tags were supplied. On email.unsubscribed and email.list_unsubscribed from Bird unsubscribe links, null for individual sends and when broadcast context is unavailable. Correlate using workspace_id and email_id even when tags are null.\n",
+        "Tags from the send request when available. Null when no tags were supplied. On email.unsubscribed, email.list_unsubscribed, and email.topic_unsubscribed from Bird unsubscribe links, null for individual sends and when broadcast context is unavailable. Correlate using workspace_id and email_id even when tags are null.\n",
     },
     metadata: {
       type: ["object", "null"],
       additionalProperties: true,
       description:
-        "Metadata from the send request when available. Null when no metadata was supplied. On email.unsubscribed and email.list_unsubscribed from Bird unsubscribe links, null for individual sends and when broadcast context is unavailable. Keep a mapping from workspace_id and email_id to your own records for correlation.\n",
+        "Metadata from the send request when available. Null when no metadata was supplied. On email.unsubscribed, email.list_unsubscribed, and email.topic_unsubscribed from Bird unsubscribe links, null for individual sends and when broadcast context is unavailable. Keep a mapping from workspace_id and email_id to your own records for correlation.\n",
       example: {
         order_id: "ord_123",
       },
@@ -83128,7 +84006,7 @@ export const EventEmailBaseWritableSchema = {
         },
       ],
       description:
-        "The `reference` from the send request, echoed on the message's events. Absent when the send set none, and on `email.unsubscribed` and `email.list_unsubscribed` events Bird records from its own unsubscribe links, which carry no send fields.\n",
+        "The `reference` from the send request, echoed on the message's events. Absent when the send set none, and on `email.unsubscribed`, `email.list_unsubscribed`, and `email.topic_unsubscribed` events Bird records from its own unsubscribe links, which carry no send fields.\n",
     },
     broadcast_id: {
       oneOf: [
@@ -83140,7 +84018,7 @@ export const EventEmailBaseWritableSchema = {
         },
       ],
       description:
-        "The broadcast this send went out as part of, echoed on every per-recipient event for the send so you can attribute engagement to the broadcast without an extra lookup. Null when the send was not part of a broadcast. On `email.unsubscribed` and `email.list_unsubscribed`, null can also mean the recipient used an unsubscribe link that names no broadcast, so on those two events null does not rule a broadcast out.\n",
+        "The broadcast this send went out as part of, echoed on every per-recipient event for the send so you can attribute engagement to the broadcast without an extra lookup. Null when the send was not part of a broadcast. On `email.unsubscribed`, `email.list_unsubscribed`, and `email.topic_unsubscribed`, null can also mean the recipient used an unsubscribe link that names no broadcast, so on those events null does not rule a broadcast out.\n",
       example: "eb_01krdgeqcxet5s7t44vh8rt9mg",
     },
   },
@@ -83859,6 +84737,54 @@ export const EventEmailScheduledWritableSchema = {
     },
     data: {
       $ref: "#/components/schemas/EventEmailScheduledDataWritable",
+    },
+  },
+} as const;
+
+export const EventEmailTopicUnsubscribedDataWritableSchema = {
+  type: "object",
+  unevaluatedProperties: false,
+  description: "Payload of the `email.topic_unsubscribed` event.",
+  allOf: [
+    {
+      $ref: "#/components/schemas/EventEmailBaseWritable",
+    },
+    {
+      type: "object",
+      required: ["topic_id", "method"],
+      properties: {
+        topic_id: {
+          $ref: "#/components/schemas/EmailTopicID",
+          description: "The email topic the recipient unsubscribed from.",
+          example: "etp_01krdgeqcxet5s7t44vh8rt9mg",
+        },
+        method: {
+          $ref: "#/components/schemas/EmailTopicUnsubscribeMethod",
+        },
+      },
+    },
+  ],
+} as const;
+
+export const EventEmailTopicUnsubscribedWritableSchema = {
+  type: "object",
+  additionalProperties: false,
+  description:
+    "The recipient opted out of a specific email topic through the hosted unsubscribe page or one-click topic unsubscribe. Does not imply an all-marketing opt-out.",
+  required: ["type", "timestamp", "data"],
+  properties: {
+    type: {
+      $ref: "#/components/schemas/EmailTopicUnsubscribedEventType",
+    },
+    timestamp: {
+      type: "string",
+      minLength: 1,
+      format: "date-time",
+      description: "Time the topic unsubscribe was recorded.",
+      example: "2026-05-21T12:00:00Z",
+    },
+    data: {
+      $ref: "#/components/schemas/EventEmailTopicUnsubscribedDataWritable",
     },
   },
 } as const;

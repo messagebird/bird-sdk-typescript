@@ -624,6 +624,7 @@ export const EmailEventType = {
   EmailProcessed: "email.processed",
   EmailRejected: "email.rejected",
   EmailScheduled: "email.scheduled",
+  EmailTopicUnsubscribed: "email.topic_unsubscribed",
   EmailUnsubscribed: "email.unsubscribed",
 } as const;
 
