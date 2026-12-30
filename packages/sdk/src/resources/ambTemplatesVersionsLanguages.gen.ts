@@ -17,7 +17,7 @@ export class AmbTemplatesVersionsLanguagesResource extends Resource {
   }
 
   /**
-   * Read one language's full text, revision, content hash, and update time from a draft, published version, or built-in template's synthetic version.
+   * Read one language's full content, revision, content hash, and update time from a draft, published version, or built-in template's synthetic version.
    */
   get(templateRef: string, versionId: string, language: string, options?: RequestOptions): APIPromise<AmbTemplateLanguage> {
     return this.call<AmbTemplateLanguage>("GET", options, ({ signal, headers }) =>

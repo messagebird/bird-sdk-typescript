@@ -238,6 +238,19 @@ export async function whatsappNumbersProfileGet() {
   console.log(profile.display_name, profile.description, profile.websites);
 }
 
+export async function whatsappNumbersCallingGet() {
+  const calling = await bird.whatsapp.numbers.calling.get("wan_01krdgeqcxet5s7t44vh8rt9mg");
+  console.log(calling.enabled, calling.permission_mode, calling.restrictions);
+}
+
+export async function whatsappNumbersCallingUpdate() {
+  const calling = await bird.whatsapp.numbers.calling.update("wan_01krdgeqcxet5s7t44vh8rt9mg", {
+    enabled: true,
+    call_button: { enabled: true, countries: ["NL", "BE"] },
+  });
+  console.log(calling.enabled, calling.voice_number_id);
+}
+
 export async function whatsappNumbersListEvents() {
   for await (const event of bird.whatsapp.numbers.listEvents(
     "wan_01krdgeqcxet5s7t44vh8rt9mg",

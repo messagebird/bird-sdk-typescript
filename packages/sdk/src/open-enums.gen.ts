@@ -1577,6 +1577,19 @@ export const WhatsAppBusinessVertical = {
 export type WhatsAppBusinessVerticalValue = (typeof WhatsAppBusinessVertical)[keyof typeof WhatsAppBusinessVertical];
 
 /**
+ * Values of WhatsAppCallPermissionResponse known at this SDK version. The wire value is an open
+ * string: a value added by a newer server deserializes unchanged, so switch on
+ * these with a `default` branch rather than treating the set as closed.
+ */
+export const WhatsAppCallPermissionResponse = {
+  Accept: "accept",
+  Reject: "reject",
+} as const;
+
+/** A known WhatsAppCallPermissionResponse value. */
+export type WhatsAppCallPermissionResponseValue = (typeof WhatsAppCallPermissionResponse)[keyof typeof WhatsAppCallPermissionResponse];
+
+/**
  * Values of WhatsAppConversationControl known at this SDK version. The wire value is an open
  * string: a value added by a newer server deserializes unchanged, so switch on
  * these with a `default` branch rather than treating the set as closed.
@@ -1695,6 +1708,7 @@ export type WhatsAppInteractiveHeaderTypeValue = (typeof WhatsAppInteractiveHead
  */
 export const WhatsAppInteractiveReplyType = {
   Button: "button",
+  CallPermission: "call_permission",
   List: "list",
 } as const;
 
@@ -1708,11 +1722,13 @@ export type WhatsAppInteractiveReplyTypeValue = (typeof WhatsAppInteractiveReply
  */
 export const WhatsAppInteractiveType = {
   Button: "button",
+  CallPermissionRequest: "call_permission_request",
   Carousel: "carousel",
   CtaUrl: "cta_url",
   List: "list",
   LocationRequestMessage: "location_request_message",
   RequestContactInfo: "request_contact_info",
+  VoiceCall: "voice_call",
 } as const;
 
 /** A known WhatsAppInteractiveType value. */

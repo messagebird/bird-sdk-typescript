@@ -158,5 +158,24 @@ export const requiredNullableRules = [
         "key": "name"
       }
     ]
+  },
+  {
+    "method": "PATCH",
+    "url": "/v1/whatsapp/numbers/{number_id}/calling",
+    "operation": "updateWhatsAppNumberCalling",
+    "schema": "#/components/schemas/WhatsAppNumberCallButton",
+    "field": "countries",
+    "source": "#/components/schemas/WhatsAppNumberCallButton/properties/countries",
+    "path": "call_button.countries",
+    "steps": [
+      {
+        "kind": "property",
+        "key": "call_button"
+      },
+      {
+        "kind": "property",
+        "key": "countries"
+      }
+    ]
   }
 ] as const satisfies readonly RequestPresenceRule[];

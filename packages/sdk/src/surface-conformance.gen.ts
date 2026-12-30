@@ -5,7 +5,8 @@
 import type { BirdClient } from "./client.js";
 
 export type _Email = Pick<BirdClient["email"], "send" | "sendBatch" | "get" | "list" | "cancel" | "health" | "content" | "recipients">;
-export type _EmailStats = Pick<BirdClient["email"]["stats"], "query" | "summary" | "daily" | "hourly" | "byTag" | "byCategory" | "bySendingIp" | "bySendingDomain" | "byRecipientDomain" | "byMailboxProvider" | "byMailboxProviderRegion" | "byTemplate" | "byBrand" | "byLocation" | "byClient" | "byBounceCode" | "byComplaintType" | "byBroadcast">;
+export type _EmailStats = Pick<BirdClient["email"]["stats"], "query" | "summary" | "daily" | "hourly" | "byTag" | "byCategory" | "bySendingIp" | "bySendingDomain" | "byRecipientDomain" | "byMailboxProvider" | "byMailboxProviderRegion" | "byTemplate" | "byBrand" | "byLocation" | "byClient" | "byBounceCode" | "byComplaintType" | "byBroadcast" | "unsubscribes">;
+export type _EmailTopics = Pick<BirdClient["email"]["topics"], "list" | "get" | "create" | "update" | "archive" | "unarchive" | "validateRecipient">;
 export type _EmailCompetitiveBrands = Pick<BirdClient["email"]["competitive"]["brands"], "search">;
 export type _EmailCompetitiveWatchlist = Pick<BirdClient["email"]["competitive"]["watchlist"], "get" | "notable">;
 export type _EmailCompetitiveWatchlistBrands = Pick<BirdClient["email"]["competitive"]["watchlist"]["brands"], "create" | "delete" | "get" | "sendTime">;
@@ -29,7 +30,7 @@ export type _EmailInboxInsights = Pick<BirdClient["email"]["inboxInsights"], "pl
 export type _EmailInboxInsightsBenchmarks = Pick<BirdClient["email"]["inboxInsights"]["benchmarks"], "industry">;
 export type _EmailInboxInsightsDomainMonitoring = Pick<BirdClient["email"]["inboxInsights"]["domainMonitoring"], "upsert">;
 export type _EmailInboxInsightsSeedTestsConfiguration = Pick<BirdClient["email"]["inboxInsights"]["seedTests"]["configuration"], "get">;
-export type _EmailInboxInsightsSeedTests = Pick<BirdClient["email"]["inboxInsights"]["seedTests"], "preview" | "create" | "list">;
+export type _EmailInboxInsightsSeedTests = Pick<BirdClient["email"]["inboxInsights"]["seedTests"], "preview" | "create" | "list" | "get">;
 export type _EmailSeedingSettings = Pick<BirdClient["email"]["seeding"]["settings"], "get" | "update">;
 export type _EmailSeedingAddress = Pick<BirdClient["email"]["seeding"]["address"], "rotate">;
 export type _EmailSeedingRuns = Pick<BirdClient["email"]["seeding"]["runs"], "list" | "get" | "cancel">;
@@ -74,6 +75,7 @@ export type _WhatsappGroupsPins = Pick<BirdClient["whatsapp"]["groups"]["pins"],
 export type _WhatsappNumbers = Pick<BirdClient["whatsapp"]["numbers"], "list" | "get" | "listEvents" | "create" | "update" | "delete">;
 export type _WhatsappBusinessAccounts = Pick<BirdClient["whatsapp"]["businessAccounts"], "list" | "get">;
 export type _WhatsappNumbersProfile = Pick<BirdClient["whatsapp"]["numbers"]["profile"], "get">;
+export type _WhatsappNumbersCalling = Pick<BirdClient["whatsapp"]["numbers"]["calling"], "get" | "update">;
 export type _WhatsappKeywordRules = Pick<BirdClient["whatsapp"]["keywordRules"], "list" | "get" | "create" | "update" | "delete">;
 export type _WhatsappSuppressions = Pick<BirdClient["whatsapp"]["suppressions"], "list" | "get" | "add" | "remove">;
 export type _WhatsappCallingPermissions = Pick<BirdClient["whatsapp"]["callingPermissions"], "list" | "get">;

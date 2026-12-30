@@ -828,6 +828,14 @@ export async function seed_tests_list() {
   console.log(report);
 }
 
+export async function seed_tests_get() {
+  // Requires inbox_insights:read permission in the target workspace.
+  const test = await bird.email.inboxInsights.seedTests.get("91901", {
+    sending_domain: "mail.example.com",
+  });
+  console.log(test);
+}
+
 export async function seed_tests_create() {
   // Requires inbox_insights:write permission in the target workspace.
   const idempotencyKey = process.env.IDEMPOTENCY_KEY;
@@ -1024,4 +1032,62 @@ export async function emailBlocksLanguagesRevisionsGet() {
     "ebr_01krdgeqcxet5s7t44vh8rt9mg",
   );
   console.log(revision.version_number, revision.fragment.fragment_html);
+}
+
+export async function emailStatsUnsubscribes() {
+  const stats = await bird.email.stats.unsubscribes({
+    from: "2026-12-01",
+    to: "2026-12-28",
+  });
+  for (const row of stats.data) {
+    console.log(row.topic_name ?? "All marketing", row.unsubscribes);
+  }
+}
+
+export async function emailTopicsList() {
+  for await (const topic of bird.email.topics.list()) {
+    console.log(topic.id, topic.name, topic.default, topic.opt_out_count);
+  }
+}
+
+export async function emailTopicsGet() {
+  const topic = await bird.email.topics.get("etp_01krdgeqcxet5s7t44vh8rt9mg");
+  console.log(topic.name, topic.opt_out_count, topic.opt_in_count);
+}
+
+export async function emailTopicsCreate() {
+  const topic = await bird.email.topics.create({
+    name: "Product newsletter",
+    description: "Monthly product releases and roadmap updates.",
+    default: "subscribed",
+    one_click: "topic",
+    visibility: "public",
+  });
+  console.log(topic.id, topic.name);
+}
+
+export async function emailTopicsUpdate() {
+  const topic = await bird.email.topics.update("etp_01krdgeqcxet5s7t44vh8rt9mg", {
+    description: "Monthly release notes and roadmap updates.",
+    one_click: "topic",
+  });
+  console.log(topic.id, topic.description);
+}
+
+export async function emailTopicsArchive() {
+  const topic = await bird.email.topics.archive("etp_01krdgeqcxet5s7t44vh8rt9mg");
+  console.log(topic.id, topic.archived_at);
+}
+
+export async function emailTopicsUnarchive() {
+  const topic = await bird.email.topics.unarchive("etp_01krdgeqcxet5s7t44vh8rt9mg");
+  console.log(topic.id, topic.archived_at);
+}
+
+export async function emailTopicsValidateRecipient() {
+  const check = await bird.email.topics.validateRecipient(
+    "etp_01krdgeqcxet5s7t44vh8rt9mg",
+    { email: "alex@example.com" },
+  );
+  console.log(check.eligible, check.reason);
 }

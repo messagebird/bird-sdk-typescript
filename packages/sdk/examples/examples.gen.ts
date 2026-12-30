@@ -1763,6 +1763,14 @@ console.log(report);
 
 export async function _ex_213() {
 // Requires inbox_insights:read permission in the target workspace.
+const test = await bird.email.inboxInsights.seedTests.get("91901", {
+  sending_domain: "mail.example.com",
+});
+console.log(test);
+}
+
+export async function _ex_214() {
+// Requires inbox_insights:read permission in the target workspace.
 let sendingDomain: string | undefined;
 for await (const domain of bird.email.inboxInsights.domains.list({ search: "mail.example.com" })) {
   if (domain.domain === "mail.example.com") { sendingDomain = domain.domain; break; }
@@ -1772,7 +1780,7 @@ const report = await bird.email.inboxInsights.seedTests.list({ sending_domain: s
 console.log(report);
 }
 
-export async function _ex_214() {
+export async function _ex_215() {
 // Requires inbox_insights:read permission in the target workspace. Spends no allowance.
 const preview = await bird.email.inboxInsights.seedTests.preview({
   sending_domain: "mail.example.com",
@@ -1785,7 +1793,7 @@ for (const provider of preview.providers) {
 }
 }
 
-export async function _ex_215() {
+export async function _ex_216() {
 // Requires inbox_insights:read permission in the target workspace.
 let sendingDomain: string | undefined;
 for await (const domain of bird.email.inboxInsights.domains.list({ search: "mail.example.com" })) {
@@ -1796,46 +1804,46 @@ const report = await bird.email.inboxInsights.spamTraps({ sending_domain: sendin
 console.log(report);
 }
 
-export async function _ex_216() {
+export async function _ex_217() {
 for await (const message of bird.email.list({ status: "bounced" })) {
   console.log(message.id);
 }
 }
 
-export async function _ex_217() {
+export async function _ex_218() {
 for await (const message of bird.email.list({ status: "bounced" })) {
   console.log(message.id);
 }
 const page = await bird.email.list({ limit: 50 }); // page.data, page.next_cursor
 }
 
-export async function _ex_218() {
+export async function _ex_219() {
 const mailbox = await bird.email.mailboxes.create({ name: "Support" });
 console.log(mailbox.address); // "abc123@inbox.ai"
 }
 
-export async function _ex_219() {
+export async function _ex_220() {
 await bird.email.mailboxes.delete("mbx_01abc");
 }
 
-export async function _ex_220() {
+export async function _ex_221() {
 const mailbox =
   await bird.email.mailboxes.forwardingAddress.create("mbx_01abc");
 console.log(mailbox.forwarding_address);
 }
 
-export async function _ex_221() {
+export async function _ex_222() {
 const mailbox = await bird.email.mailboxes.get("mbx_01abc");
 console.log(mailbox.state); // "active"
 }
 
-export async function _ex_222() {
+export async function _ex_223() {
 for await (const mailbox of bird.email.mailboxes.list()) {
   console.log(mailbox.address);
 }
 }
 
-export async function _ex_223() {
+export async function _ex_224() {
 const msg = await bird.email.mailboxes.messages.create("mbx_01abc", {
   to: ["customer@example.com"],
   subject: "Hello",
@@ -1843,7 +1851,7 @@ const msg = await bird.email.mailboxes.messages.create("mbx_01abc", {
 });
 }
 
-export async function _ex_224() {
+export async function _ex_225() {
 const rule = await bird.email.mailboxes.receiveRules.create("mbx_01abc", {
   action: "block",
   entry: "spam.example.com",
@@ -1851,39 +1859,39 @@ const rule = await bird.email.mailboxes.receiveRules.create("mbx_01abc", {
 console.log(rule.id);
 }
 
-export async function _ex_225() {
+export async function _ex_226() {
 await bird.email.mailboxes.receiveRules.delete("mbx_01abc", "erl_01xyz");
 }
 
-export async function _ex_226() {
+export async function _ex_227() {
 for await (const rule of bird.email.mailboxes.receiveRules.list("mbx_01abc")) {
   console.log(rule.action, rule.entry);
 }
 }
 
-export async function _ex_227() {
+export async function _ex_228() {
 const mailbox = await bird.email.mailboxes.restore("mbx_01abc");
 console.log(mailbox.deleted_at); // null
 }
 
-export async function _ex_228() {
+export async function _ex_229() {
 const mailbox = await bird.email.mailboxes.resume("mbx_01abc");
 console.log(mailbox.state); // "active"
 }
 
-export async function _ex_229() {
+export async function _ex_230() {
 const stats = await bird.email.mailboxes.stats("mbx_01abc");
 console.log(stats.summary?.sends_accepted);
 }
 
-export async function _ex_230() {
+export async function _ex_231() {
 const mailbox = await bird.email.mailboxes.update("mbx_01abc", {
   receive_policy: "open",
 });
 console.log(mailbox.id, mailbox.receive_policy);
 }
 
-export async function _ex_231() {
+export async function _ex_232() {
 for await (const recipient of bird.email.recipients(
   "em_01krdgeqcxet5s7t44vh8rt9mg",
 )) {
@@ -1891,7 +1899,7 @@ for await (const recipient of bird.email.recipients(
 }
 }
 
-export async function _ex_232() {
+export async function _ex_233() {
 const { data, error } = await bird.email
   .send({
     from: { email: "onboarding@messagebird.dev", name: "Bird" },
@@ -1904,7 +1912,7 @@ if (error) console.error(error.message);
 else console.log(data.id);
 }
 
-export async function _ex_233() {
+export async function _ex_234() {
 // Requires inbox_insights:write permission in the target workspace.
 const current = await bird.email.seeding.settings.get();
 const settings = await bird.email.seeding.address.rotate({
@@ -1913,32 +1921,32 @@ const settings = await bird.email.seeding.address.rotate({
 console.log(settings.trigger_address);
 }
 
-export async function _ex_234() {
+export async function _ex_235() {
 // Requires inbox_insights:write permission in the target workspace.
 const run = await bird.email.seeding.runs.cancel("esrun_01krdgeqcxet5s7t44vh8rt9mg");
 console.log(run.state, run.progress);
 }
 
-export async function _ex_235() {
+export async function _ex_236() {
 // Requires inbox_insights:read permission in the target workspace.
 const run = await bird.email.seeding.runs.get("esrun_01krdgeqcxet5s7t44vh8rt9mg");
 console.log(run.state, run.progress);
 }
 
-export async function _ex_236() {
+export async function _ex_237() {
 // Requires inbox_insights:read permission in the target workspace.
 for await (const run of bird.email.seeding.runs.list({ limit: 25 })) {
   console.log(run.id, run.state);
 }
 }
 
-export async function _ex_237() {
+export async function _ex_238() {
 // Requires inbox_insights:read permission in the target workspace.
 const settings = await bird.email.seeding.settings.get();
 console.log(settings.enabled, settings.revision, settings.trigger_address);
 }
 
-export async function _ex_238() {
+export async function _ex_239() {
 // Requires inbox_insights:write permission in the target workspace.
 const current = await bird.email.seeding.settings.get();
 const settings = await bird.email.seeding.settings.update({
@@ -1951,14 +1959,14 @@ const settings = await bird.email.seeding.settings.update({
 console.log(settings.enabled, settings.revision);
 }
 
-export async function _ex_239() {
+export async function _ex_240() {
 // Requires inbox_insights:read permission in the target workspace.
 for await (const source of bird.email.seeding.sources.list({ limit: 25 })) {
   console.log(source.state, source.run_id);
 }
 }
 
-export async function _ex_240() {
+export async function _ex_241() {
 const msg = await bird.email.send({
   from: { email: "onboarding@messagebird.dev", name: "Bird" },
   to: ["delivered@messagebird.dev"],
@@ -1968,7 +1976,7 @@ const msg = await bird.email.send({
 console.log(msg.id, msg.status); // "em_…", "accepted"
 }
 
-export async function _ex_241() {
+export async function _ex_242() {
 const msg = await bird.email.send({
   from: { email: "onboarding@messagebird.dev", name: "Bird" },
   to: ["bounce+signup-flow@messagebird.dev"],
@@ -1980,7 +1988,7 @@ const msg = await bird.email.send({
 console.log(msg.id, msg.status); // "em_…", "accepted"
 }
 
-export async function _ex_242() {
+export async function _ex_243() {
 const batch = await bird.email.sendBatch({
   messages: [
     {
@@ -2000,7 +2008,7 @@ const batch = await bird.email.sendBatch({
 for (const item of batch.data) console.log(item.id, item.status);
 }
 
-export async function _ex_243() {
+export async function _ex_244() {
 const msg = await bird.email.send({
   from: { email: "onboarding@messagebird.dev", name: "Bird" },
   to: ["delivered@messagebird.dev"],
@@ -2013,7 +2021,7 @@ const msg = await bird.email.send({
 console.log(msg.id, msg.status);
 }
 
-export async function _ex_244() {
+export async function _ex_245() {
 const { data } = await bird.email.stats.byBounceCode({
   from: "2026-05-01",
   to: "2026-05-31",
@@ -2023,7 +2031,7 @@ const { data } = await bird.email.stats.byBounceCode({
 for (const row of data) console.log(row.smtp_error_code, row.bounced);
 }
 
-export async function _ex_245() {
+export async function _ex_246() {
 const { data } = await bird.email.stats.byBrand({
   sort: "open_rate",
   limit: 25,
@@ -2031,7 +2039,7 @@ const { data } = await bird.email.stats.byBrand({
 for (const row of data) console.log(row.brand_id, row.engagement.open_rate);
 }
 
-export async function _ex_246() {
+export async function _ex_247() {
 const { data } = await bird.email.stats.byBroadcast({
   from: "2026-05-01",
   to: "2026-05-31",
@@ -2041,12 +2049,12 @@ const { data } = await bird.email.stats.byBroadcast({
 for (const row of data) console.log(row.broadcast_id, row.engagement.click_rate);
 }
 
-export async function _ex_247() {
+export async function _ex_248() {
 const { data } = await bird.email.stats.byCategory({ from: "2026-05-01", to: "2026-05-31" });
 for (const row of data) console.log(row.category, row.delivery.delivered);
 }
 
-export async function _ex_248() {
+export async function _ex_249() {
 const { data } = await bird.email.stats.byClient({
   from: "2026-05-01",
   to: "2026-05-31",
@@ -2055,12 +2063,12 @@ const { data } = await bird.email.stats.byClient({
 for (const row of data) console.log(row.email_client, row.engagement.unique_opens);
 }
 
-export async function _ex_249() {
+export async function _ex_250() {
 const { data } = await bird.email.stats.byComplaintType({ from: "2026-05-01", to: "2026-05-31" });
 for (const row of data) console.log(row.feedback_type, row.complained);
 }
 
-export async function _ex_250() {
+export async function _ex_251() {
 const { data } = await bird.email.stats.byLocation({
   from: "2026-05-01",
   to: "2026-05-31",
@@ -2069,7 +2077,7 @@ const { data } = await bird.email.stats.byLocation({
 for (const row of data) console.log(row.country, row.engagement.unique_opens);
 }
 
-export async function _ex_251() {
+export async function _ex_252() {
 const { data } = await bird.email.stats.byMailboxProvider({
   from: "2026-05-01",
   to: "2026-05-31",
@@ -2078,7 +2086,7 @@ const { data } = await bird.email.stats.byMailboxProvider({
 for (const row of data) console.log(row.mailbox_provider, row.delivery.delivered);
 }
 
-export async function _ex_252() {
+export async function _ex_253() {
 const { data } = await bird.email.stats.byMailboxProviderRegion({
   from: "2026-05-01",
   to: "2026-05-31",
@@ -2087,7 +2095,7 @@ const { data } = await bird.email.stats.byMailboxProviderRegion({
 for (const row of data) console.log(row.mailbox_provider, row.mailbox_provider_region, row.delivery.delivered);
 }
 
-export async function _ex_253() {
+export async function _ex_254() {
 const { data } = await bird.email.stats.byRecipientDomain({
   from: "2026-05-01",
   to: "2026-05-31",
@@ -2097,7 +2105,7 @@ const { data } = await bird.email.stats.byRecipientDomain({
 for (const row of data) console.log(row.recipient_domain, row.delivery.bounce_rate);
 }
 
-export async function _ex_254() {
+export async function _ex_255() {
 const { data } = await bird.email.stats.bySendingDomain({
   from: "2026-05-01",
   to: "2026-05-31",
@@ -2107,7 +2115,7 @@ const { data } = await bird.email.stats.bySendingDomain({
 for (const row of data) console.log(row.sending_domain, row.delivery.delivery_rate);
 }
 
-export async function _ex_255() {
+export async function _ex_256() {
 const { data } = await bird.email.stats.bySendingIp({
   from: "2026-05-01",
   to: "2026-05-31",
@@ -2117,7 +2125,7 @@ const { data } = await bird.email.stats.bySendingIp({
 for (const row of data) console.log(row.sending_ip, row.delivery.delivered);
 }
 
-export async function _ex_256() {
+export async function _ex_257() {
 const { data } = await bird.email.stats.byTag({
   from: "2026-05-01",
   to: "2026-05-31",
@@ -2127,7 +2135,7 @@ const { data } = await bird.email.stats.byTag({
 for (const row of data) console.log(row.tag, row.delivery.delivered);
 }
 
-export async function _ex_257() {
+export async function _ex_258() {
 const { data } = await bird.email.stats.byTemplate({
   from: "2026-05-01",
   to: "2026-05-31",
@@ -2137,17 +2145,17 @@ const { data } = await bird.email.stats.byTemplate({
 for (const row of data) console.log(row.template_id, row.engagement.open_rate);
 }
 
-export async function _ex_258() {
+export async function _ex_259() {
 const series = await bird.email.stats.daily({ from: "2026-05-01", to: "2026-05-31" });
 for (const row of series.data) console.log(row.bucket, row.delivery.delivered);
 }
 
-export async function _ex_259() {
+export async function _ex_260() {
 const series = await bird.email.stats.hourly({ from: "2026-05-01", to: "2026-05-02" });
 for (const row of series.data) console.log(row.bucket, row.delivery.delivered);
 }
 
-export async function _ex_260() {
+export async function _ex_261() {
 const { data } = await bird.email.stats.query({
   from: "2026-09-23",
   to: "2026-09-24",
@@ -2161,12 +2169,22 @@ for (const group of data) {
 }
 }
 
-export async function _ex_261() {
+export async function _ex_262() {
 const s = await bird.email.stats.summary({ from: "2026-05-01", to: "2026-05-31" });
 console.log(s.sends_accepted, s.delivery.delivered);
 }
 
-export async function _ex_262() {
+export async function _ex_263() {
+const stats = await bird.email.stats.unsubscribes({
+  from: "2026-12-01",
+  to: "2026-12-28",
+});
+for (const row of stats.data) {
+  console.log(row.topic_name ?? "All marketing", row.unsubscribes);
+}
+}
+
+export async function _ex_264() {
 const template = await bird.email.templates.create({
   slug: "welcome-email",
   category: "transactional",
@@ -2182,7 +2200,7 @@ const template = await bird.email.templates.create({
 console.log(template.id, template.draft_version_id);
 }
 
-export async function _ex_263() {
+export async function _ex_265() {
 const language = await bird.email.templates.versions.languages.get(
   "TEMPLATE_ID",
   "DRAFT_VERSION_ID",
@@ -2191,20 +2209,20 @@ const language = await bird.email.templates.versions.languages.get(
 console.log(language.content?.html);
 }
 
-export async function _ex_264() {
+export async function _ex_266() {
 for await (const tpl of bird.email.templates.list({ scope: "workspace" })) {
   console.log(tpl.slug, tpl.name);
 }
 }
 
-export async function _ex_265() {
+export async function _ex_267() {
 const discovery = await bird.email.templates.parameters(
   "emt_01krdgeqcxet5s7t44vh8rt9mg",
 );
 console.log(discovery.parameters, discovery.variables);
 }
 
-export async function _ex_266() {
+export async function _ex_268() {
 const templateId = "TEMPLATE_ID";
 const draftVersionId = "DRAFT_VERSION_ID";
 const check = await bird.email.templates.versions.submit(templateId, draftVersionId, {
@@ -2219,62 +2237,110 @@ if (check.valid) {
 }
 }
 
-export async function _ex_267() {
+export async function _ex_269() {
 await bird.email.threads.delete("thr_01abc", { permanent: true });
 }
 
-export async function _ex_268() {
+export async function _ex_270() {
 const thread = await bird.email.threads.get("thr_01abc");
 console.log(thread.subject);
 }
 
-export async function _ex_269() {
+export async function _ex_271() {
 for await (const thread of bird.email.threads.list({ mailbox_id: "mbx_01abc" })) {
   console.log(thread.id, thread.subject);
 }
 }
 
-export async function _ex_270() {
+export async function _ex_272() {
 const atts = await bird.email.threads.messages.attachments("thr_01abc", "rem_01xyz");
 console.log(atts.data.map((a) => a.filename));
 }
 
-export async function _ex_271() {
+export async function _ex_273() {
 const body = await bird.email.threads.messages.body("thr_01abc", "rem_01xyz");
 console.log(body.text);
 }
 
-export async function _ex_272() {
+export async function _ex_274() {
 const msg = await bird.email.threads.messages.get("thr_01abc", "rem_01xyz");
 console.log(msg.direction); // "inbound"
 }
 
-export async function _ex_273() {
+export async function _ex_275() {
 for await (const msg of bird.email.threads.messages.list("thr_01abc")) {
   console.log(msg.id, msg.direction);
 }
 }
 
-export async function _ex_274() {
+export async function _ex_276() {
 const reply = await bird.email.threads.messages.reply("thr_01abc", "rem_01xyz", {
   text: "Thanks for reaching out!",
 });
 console.log(reply.id);
 }
 
-export async function _ex_275() {
+export async function _ex_277() {
 const thread = await bird.email.threads.restore("thr_01abc");
 console.log(thread.id);
 }
 
-export async function _ex_276() {
+export async function _ex_278() {
 const thread = await bird.email.threads.update("thr_01abc", {
   folder: "archive",
 });
 console.log(thread.id);
 }
 
-export async function _ex_277() {
+export async function _ex_279() {
+const topic = await bird.email.topics.archive("etp_01krdgeqcxet5s7t44vh8rt9mg");
+console.log(topic.id, topic.archived_at);
+}
+
+export async function _ex_280() {
+const topic = await bird.email.topics.create({
+  name: "Product newsletter",
+  description: "Monthly product releases and roadmap updates.",
+  default: "subscribed",
+  one_click: "topic",
+  visibility: "public",
+});
+console.log(topic.id, topic.name);
+}
+
+export async function _ex_281() {
+const topic = await bird.email.topics.get("etp_01krdgeqcxet5s7t44vh8rt9mg");
+console.log(topic.name, topic.opt_out_count, topic.opt_in_count);
+}
+
+export async function _ex_282() {
+for await (const topic of bird.email.topics.list()) {
+  console.log(topic.id, topic.name, topic.default, topic.opt_out_count);
+}
+}
+
+export async function _ex_283() {
+const topic = await bird.email.topics.unarchive("etp_01krdgeqcxet5s7t44vh8rt9mg");
+console.log(topic.id, topic.archived_at);
+}
+
+export async function _ex_284() {
+const topic = await bird.email.topics.update("etp_01krdgeqcxet5s7t44vh8rt9mg", {
+  description: "Monthly release notes and roadmap updates.",
+  one_click: "topic",
+});
+console.log(topic.id, topic.description);
+}
+
+export async function _ex_285() {
+const check = await bird.email.topics.validateRecipient(
+  "etp_01krdgeqcxet5s7t44vh8rt9mg",
+  { email: "alex@example.com" },
+);
+console.log(check.eligible, check.reason);
+}
+
+export async function _ex_286() {
 const offerId = "eof_01krdgeqcxet5s7t44vh8rt9mg";
 const quote = await bird.esim.offers.checkoutOptions(offerId);
 const batch = await bird.esim.orders.batches.create({
@@ -2288,14 +2354,14 @@ const batch = await bird.esim.orders.batches.create({
 console.log(batch.id, batch.orders.map(order => order.status));
 }
 
-export async function _ex_278() {
+export async function _ex_287() {
 const batch = await bird.esim.orders.batches.get("eob_01krdgeqcxet5s7t44vh8rt9mg");
 for (const order of batch.orders) {
   console.log(order.id, order.status, order.esim_id, order.funding, order.failure_code);
 }
 }
 
-export async function _ex_279() {
+export async function _ex_288() {
 const label = await bird.labels.create({
   name: "refund-request",
   color: "#E5484D",
@@ -2304,21 +2370,21 @@ const label = await bird.labels.create({
 console.log(label.id);
 }
 
-export async function _ex_280() {
+export async function _ex_289() {
 await bird.labels.delete("lbl_01krdgeqcxet5s7t44vh8rt9mg");
 }
 
-export async function _ex_281() {
+export async function _ex_290() {
 const label = await bird.labels.get("lbl_01krdgeqcxet5s7t44vh8rt9mg");
 console.log(label.name, label.description);
 }
 
-export async function _ex_282() {
+export async function _ex_291() {
 const labels = await bird.labels.list();
 console.log(labels.data.map((label) => label.name));
 }
 
-export async function _ex_283() {
+export async function _ex_292() {
 const label = await bird.labels.update("lbl_01krdgeqcxet5s7t44vh8rt9mg", {
   name: "refund",
   color: null,
@@ -2326,20 +2392,20 @@ const label = await bird.labels.update("lbl_01krdgeqcxet5s7t44vh8rt9mg", {
 console.log(label.name);
 }
 
-export async function _ex_284() {
+export async function _ex_293() {
 const answer = await bird.lookup.email({ email: "aisha.khan@example.com" });
 // result is an open vocabulary; delivery_confidence is always comparable.
 console.log(answer.result, answer.delivery_confidence);
 }
 
-export async function _ex_285() {
+export async function _ex_294() {
 const answer = await bird.lookup.emailBatch({
   emails: ["aisha.khan@example.com", "not-an-email"],
 });
 for (const item of answer.data) console.log(item.email, item.result);
 }
 
-export async function _ex_286() {
+export async function _ex_295() {
 const answer = await bird.lookup.phoneNumber({
   phone_number: "+31612345678",
   type: ["classification", "score"],
@@ -2349,14 +2415,14 @@ console.log(answer.country_code, answer.line_type);
 if (answer.score?.status === "ok") console.log(answer.score.value);
 }
 
-export async function _ex_287() {
+export async function _ex_296() {
 // A number a carrier supplies is only on sale while the carrier still has it,
 // so a 404 here means someone else took it.
 const candidate = await bird.numbers.available.get("+447700900201");
 console.log(candidate.country_code, candidate.capabilities);
 }
 
-export async function _ex_288() {
+export async function _ex_297() {
 // The search is always country-scoped, so country_code is required.
 const page = await bird.numbers.available.list({
   country_code: "GB",
@@ -2367,14 +2433,14 @@ for (const candidate of page.data) {
 }
 }
 
-export async function _ex_289() {
+export async function _ex_298() {
 // A billed number stays yours until its paid period ends, then is released;
 // releases_at says when. One with no subscription is released now.
 const allocated = await bird.numbers.cancel("nda_01krdgeqcxet5s7t44vh8rt9mg");
 console.log(allocated.releases_at);
 }
 
-export async function _ex_290() {
+export async function _ex_299() {
 const answer = await bird.numbers.cancelBulk({
   number_ids: [
     "nda_01krdgeqcxet5s7t44vh8rt9mg",
@@ -2384,19 +2450,19 @@ const answer = await bird.numbers.cancelBulk({
 for (const item of answer.data) console.log(item.number_id, item.outcome);
 }
 
-export async function _ex_291() {
+export async function _ex_300() {
 const allocated = await bird.numbers.get("nda_01krdgeqcxet5s7t44vh8rt9mg");
 // A country that asks for ownership paperwork answers here; most answer null.
 console.log(allocated.status, allocated.ownership ?? "no paperwork required");
 }
 
-export async function _ex_292() {
+export async function _ex_301() {
 for await (const allocated of bird.numbers.list({ country_code: "GB" })) {
   console.log(allocated.number, allocated.kind, allocated.status);
 }
 }
 
-export async function _ex_293() {
+export async function _ex_302() {
 const order = await bird.numbers.orders.create({ number: "+447700900201" });
 // Most orders finish inside the request. One that has to wait on a carrier
 // comes back without a number_id. Poll it until it is completed or failed.
@@ -2407,26 +2473,26 @@ if (order.status === "completed") {
 }
 }
 
-export async function _ex_294() {
+export async function _ex_303() {
 const order = await bird.numbers.orders.get("nor_01krdgeqcxet5s7t44vh8rt9mg");
 // failure_reason says what went wrong, and only ever on a failed order.
 console.log(order.status, order.failure_reason ?? "");
 }
 
-export async function _ex_295() {
+export async function _ex_304() {
 const page = await bird.numbers.orders.list({ status: "failed" });
 for (const order of page.data) {
   console.log(order.number, order.failure_reason ?? "");
 }
 }
 
-export async function _ex_296() {
+export async function _ex_305() {
 // Releasing stops the recurring charge and the number stops working for you.
 // Only a dedicated number can be released; a shared one answers E14002.
 await bird.numbers.release("nda_01krdgeqcxet5s7t44vh8rt9mg");
 }
 
-export async function _ex_297() {
+export async function _ex_306() {
 const allocated = await bird.numbers.update("nda_01krdgeqcxet5s7t44vh8rt9mg", {
   name: "Support line",
   reference: "STORE-042",
@@ -2434,25 +2500,25 @@ const allocated = await bird.numbers.update("nda_01krdgeqcxet5s7t44vh8rt9mg", {
 console.log(allocated.name, allocated.reference);
 }
 
-export async function _ex_298() {
+export async function _ex_307() {
 const workspace = await bird.organization.workspaces.create({
   name: "Staging",
 });
 console.log(workspace.id);
 }
 
-export async function _ex_299() {
+export async function _ex_308() {
 await bird.organization.workspaces.delete("ws_01krdgeqcxet5s7t44vh8rt9mg");
 }
 
-export async function _ex_300() {
+export async function _ex_309() {
 const workspace = await bird.organization.workspaces.get(
   "ws_01krdgeqcxet5s7t44vh8rt9mg",
 );
 console.log(workspace.name);
 }
 
-export async function _ex_301() {
+export async function _ex_310() {
 for await (const workspace of bird.organization.workspaces.list({
   name: "Staging",
 })) {
@@ -2460,7 +2526,7 @@ for await (const workspace of bird.organization.workspaces.list({
 }
 }
 
-export async function _ex_302() {
+export async function _ex_311() {
 const workspace = await bird.organization.workspaces.update(
   "ws_01krdgeqcxet5s7t44vh8rt9mg",
   { name: "Production" },
@@ -2468,7 +2534,7 @@ const workspace = await bird.organization.workspaces.update(
 console.log(workspace.name);
 }
 
-export async function _ex_303() {
+export async function _ex_312() {
 const number = await bird.organization.workspaces.whatsappNumbers.create("ws_01krdgeqcxet5s7t44vh8rt9mg", {
   waba: "102290129340398",
   meta_phone_number_id: "109364591979012",
@@ -2477,7 +2543,7 @@ const number = await bird.organization.workspaces.whatsappNumbers.create("ws_01k
 console.log(number.id, number.status);
 }
 
-export async function _ex_304() {
+export async function _ex_313() {
 const result = await bird.preferences.create({
   channel: "sms",
   handle: "+15550001234",
@@ -2486,34 +2552,34 @@ const result = await bird.preferences.create({
 console.log(result.applied, result.preference?.id);
 }
 
-export async function _ex_305() {
+export async function _ex_314() {
 const result = await bird.preferences.delete("prf_01krdgeqcxet5s7t44vh8rt9mg");
 if (!result.applied) {
   console.log("refused — a newer statement survived:", result.preference?.status);
 }
 }
 
-export async function _ex_306() {
+export async function _ex_315() {
 const preference = await bird.preferences.get(
   "prf_01krdgeqcxet5s7t44vh8rt9mg",
 );
 console.log(preference.status, preference.coverage);
 }
 
-export async function _ex_307() {
+export async function _ex_316() {
 for await (const preference of bird.preferences.list({ channel: "sms" })) {
   console.log(preference.handle, preference.status);
 }
 }
 
-export async function _ex_308() {
+export async function _ex_317() {
 const channel = await bird.realtime.channels.get("rap_01krdgeqcxet5s7t44vh8rt9mg", "presence-lobby", {
   include: ["member_count"],
 });
 console.log(channel.occupied, channel.member_count);
 }
 
-export async function _ex_309() {
+export async function _ex_318() {
 const { data } = await bird.realtime.channels.list("rap_01krdgeqcxet5s7t44vh8rt9mg", {
   prefix: "presence-",
   include: ["member_count"],
@@ -2521,23 +2587,23 @@ const { data } = await bird.realtime.channels.list("rap_01krdgeqcxet5s7t44vh8rt9
 for (const channel of data) console.log(channel.name, channel.member_count);
 }
 
-export async function _ex_310() {
+export async function _ex_319() {
 const { members } = await bird.realtime.channels.members("rap_01krdgeqcxet5s7t44vh8rt9mg", "presence-lobby");
 for (const member of members) console.log(member.member_id);
 }
 
-export async function _ex_311() {
+export async function _ex_320() {
 await bird.realtime.members.disconnect("rap_01krdgeqcxet5s7t44vh8rt9mg", "user_42");
 }
 
-export async function _ex_312() {
+export async function _ex_321() {
 await bird.realtime.members.send("rap_01krdgeqcxet5s7t44vh8rt9mg", "user_42", {
   event: "order-shipped",
   data: { order_id: "ord_123" },
 });
 }
 
-export async function _ex_313() {
+export async function _ex_322() {
 const result = await bird.realtime.publish("rap_01krdgeqcxet5s7t44vh8rt9mg", {
   event: "order.updated",
   channels: ["orders", "presence-lobby"],
@@ -2546,7 +2612,7 @@ const result = await bird.realtime.publish("rap_01krdgeqcxet5s7t44vh8rt9mg", {
 console.log(result.data?.length); // one entry per channel
 }
 
-export async function _ex_314() {
+export async function _ex_323() {
 await bird.realtime.publishBatch("rap_01krdgeqcxet5s7t44vh8rt9mg", {
   events: [
     { event: "order.created", channel: "orders", data: { id: 1 } },
@@ -2555,25 +2621,25 @@ await bird.realtime.publishBatch("rap_01krdgeqcxet5s7t44vh8rt9mg", {
 });
 }
 
-export async function _ex_315() {
+export async function _ex_324() {
 const msg = await bird.sms.get("sms_abc123");
 msg.status; // "accepted" | "delivered" | …
 }
 
-export async function _ex_316() {
+export async function _ex_325() {
 for await (const msg of bird.sms.list({ direction: "outbound" })) {
   console.log(msg.id, msg.status);
 }
 }
 
-export async function _ex_317() {
+export async function _ex_326() {
 const events = await bird.sms.listEvents("sms_abc123");
 for (const event of events.data ?? []) {
   console.log(event.type, event.occurred_at);
 }
 }
 
-export async function _ex_318() {
+export async function _ex_327() {
 const media = await bird.sms.messages.media(
   "sms_01kya19eknftrs2s6p82asmvnh",
   "smf_01kyb2m4xq7whs0d8n3prv6tez",
@@ -2581,7 +2647,7 @@ const media = await bird.sms.messages.media(
 console.log(media.contentType, media.contentLength);
 }
 
-export async function _ex_319() {
+export async function _ex_328() {
 const msg = await bird.sms.send({
   from: "+15557654321",
   to: "+14155550100",
@@ -2591,7 +2657,7 @@ const msg = await bird.sms.send({
 console.log(msg.id, msg.status);
 }
 
-export async function _ex_320() {
+export async function _ex_329() {
 const result = await bird.sms.sendBatch({
   messages: [
     {
@@ -2610,14 +2676,14 @@ const result = await bird.sms.sendBatch({
 });
 }
 
-export async function _ex_321() {
+export async function _ex_330() {
 await bird.sms.send({
   to: "+14155550100",
   template: { slug: "bird_otp_verification", parameters: { code: "123456" } },
 });
 }
 
-export async function _ex_322() {
+export async function _ex_331() {
 const stats = await bird.sms.stats.byCarrier({
   from: "2026-05-01",
   to: "2026-05-31",
@@ -2627,7 +2693,7 @@ for (const row of stats.data ?? []) {
 }
 }
 
-export async function _ex_323() {
+export async function _ex_332() {
 const stats = await bird.sms.stats.byCategory({
   from: "2026-05-01",
   to: "2026-05-31",
@@ -2637,7 +2703,7 @@ for (const row of stats.data ?? []) {
 }
 }
 
-export async function _ex_324() {
+export async function _ex_333() {
 const stats = await bird.sms.stats.byContentType({
   from: "2026-05-01",
   to: "2026-05-31",
@@ -2647,7 +2713,7 @@ for (const row of stats.data ?? []) {
 }
 }
 
-export async function _ex_325() {
+export async function _ex_334() {
 const stats = await bird.sms.stats.byCostCenter({
   from: "2026-05-01",
   to: "2026-05-31",
@@ -2659,7 +2725,7 @@ for (const row of stats.data) {
 }
 }
 
-export async function _ex_326() {
+export async function _ex_335() {
 const stats = await bird.sms.stats.byCountry({
   from: "2026-05-01",
   to: "2026-05-31",
@@ -2670,7 +2736,7 @@ for (const row of stats.data ?? []) {
 }
 }
 
-export async function _ex_327() {
+export async function _ex_336() {
 const stats = await bird.sms.stats.byErrorCode({
   from: "2026-05-01",
   to: "2026-05-31",
@@ -2681,7 +2747,7 @@ for (const row of stats.data ?? []) {
 }
 }
 
-export async function _ex_328() {
+export async function _ex_337() {
 const stats = await bird.sms.stats.byOriginator({
   from: "2026-05-01",
   to: "2026-05-31",
@@ -2691,7 +2757,7 @@ for (const row of stats.data ?? []) {
 }
 }
 
-export async function _ex_329() {
+export async function _ex_338() {
 const stats = await bird.sms.stats.byStatus({
   from: "2026-05-01",
   to: "2026-05-31",
@@ -2701,7 +2767,7 @@ for (const row of stats.data ?? []) {
 }
 }
 
-export async function _ex_330() {
+export async function _ex_339() {
 const stats = await bird.sms.stats.byTag({
   from: "2026-05-01",
   to: "2026-05-31",
@@ -2713,7 +2779,7 @@ for (const row of stats.data ?? []) {
 }
 }
 
-export async function _ex_331() {
+export async function _ex_340() {
 const stats = await bird.sms.stats.daily({
   from: "2026-05-01",
   to: "2026-05-31",
@@ -2723,7 +2789,7 @@ for (const point of stats.data ?? []) {
 }
 }
 
-export async function _ex_332() {
+export async function _ex_341() {
 const stats = await bird.sms.stats.hourly({
   from: "2026-05-30T00:00:00Z",
   to: "2026-05-31T00:00:00Z",
@@ -2733,7 +2799,7 @@ for (const point of stats.data ?? []) {
 }
 }
 
-export async function _ex_333() {
+export async function _ex_342() {
 const stats = await bird.sms.stats.inbound.byContentType({
   from: "2026-05-01",
   to: "2026-05-31",
@@ -2743,7 +2809,7 @@ for (const row of stats.data ?? []) {
 }
 }
 
-export async function _ex_334() {
+export async function _ex_343() {
 const stats = await bird.sms.stats.inbound.byCountry({
   from: "2026-05-01",
   to: "2026-05-31",
@@ -2753,7 +2819,7 @@ for (const row of stats.data ?? []) {
 }
 }
 
-export async function _ex_335() {
+export async function _ex_344() {
 const stats = await bird.sms.stats.inbound.byNumber({
   from: "2026-05-01",
   to: "2026-05-31",
@@ -2763,7 +2829,7 @@ for (const row of stats.data ?? []) {
 }
 }
 
-export async function _ex_336() {
+export async function _ex_345() {
 const stats = await bird.sms.stats.inbound.byOperator({
   from: "2026-05-01",
   to: "2026-05-31",
@@ -2775,7 +2841,7 @@ for (const row of stats.data ?? []) {
 }
 }
 
-export async function _ex_337() {
+export async function _ex_346() {
 const stats = await bird.sms.stats.inbound.daily({
   from: "2026-05-01",
   to: "2026-05-31",
@@ -2785,7 +2851,7 @@ for (const point of stats.data ?? []) {
 }
 }
 
-export async function _ex_338() {
+export async function _ex_347() {
 const stats = await bird.sms.stats.inbound.hourly({
   from: "2026-05-30T00:00:00Z",
   to: "2026-05-31T00:00:00Z",
@@ -2795,7 +2861,7 @@ for (const point of stats.data ?? []) {
 }
 }
 
-export async function _ex_339() {
+export async function _ex_348() {
 const summary = await bird.sms.stats.inbound.summary({
   from: "2026-05-01",
   to: "2026-05-31",
@@ -2803,7 +2869,7 @@ const summary = await bird.sms.stats.inbound.summary({
 console.log(summary.received);
 }
 
-export async function _ex_340() {
+export async function _ex_349() {
 const summary = await bird.sms.stats.summary({
   from: "2026-05-01", // both calendar days for a day window, or
   to: "2026-05-31", //   both RFC 3339 instants for an hour window
@@ -2811,18 +2877,18 @@ const summary = await bird.sms.stats.summary({
 console.log(summary.delivery, summary.latency);
 }
 
-export async function _ex_341() {
+export async function _ex_350() {
 const tpl = await bird.smsTemplates.get("bird_otp_verification");
 console.log(tpl.default_language, tpl.live_version_id);
 }
 
-export async function _ex_342() {
+export async function _ex_351() {
 for await (const tpl of bird.smsTemplates.list({ scope: "system" })) {
   console.log(tpl.id, tpl.slug);
 }
 }
 
-export async function _ex_343() {
+export async function _ex_352() {
 const version = await bird.smsTemplates.versions.get(
   "bird_otp_verification",
   "smv_01ky4x8e4genzb7way45txfkm1",
@@ -2830,7 +2896,7 @@ const version = await bird.smsTemplates.versions.get(
 console.log(version.id, Object.keys(version.languages));
 }
 
-export async function _ex_344() {
+export async function _ex_353() {
 const language = await bird.smsTemplates.versions.languages.get(
   "bird_otp_verification",
   "smv_01ky4x8e4genzb7way45txfkm1",
@@ -2839,7 +2905,7 @@ const language = await bird.smsTemplates.versions.languages.get(
 console.log(language.language, language.text);
 }
 
-export async function _ex_345() {
+export async function _ex_354() {
 const { data } = await bird.smsTemplates.versions.languages.list(
   "bird_otp_verification",
   "smv_01ky4x8e4genzb7way45txfkm1",
@@ -2847,13 +2913,13 @@ const { data } = await bird.smsTemplates.versions.languages.list(
 for (const language of data) console.log(language.language, language.revision);
 }
 
-export async function _ex_346() {
+export async function _ex_355() {
 for await (const version of bird.smsTemplates.versions.list("bird_otp_verification")) {
   console.log(version.id, version.version_number);
 }
 }
 
-export async function _ex_347() {
+export async function _ex_356() {
 const rule = await bird.smsKeywordRules.create({
   operation: "stop",
   country: "NL",
@@ -2863,23 +2929,23 @@ const rule = await bird.smsKeywordRules.create({
 console.log(rule.id, rule.effective_keywords);
 }
 
-export async function _ex_348() {
+export async function _ex_357() {
 await bird.smsKeywordRules.delete("skr_abc123");
 }
 
-export async function _ex_349() {
+export async function _ex_358() {
 const rule = await bird.smsKeywordRules.get("skr_abc123");
 console.log(rule.operation, rule.reply);
 }
 
-export async function _ex_350() {
+export async function _ex_359() {
 const rules = await bird.smsKeywordRules.list({ country: "NL" });
 for (const rule of rules.data) {
   console.log(rule.operation, rule.keywords);
 }
 }
 
-export async function _ex_351() {
+export async function _ex_360() {
 // Omitting keywords leaves the set alone; an empty array clears your additions
 // back to Bird's.
 const rule = await bird.smsKeywordRules.update("skr_abc123", {
@@ -2888,27 +2954,27 @@ const rule = await bird.smsKeywordRules.update("skr_abc123", {
 console.log(rule.reply);
 }
 
-export async function _ex_352() {
+export async function _ex_361() {
 await bird.smsSenderRegistrations.create("snd_01krdgeqcxet5s7t44vh8rt9mg", {country_code: "NL"});
 }
 
-export async function _ex_353() {
+export async function _ex_362() {
 await bird.smsSenderRequirements.list("snd_01krdgeqcxet5s7t44vh8rt9mg");
 }
 
-export async function _ex_354() {
+export async function _ex_363() {
 await bird.smsSenders.create({ type: "alpha", sender: "GOLDCREST" });
 }
 
-export async function _ex_355() {
+export async function _ex_364() {
 await bird.smsSenders.get("snd_01krdgeqcxet5s7t44vh8rt9mg");
 }
 
-export async function _ex_356() {
+export async function _ex_365() {
 await bird.smsSenders.list();
 }
 
-export async function _ex_357() {
+export async function _ex_366() {
 // A suppression covers one sender and one subscriber, so stopping every sender
 // means one call per sender.
 const suppression = await bird.smsSuppressions.add({
@@ -2918,12 +2984,12 @@ const suppression = await bird.smsSuppressions.add({
 console.log(suppression.id);
 }
 
-export async function _ex_358() {
+export async function _ex_367() {
 const suppression = await bird.smsSuppressions.get("sup_abc123");
 console.log(suppression.reason, suppression.blocking);
 }
 
-export async function _ex_359() {
+export async function _ex_368() {
 for await (const suppression of bird.smsSuppressions.list()) {
   console.log(
     suppression.originator,
@@ -2933,13 +2999,13 @@ for await (const suppression of bird.smsSuppressions.list()) {
 }
 }
 
-export async function _ex_360() {
+export async function _ex_369() {
 // Only a `manual` suppression can be ended: a subscriber's own stop keyword and
 // a carrier's opt-out are refused.
 await bird.smsSuppressions.remove("sup_abc123");
 }
 
-export async function _ex_361() {
+export async function _ex_370() {
 // Adding is idempotent: an existing `manual` record is returned unchanged.
 const suppression = await bird.suppressions.add({
   email: "blocked@example.com",
@@ -2947,23 +3013,23 @@ const suppression = await bird.suppressions.add({
 console.log(suppression.id);
 }
 
-export async function _ex_362() {
+export async function _ex_371() {
 const suppression = await bird.suppressions.get("sup_abc123");
 console.log(suppression.reason, suppression.applies_to);
 }
 
-export async function _ex_363() {
+export async function _ex_372() {
 for await (const suppression of bird.suppressions.list()) {
   console.log(suppression.email, suppression.reason);
 }
 }
 
-export async function _ex_364() {
+export async function _ex_373() {
 // Check for remaining blocking records before resuming delivery.
 await bird.suppressions.remove("sup_abc123");
 }
 
-export async function _ex_365() {
+export async function _ex_374() {
 const result = await bird.verify.flashCalls.check({
   to: { phone_number: "+14155552671" },
   code: "0042",
@@ -2971,7 +3037,7 @@ const result = await bird.verify.flashCalls.check({
 console.log(result.success, result.reason);
 }
 
-export async function _ex_366() {
+export async function _ex_375() {
 // Save a unique key and the first request time. Reuse the key for retries
 // within three hours of that first request. Later retries or lost responses
 // do not restart the window. An expired key can place another billable call.
@@ -2982,12 +3048,12 @@ const verification = await bird.verify.flashCalls.create(
 console.log(verification.id, verification.flash_call);
 }
 
-export async function _ex_367() {
+export async function _ex_376() {
 const settings = await bird.verify.flashCalls.settings.get();
 console.log(settings.enabled, settings.countries, settings.spend_limit);
 }
 
-export async function _ex_368() {
+export async function _ex_377() {
 // Use a key with verify_management:write. Omit the limit to keep it.
 const settings = await bird.verify.flashCalls.settings.update({
   allowed_countries: ["US"],
@@ -2995,7 +3061,7 @@ const settings = await bird.verify.flashCalls.settings.update({
 console.log(settings.allowed_countries, settings.workspace_spend_limit);
 }
 
-export async function _ex_369() {
+export async function _ex_378() {
 const result = await bird.verify.verifications.check({
   to: { phone_number: "+15551234567" },
   code: "123456",
@@ -3003,21 +3069,21 @@ const result = await bird.verify.verifications.check({
 console.log(result.success);
 }
 
-export async function _ex_370() {
+export async function _ex_379() {
 const verification = await bird.verify.verifications.create({
   to: { phone_number: "+15551234567" },
 });
 console.log(verification.id, verification.status);
 }
 
-export async function _ex_371() {
+export async function _ex_380() {
 const verification = await bird.verify.verifications.get(
   "vrf_01krdgeqcxet5s7t44vh8rt9mg",
 );
 console.log(verification.status, verification.flash_call);
 }
 
-export async function _ex_372() {
+export async function _ex_381() {
 // For an uncertain request at 10:00 UTC, include the preceding 120 seconds.
 // Iteration follows pagination. Do not filter by the last-used channel.
 for await (const verification of bird.verify.verifications.list({
@@ -3036,14 +3102,14 @@ for await (const verification of bird.verify.verifications.list({
 // result does not prove no call occurred. Reads can lag recent changes.
 }
 
-export async function _ex_373() {
+export async function _ex_382() {
 const verification = await bird.verify.verifications.nextChannel({
   to: { phone_number: "+15551234567" },
 });
 console.log(verification.last_channel);
 }
 
-export async function _ex_374() {
+export async function _ex_383() {
 const call = await bird.voice.calls.create({
   from: "+12025550100",
   to: "+12025550101",
@@ -3056,41 +3122,41 @@ const call = await bird.voice.calls.create({
 console.log(call.id, call.initial_leg_id, call.sequence?.run_id);
 }
 
-export async function _ex_375() {
+export async function _ex_384() {
 const inventory = await bird.voice.calls.recordings.list("vcs_01krdgeqcxet5s7t44vh8rt9mg");
 for (const recording of inventory.recordings) {
   console.log(recording.leg_id, recording.id);
 }
 }
 
-export async function _ex_376() {
+export async function _ex_385() {
 const transcript = await bird.voice.calls.transcript("vcs_01krdgeqcxet5s7t44vh8rt9mg");
 for (const cue of transcript.cues) {
   console.log(cue.text);
 }
 }
 
-export async function _ex_377() {
+export async function _ex_386() {
 const destinations = await bird.voice.destinations.list();
 for (const destination of destinations.data) {
   console.log(destination.country_code, destination.enabled, destination.status);
 }
 }
 
-export async function _ex_378() {
+export async function _ex_387() {
 const destinations = await bird.voice.destinations.update({
   destinations: [{ country_code: "PT", enabled: true }],
 });
 console.log(destinations.data?.length ?? 0);
 }
 
-export async function _ex_379() {
+export async function _ex_388() {
 const call = await bird.voice.legs.get("vcl_01k0p3v9wera3v6q6xw3e9y2mh");
 // A call still ringing or connected carries no economics yet.
 call.status; // "answered" | "no_answer" | "ringing" | …
 }
 
-export async function _ex_380() {
+export async function _ex_389() {
 const audio = await bird.voice.legs.recordings.audio(
   "vcl_01krdgeqcxet5s7t44vh8rt9mg",
   "vrc_01krdgeqcxet5s7t44vh8rt9mg",
@@ -3098,29 +3164,29 @@ const audio = await bird.voice.legs.recordings.audio(
 console.log(audio.contentType, audio.contentLength);
 }
 
-export async function _ex_381() {
+export async function _ex_390() {
 for await (const leg of bird.voice.legs.list()) {
   console.log(leg.id, leg.status);
 }
 }
 
-export async function _ex_382() {
+export async function _ex_391() {
 const number = await bird.voice.numbers.get("number-id");
 console.log(number.phone_number, number.directions);
 }
 
-export async function _ex_383() {
+export async function _ex_392() {
 for await (const number of bird.voice.numbers.list()) {
   console.log(number.id, number.phone_number, number.country_code);
 }
 }
 
-export async function _ex_384() {
+export async function _ex_393() {
 const number = await bird.voice.numbers.update("number-id", { name: "Support line" });
 console.log(number.id, number.name);
 }
 
-export async function _ex_385() {
+export async function _ex_394() {
 const registration = await bird.voice.registrations.get(
   "vur_01krdgeqcxet5s7t44vh8rt9mg",
 );
@@ -3131,7 +3197,7 @@ console.log(
 );
 }
 
-export async function _ex_386() {
+export async function _ex_395() {
 for await (const registration of bird.voice.registrations.list({
   sip_user_id: "vsu_01krdgeqcxet5s7t44vh8rt9mg",
 })) {
@@ -3146,7 +3212,7 @@ for await (const registration of bird.voice.registrations.list({
 }
 }
 
-export async function _ex_387() {
+export async function _ex_396() {
 // Only a signed-in user can change their own browser-phone registration; an API key acts for no user and gets 403 Forbidden.
 const registration = await bird.voice.registrations.update(
   "vur_01krdgeqcxet5s7t44vh8rt9mg",
@@ -3160,67 +3226,67 @@ if (registration.type === "user") {
 }
 }
 
-export async function _ex_388() {
+export async function _ex_397() {
 const group = await bird.voice.ringGroups.create({ name: "Support" });
 console.log(group.id, group.name);
 }
 
-export async function _ex_389() {
+export async function _ex_398() {
 await bird.voice.ringGroups.delete("RING_GROUP_ID");
 }
 
-export async function _ex_390() {
+export async function _ex_399() {
 const group = await bird.voice.ringGroups.get("RING_GROUP_ID");
 console.log(group.id, group.name, group.online_member_count);
 }
 
-export async function _ex_391() {
+export async function _ex_400() {
 const groups = await bird.voice.ringGroups.list();
 for (const group of groups.data) {
   console.log(group.id, group.name, group.online_member_count);
 }
 }
 
-export async function _ex_392() {
+export async function _ex_401() {
 const member = await bird.voice.ringGroups.members.create("RING_GROUP_ID", { user_id: "USER_ID" });
 console.log(member.user_id);
 }
 
-export async function _ex_393() {
+export async function _ex_402() {
 await bird.voice.ringGroups.members.delete("RING_GROUP_ID", "USER_ID");
 }
 
-export async function _ex_394() {
+export async function _ex_403() {
 const members = await bird.voice.ringGroups.members.list("RING_GROUP_ID");
 for (const member of members.data) {
   console.log(member.user_id);
 }
 }
 
-export async function _ex_395() {
+export async function _ex_404() {
 const group = await bird.voice.ringGroups.update("RING_GROUP_ID", { name: "Tier 2 support" });
 console.log(group.id, group.name);
 }
 
-export async function _ex_396() {
+export async function _ex_405() {
 const credential = await bird.voice.sessionCredentials.create();
 // The password is returned once. Until `expires_at` it can place billed calls.
 console.log(credential.username, credential.realm, credential.expires_at);
 }
 
-export async function _ex_397() {
+export async function _ex_406() {
 const settings = await bird.voice.settings.get();
 console.log(settings.inbound_configuration.route.type);
 }
 
-export async function _ex_398() {
+export async function _ex_407() {
 const settings = await bird.voice.settings.update({
   inbound_configuration: { route: { type: "trunk", trunk_id: "spt_01krdgeqcxet5s7t44vh8rt9mg" } },
 });
 console.log(settings.inbound_configuration.route.type);
 }
 
-export async function _ex_399() {
+export async function _ex_408() {
 const user = await bird.voice.sipUsers.create({
   external_id: "agent-1042",
   display_name: "Ada Lovelace",
@@ -3229,17 +3295,17 @@ const user = await bird.voice.sipUsers.create({
 console.log(user.id, user.external_id);
 }
 
-export async function _ex_400() {
+export async function _ex_409() {
 // Remove the user from its ring groups in the dashboard first.
 await bird.voice.sipUsers.delete("vsu_01krdgeqcxet5s7t44vh8rt9mg");
 }
 
-export async function _ex_401() {
+export async function _ex_410() {
 const user = await bird.voice.sipUsers.get("vsu_01krdgeqcxet5s7t44vh8rt9mg");
 console.log(user.external_id, user.enabled, user.credential_version);
 }
 
-export async function _ex_402() {
+export async function _ex_411() {
 // A static credential is for a phone: enter username, password and domain, and leave its Auth ID blank.
 const credential = await bird.voice.sipUsers.issueCredential(
   "vsu_01krdgeqcxet5s7t44vh8rt9mg",
@@ -3252,7 +3318,7 @@ const credential = await bird.voice.sipUsers.issueCredential(
 console.log(credential.username, credential.domain);
 }
 
-export async function _ex_403() {
+export async function _ex_412() {
 for await (const user of bird.voice.sipUsers.list({
   external_id: "agent-1042",
 })) {
@@ -3260,7 +3326,7 @@ for await (const user of bird.voice.sipUsers.list({
 }
 }
 
-export async function _ex_404() {
+export async function _ex_413() {
 // Every static password stops working; issue a new one for the user's phones.
 const user = await bird.voice.sipUsers.revokeCredentials(
   "vsu_01krdgeqcxet5s7t44vh8rt9mg",
@@ -3268,7 +3334,7 @@ const user = await bird.voice.sipUsers.revokeCredentials(
 console.log(user.credential_version, user.not_before);
 }
 
-export async function _ex_405() {
+export async function _ex_414() {
 // Disabling refuses registration and removes the user's current registrations.
 const user = await bird.voice.sipUsers.update(
   "vsu_01krdgeqcxet5s7t44vh8rt9mg",
@@ -3277,7 +3343,7 @@ const user = await bird.voice.sipUsers.update(
 console.log(user.id, user.enabled);
 }
 
-export async function _ex_406() {
+export async function _ex_415() {
 const trunk = await bird.voice.trunks.create({
   name: "Lisbon office",
   sip_trunking_enabled: true,
@@ -3286,11 +3352,11 @@ const trunk = await bird.voice.trunks.create({
 console.log(trunk.id, trunk.domain);
 }
 
-export async function _ex_407() {
+export async function _ex_416() {
 await bird.voice.trunks.delete("trunk-id");
 }
 
-export async function _ex_408() {
+export async function _ex_417() {
 const gateway = await bird.voice.trunks.gateways.create("TRUNK_ID", {
   sip_uri: "sip:pbx.example.com:5060",
   priority: 0,
@@ -3299,42 +3365,42 @@ const gateway = await bird.voice.trunks.gateways.create("TRUNK_ID", {
 console.log(gateway.id, gateway.priority);
 }
 
-export async function _ex_409() {
+export async function _ex_418() {
 await bird.voice.trunks.gateways.delete("TRUNK_ID", "GATEWAY_ID");
 }
 
-export async function _ex_410() {
+export async function _ex_419() {
 const gateway = await bird.voice.trunks.gateways.get("TRUNK_ID", "GATEWAY_ID");
 console.log(gateway.id, gateway.priority);
 }
 
-export async function _ex_411() {
+export async function _ex_420() {
 const gateways = await bird.voice.trunks.gateways.list("TRUNK_ID");
 for (const gateway of gateways.data) {
   console.log(gateway.id, gateway.priority);
 }
 }
 
-export async function _ex_412() {
+export async function _ex_421() {
 const gateway = await bird.voice.trunks.gateways.update("TRUNK_ID", "GATEWAY_ID", {
   priority: 10,
 });
 console.log(gateway.id, gateway.priority);
 }
 
-export async function _ex_413() {
+export async function _ex_422() {
 const trunk = await bird.voice.trunks.get("trunk-id");
 console.log(trunk.name, trunk.did_delivery_enabled, trunk.sip_trunking_enabled);
 }
 
-export async function _ex_414() {
+export async function _ex_423() {
 for await (const trunk of bird.voice.trunks.list()) {
   // A trunk with no allow list and no session credentials admits nothing.
   console.log(trunk.id, trunk.domain, trunk.inbound_enabled);
 }
 }
 
-export async function _ex_415() {
+export async function _ex_424() {
 const trunk = await bird.voice.trunks.update("spt_01krdgeqcxet5s7t44vh8rt9mg", {
   // Each list replaces the previous one, so send what you want to end up with.
   ip_acls: [{ cidr: "203.0.113.0/24", description: "Amsterdam PBX" }],
@@ -3342,38 +3408,38 @@ const trunk = await bird.voice.trunks.update("spt_01krdgeqcxet5s7t44vh8rt9mg", {
 console.log(trunk.ip_acls);
 }
 
-export async function _ex_416() {
+export async function _ex_425() {
 // This places a verification call to the number that reads out a code.
 const verifiedNumber = await bird.voice.verifiedNumbers.create({ phone_number: "+14155551234", name: "Support line" });
 console.log(verifiedNumber.id, verifiedNumber.status);
 }
 
-export async function _ex_417() {
+export async function _ex_426() {
 await bird.voice.verifiedNumbers.delete("vvn_01krdgeqcxet5s7t44vh8rt9mg");
 }
 
-export async function _ex_418() {
+export async function _ex_427() {
 const verifiedNumber = await bird.voice.verifiedNumbers.get("vvn_01krdgeqcxet5s7t44vh8rt9mg");
 console.log(verifiedNumber.phone_number, verifiedNumber.status, verifiedNumber.verified_at);
 }
 
-export async function _ex_419() {
+export async function _ex_428() {
 for await (const verifiedNumber of bird.voice.verifiedNumbers.list()) {
   console.log(verifiedNumber.id, verifiedNumber.phone_number, verifiedNumber.status);
 }
 }
 
-export async function _ex_420() {
+export async function _ex_429() {
 const verifiedNumber = await bird.voice.verifiedNumbers.update("vvn_01krdgeqcxet5s7t44vh8rt9mg", { name: "Sales line" });
 console.log(verifiedNumber.name);
 }
 
-export async function _ex_421() {
+export async function _ex_430() {
 const verifiedNumber = await bird.voice.verifiedNumbers.verify("vvn_01krdgeqcxet5s7t44vh8rt9mg", { code: "123456" });
 console.log(verifiedNumber.id, verifiedNumber.status);
 }
 
-export async function _ex_422() {
+export async function _ex_431() {
 for await (const attempt of bird.webhooks.attempts(
   "whk_01krdgeqcxet5s7t44vh8rt9mg",
 )) {
@@ -3381,7 +3447,7 @@ for await (const attempt of bird.webhooks.attempts(
 }
 }
 
-export async function _ex_423() {
+export async function _ex_432() {
 const created = await bird.webhooks.create({
   url: "https://acme.com/hooks/bird",
   events: ["email.delivered", "email.bounced"],
@@ -3390,54 +3456,54 @@ const created = await bird.webhooks.create({
 console.log(created.id, created.secret);
 }
 
-export async function _ex_424() {
+export async function _ex_433() {
 await bird.webhooks.delete("whk_01krdgeqcxet5s7t44vh8rt9mg");
 }
 
-export async function _ex_425() {
+export async function _ex_434() {
 const endpoint = await bird.webhooks.get("whk_01krdgeqcxet5s7t44vh8rt9mg");
 console.log(endpoint.url, endpoint.events);
 }
 
-export async function _ex_426() {
+export async function _ex_435() {
 for await (const endpoint of bird.webhooks.list()) {
   console.log(endpoint.id, endpoint.url, endpoint.status);
 }
 }
 
-export async function _ex_427() {
+export async function _ex_436() {
 const since = new Date(Date.now() - 6 * 60 * 60 * 1000).toISOString();
 await bird.webhooks.replay("whk_01krdgeqcxet5s7t44vh8rt9mg", { since });
 }
 
-export async function _ex_428() {
+export async function _ex_437() {
 const rotated = await bird.webhooks.rotateSecret(
   "whk_01krdgeqcxet5s7t44vh8rt9mg",
 );
 console.log(rotated.secret);
 }
 
-export async function _ex_429() {
+export async function _ex_438() {
 const result = await bird.webhooks.test("whk_01krdgeqcxet5s7t44vh8rt9mg", {
   event_type: "email.delivered",
 });
 console.log(result.status);
 }
 
-export async function _ex_430() {
+export async function _ex_439() {
 // Pass the RAW request body; set the secret via new BirdClient({ webhooks: { secret } }).
 const event = bird.webhooks.unwrap(rawBody, headers);
 console.log(event.type); // discriminated union: narrow on event.type
 }
 
-export async function _ex_431() {
+export async function _ex_440() {
 const endpoint = await bird.webhooks.update("whk_01krdgeqcxet5s7t44vh8rt9mg", {
   events: ["email.delivered"],
 });
 console.log(endpoint.events);
 }
 
-export async function _ex_432() {
+export async function _ex_441() {
 // The agent decides whether and how to tell the contact. The answer reads
 // accepted; read it back to see whether the agent acted on it.
 const notification = await bird.whatsapp.agents.notifications.create({
@@ -3450,14 +3516,14 @@ const notification = await bird.whatsapp.agents.notifications.create({
 console.log(notification.id, notification.status);
 }
 
-export async function _ex_433() {
+export async function _ex_442() {
 // A notification still on its way to WhatsApp is not readable yet, so a read
 // straight after create can throw a not-found error.
 const notification = await bird.whatsapp.agents.notifications.get("waan_01krdgeqcxet5s7t44vh8rt9m7");
 console.log(notification.status, notification.skipped_reason ?? notification.error?.description);
 }
 
-export async function _ex_434() {
+export async function _ex_443() {
 const notifications = await bird.whatsapp.agents.notifications.list({
   from: "+13124495648",
   status: "skipped",
@@ -3467,24 +3533,24 @@ for (const notification of notifications.data ?? []) {
 }
 }
 
-export async function _ex_435() {
+export async function _ex_444() {
 const account = await bird.whatsapp.businessAccounts.get("waa_01krdgeqcxet5s7t44vh8rt9mg");
 console.log(account.account_review_status, account.business_verification_status);
 }
 
-export async function _ex_436() {
+export async function _ex_445() {
 for await (const account of bird.whatsapp.businessAccounts.list()) {
   console.log(account.id, account.name, account.status);
 }
 }
 
-export async function _ex_437() {
+export async function _ex_446() {
 // A rejected, withdrawn or expired permission is not found.
 const permission = await bird.whatsapp.callingPermissions.get("wacp_01kc3m9z7ffqsv5d0c4cwg8xhn");
 console.log(permission.to.phone_number ?? permission.to.bsuid, permission.expires_at ?? "permanent");
 }
 
-export async function _ex_438() {
+export async function _ex_447() {
 // A live permission means the contact agreed to calls from that number. An empty page
 // only means none matches this identifier: try their other one (phone number or BSUID)
 // before asking again.
@@ -3497,12 +3563,12 @@ for (const permission of permissions.data ?? []) {
 }
 }
 
-export async function _ex_439() {
+export async function _ex_448() {
 const conversation = await bird.whatsapp.conversations.get("wacv_01krdgeqcxet5s7t44vh8rt9mg");
 console.log(conversation.control, conversation.assigned_to, conversation.labels);
 }
 
-export async function _ex_440() {
+export async function _ex_449() {
 const message = await bird.whatsapp.conversations.getMessage(
   "wacv_01krdgeqcxet5s7t44vh8rt9mg",
   "wam_01krdgeqcxet5s7t44vh8rt9mg",
@@ -3510,7 +3576,7 @@ const message = await bird.whatsapp.conversations.getMessage(
 console.log(message.direction, message.status);
 }
 
-export async function _ex_441() {
+export async function _ex_450() {
 const conversations = await bird.whatsapp.conversations.list({
   inbox_status: "open",
   control: "bird",
@@ -3521,14 +3587,14 @@ for (const conversation of conversations.data ?? []) {
 }
 }
 
-export async function _ex_442() {
+export async function _ex_451() {
 const events = await bird.whatsapp.conversations.listEvents("wacv_01krdgeqcxet5s7t44vh8rt9mg");
 for (const event of events.data ?? []) {
   console.log(event.created_at, event.type, event.summary);
 }
 }
 
-export async function _ex_443() {
+export async function _ex_452() {
 const messages = await bird.whatsapp.conversations.listMessages("wacv_01krdgeqcxet5s7t44vh8rt9mg", {
   direction: "inbound",
 });
@@ -3537,7 +3603,7 @@ for (const message of messages.data ?? []) {
 }
 }
 
-export async function _ex_444() {
+export async function _ex_453() {
 // labels replaces the whole set, so send every label to keep.
 const conversation = await bird.whatsapp.conversations.update("wacv_01krdgeqcxet5s7t44vh8rt9mg", {
   assigned_to: "usr_01krdgeqcxet5s7t44vh8rt9mg",
@@ -3547,7 +3613,7 @@ const conversation = await bird.whatsapp.conversations.update("wacv_01krdgeqcxet
 console.log(conversation.inbox_status);
 }
 
-export async function _ex_445() {
+export async function _ex_454() {
 
 const file = await bird.whatsapp.files.create({
   from: "+13124495648",
@@ -3558,7 +3624,7 @@ const file = await bird.whatsapp.files.create({
 console.log(file.id, file.mime_type, file.expires_at);
 }
 
-export async function _ex_446() {
+export async function _ex_455() {
 
 const content = await bird.whatsapp.files.download("waf_01kyb2m4xq7whs0d8n3prv6tez");
 // Save it under a name you choose: the stored name may match a file you already have.
@@ -3566,18 +3632,18 @@ await writeFile("invoice-4821-copy.pdf", content.data, { mode: 0o600 });
 console.log(content.contentType, content.data.length);
 }
 
-export async function _ex_447() {
+export async function _ex_456() {
 const file = await bird.whatsapp.files.get("waf_01kyb2m4xq7whs0d8n3prv6tez");
 // Send it from file.from before expires_at, as file_id on a media send.
 console.log(file.name, file.mime_type, file.from, file.expires_at);
 }
 
-export async function _ex_448() {
+export async function _ex_457() {
 const msg = await bird.whatsapp.get("wa_abc123");
 msg.status; // "accepted" | "delivered" | …
 }
 
-export async function _ex_449() {
+export async function _ex_458() {
 const group = await bird.whatsapp.groups.create({
   whatsapp_number_id: "wan_01krdgeqcxet5s7t44vh8rt9mg",
   subject: "Norwood Fleet — Tuesday route",
@@ -3585,22 +3651,22 @@ const group = await bird.whatsapp.groups.create({
 console.log(group.id, group.status); // pending; read it back for the invite link
 }
 
-export async function _ex_450() {
+export async function _ex_459() {
 const group = await bird.whatsapp.groups.delete("wag_01krdgeqcxet5s7t44vh8rt9mg");
 console.log(group.last_operation?.status); // pending until WhatsApp confirms it
 }
 
-export async function _ex_451() {
+export async function _ex_460() {
 const group = await bird.whatsapp.groups.get("wag_01krdgeqcxet5s7t44vh8rt9mg");
 console.log(group.status, group.invite_link);
 }
 
-export async function _ex_452() {
+export async function _ex_461() {
 const link = await bird.whatsapp.groups.inviteLink.rotate("wag_01krdgeqcxet5s7t44vh8rt9mg");
 console.log(link.invite_link); // every earlier link has stopped working
 }
 
-export async function _ex_453() {
+export async function _ex_462() {
 const result = await bird.whatsapp.groups.joinRequests.approve(
   "wag_01krdgeqcxet5s7t44vh8rt9mg",
   { join_request_ids: ["wgj_01krdgeqcxet5s7t44vh8rt9mg"] },
@@ -3608,7 +3674,7 @@ const result = await bird.whatsapp.groups.joinRequests.approve(
 console.log(result.decided.length, result.failed.length);
 }
 
-export async function _ex_454() {
+export async function _ex_463() {
 for await (const request of bird.whatsapp.groups.joinRequests.list(
   "wag_01krdgeqcxet5s7t44vh8rt9mg",
 )) {
@@ -3616,7 +3682,7 @@ for await (const request of bird.whatsapp.groups.joinRequests.list(
 }
 }
 
-export async function _ex_455() {
+export async function _ex_464() {
 const result = await bird.whatsapp.groups.joinRequests.reject(
   "wag_01krdgeqcxet5s7t44vh8rt9mg",
   { join_request_ids: ["wgj_01krdgeqcxet5s7t44vh8rt9mg"] },
@@ -3626,13 +3692,13 @@ for (const failure of result.failed) {
 }
 }
 
-export async function _ex_456() {
+export async function _ex_465() {
 for await (const group of bird.whatsapp.groups.list()) {
   console.log(group.id, group.subject, group.participant_count);
 }
 }
 
-export async function _ex_457() {
+export async function _ex_466() {
 const group = await bird.whatsapp.groups.participants.remove(
   "wag_01krdgeqcxet5s7t44vh8rt9mg",
   "BR.1566655121691972",
@@ -3640,14 +3706,14 @@ const group = await bird.whatsapp.groups.participants.remove(
 console.log(group.participants?.length);
 }
 
-export async function _ex_458() {
+export async function _ex_467() {
 const pin = await bird.whatsapp.groups.pins.create("wag_01krdgeqcxet5s7t44vh8rt9mg", {
   message_id: "wam_01kya19eknftrs2s6p82asmvnh",
 });
 console.log(pin.pinned_until);
 }
 
-export async function _ex_459() {
+export async function _ex_468() {
 const group = await bird.whatsapp.groups.pins.delete(
   "wag_01krdgeqcxet5s7t44vh8rt9mg",
   "wam_01kya19eknftrs2s6p82asmvnh",
@@ -3655,14 +3721,14 @@ const group = await bird.whatsapp.groups.pins.delete(
 console.log(group.pinned_messages?.length);
 }
 
-export async function _ex_460() {
+export async function _ex_469() {
 const group = await bird.whatsapp.groups.update("wag_01krdgeqcxet5s7t44vh8rt9mg", {
   subject: "Norwood Fleet — Wednesday route",
 });
 console.log(group.last_operation?.status); // pending until WhatsApp reports back
 }
 
-export async function _ex_461() {
+export async function _ex_470() {
 const rule = await bird.whatsapp.keywordRules.create({
   operation: "opt_out",
   country: "US", // the SENDER's country, from their own number
@@ -3672,25 +3738,25 @@ const rule = await bird.whatsapp.keywordRules.create({
 console.log(rule.id, rule.effective_keywords);
 }
 
-export async function _ex_462() {
+export async function _ex_471() {
 // The next rule in the ladder answers the scope, which is another rule of yours if you hold a less specific one.
 await bird.whatsapp.keywordRules.delete("wkr_01m2kj8x4te9p0rr7e5w2n1abc");
 }
 
-export async function _ex_463() {
+export async function _ex_472() {
 // Bird's rules and yours share the `wkr_` id space; `scope` tells them apart.
 const rule = await bird.whatsapp.keywordRules.get("wkr_01m2kj8x4te9p0rr7e5w2n1abc");
 console.log(rule.scope, rule.reply);
 }
 
-export async function _ex_464() {
+export async function _ex_473() {
 const rules = await bird.whatsapp.keywordRules.list({ operation: "opt_out" });
 for (const rule of rules.data ?? []) {
   console.log(rule.scope, rule.effective_keywords);
 }
 }
 
-export async function _ex_465() {
+export async function _ex_474() {
 // Omitting keywords leaves the set alone; an empty array clears your additions
 // back to Bird's. reply: null switches the auto-reply off and still records
 // the opt-out.
@@ -3700,25 +3766,25 @@ const rule = await bird.whatsapp.keywordRules.update("wkr_01m2kj8x4te9p0rr7e5w2n
 console.log(rule.effective_keywords);
 }
 
-export async function _ex_466() {
+export async function _ex_475() {
 for await (const msg of bird.whatsapp.list({ status: ["delivered"] })) {
   console.log(msg.id, msg.status);
 }
 }
 
-export async function _ex_467() {
+export async function _ex_476() {
 const { data } = await bird.whatsapp.listEvents("wa_abc123");
 for (const event of data) console.log(event.type, event.occurred_at);
 }
 
-export async function _ex_468() {
+export async function _ex_477() {
 const ack = await bird.whatsapp.markRead("wam_01krdgeqcxet5s7t44vh8rt9mg", {
   typing_indicator: true,
 });
 ack.typing_indicator; // true
 }
 
-export async function _ex_469() {
+export async function _ex_478() {
 const media = await bird.whatsapp.messages.media(
   "wam_01kya19eknftrs2s6p82asmvnh",
   "waf_01kyb2m4xq7whs0d8n3prv6tez",
@@ -3726,7 +3792,20 @@ const media = await bird.whatsapp.messages.media(
 console.log(media.contentType, media.contentLength);
 }
 
-export async function _ex_470() {
+export async function _ex_479() {
+const calling = await bird.whatsapp.numbers.calling.get("wan_01krdgeqcxet5s7t44vh8rt9mg");
+console.log(calling.enabled, calling.permission_mode, calling.restrictions);
+}
+
+export async function _ex_480() {
+const calling = await bird.whatsapp.numbers.calling.update("wan_01krdgeqcxet5s7t44vh8rt9mg", {
+  enabled: true,
+  call_button: { enabled: true, countries: ["NL", "BE"] },
+});
+console.log(calling.enabled, calling.voice_number_id);
+}
+
+export async function _ex_481() {
 const number = await bird.whatsapp.numbers.create({
   number_id: "nda_01krdgeqcxet5s7t44vh8rt9mg",
   name: "Support US",
@@ -3735,22 +3814,22 @@ const number = await bird.whatsapp.numbers.create({
 console.log(number.id, number.status);
 }
 
-export async function _ex_471() {
+export async function _ex_482() {
 await bird.whatsapp.numbers.delete("wan_01krdgeqcxet5s7t44vh8rt9mg");
 }
 
-export async function _ex_472() {
+export async function _ex_483() {
 const number = await bird.whatsapp.numbers.get("wan_01krdgeqcxet5s7t44vh8rt9mg");
 console.log(number.status, number.quality_rating, number.messaging_limit);
 }
 
-export async function _ex_473() {
+export async function _ex_484() {
 for await (const number of bird.whatsapp.numbers.list({ status: ["connected"] })) {
   console.log(number.id, number.phone_number, number.status);
 }
 }
 
-export async function _ex_474() {
+export async function _ex_485() {
 for await (const event of bird.whatsapp.numbers.listEvents(
   "wan_01krdgeqcxet5s7t44vh8rt9mg",
 )) {
@@ -3758,12 +3837,12 @@ for await (const event of bird.whatsapp.numbers.listEvents(
 }
 }
 
-export async function _ex_475() {
+export async function _ex_486() {
 const profile = await bird.whatsapp.numbers.profile.get("wan_01krdgeqcxet5s7t44vh8rt9mg");
 console.log(profile.display_name, profile.description, profile.websites);
 }
 
-export async function _ex_476() {
+export async function _ex_487() {
 const number = await bird.whatsapp.numbers.update("wan_01krdgeqcxet5s7t44vh8rt9mg", {
   name: "Support US",
   conversations_enabled: true,
@@ -3771,24 +3850,24 @@ const number = await bird.whatsapp.numbers.update("wan_01krdgeqcxet5s7t44vh8rt9m
 console.log(number.name, number.conversations_enabled);
 }
 
-export async function _ex_477() {
+export async function _ex_488() {
 for await (const event of bird.whatsapp.reaction.listEvents("wam_01krdgeqcxet5s7t44vh8rt9mg")) {
   console.log(event.id, event.emoji, event.status);
 }
 }
 
-export async function _ex_478() {
+export async function _ex_489() {
 await bird.whatsapp.reaction.remove("wam_01krdgeqcxet5s7t44vh8rt9mg");
 }
 
-export async function _ex_479() {
+export async function _ex_490() {
 const reaction = await bird.whatsapp.reaction.set("wam_01krdgeqcxet5s7t44vh8rt9mg", {
   emoji: "\u{1F44D}",
 });
 console.log(reaction.id, reaction.emoji);
 }
 
-export async function _ex_480() {
+export async function _ex_491() {
 const msg = await bird.whatsapp.send({
   to: "+15551234567",
   template: {
@@ -3799,56 +3878,56 @@ const msg = await bird.whatsapp.send({
 console.log(msg.id, msg.status);
 }
 
-export async function _ex_481() {
+export async function _ex_492() {
 const stats = await bird.whatsapp.stats.byCountry({ from: "2026-08-01", to: "2026-08-31" });
 for (const row of stats.data ?? []) {
   console.log(row.country, row.delivery);
 }
 }
 
-export async function _ex_482() {
+export async function _ex_493() {
 const stats = await bird.whatsapp.stats.byErrorCode({ from: "2026-08-01", to: "2026-08-31" });
 for (const row of stats.data ?? []) {
   console.log(row.error_code, row.count);
 }
 }
 
-export async function _ex_483() {
+export async function _ex_494() {
 const stats = await bird.whatsapp.stats.byPhoneNumber({ from: "2026-08-01", to: "2026-08-31" });
 for (const row of stats.data ?? []) {
   console.log(row.phone_number, row.delivery);
 }
 }
 
-export async function _ex_484() {
+export async function _ex_495() {
 const stats = await bird.whatsapp.stats.byTag({ from: "2026-08-01", to: "2026-08-31" });
 for (const row of stats.data ?? []) {
   console.log(row.tag, row.delivery);
 }
 }
 
-export async function _ex_485() {
+export async function _ex_496() {
 const stats = await bird.whatsapp.stats.byTemplate({ from: "2026-08-01", to: "2026-08-31" });
 for (const row of stats.data ?? []) {
   console.log(row.template_id, row.delivery);
 }
 }
 
-export async function _ex_486() {
+export async function _ex_497() {
 const stats = await bird.whatsapp.stats.byTemplateCategory({ from: "2026-08-01", to: "2026-08-31" });
 for (const row of stats.data ?? []) {
   console.log(row.category, row.delivery);
 }
 }
 
-export async function _ex_487() {
+export async function _ex_498() {
 const stats = await bird.whatsapp.stats.daily({ from: "2026-08-01", to: "2026-08-31" });
 for (const point of stats.data ?? []) {
   console.log(point.bucket, point.delivery);
 }
 }
 
-export async function _ex_488() {
+export async function _ex_499() {
 const stats = await bird.whatsapp.stats.hourly({
   from: "2026-08-30T00:00:00Z",
   to: "2026-08-31T00:00:00Z",
@@ -3858,7 +3937,7 @@ for (const point of stats.data ?? []) {
 }
 }
 
-export async function _ex_489() {
+export async function _ex_500() {
 // A "post" referral counts in the by-post breakdown instead.
 const stats = await bird.whatsapp.stats.inbound.byAd({ from: "2026-11-04", to: "2026-12-04" });
 for (const row of stats.data ?? []) {
@@ -3866,14 +3945,14 @@ for (const row of stats.data ?? []) {
 }
 }
 
-export async function _ex_490() {
+export async function _ex_501() {
 const stats = await bird.whatsapp.stats.inbound.byPhoneNumber({ from: "2026-05-01", to: "2026-05-31" });
 for (const row of stats.data ?? []) {
   console.log(row.phone_number, row.received);
 }
 }
 
-export async function _ex_491() {
+export async function _ex_502() {
 // Only referrals with source_type "post" count. Ads are in the by-ad breakdown.
 const stats = await bird.whatsapp.stats.inbound.byPost({ from: "2026-11-04", to: "2026-12-04" });
 for (const row of stats.data ?? []) {
@@ -3881,14 +3960,14 @@ for (const row of stats.data ?? []) {
 }
 }
 
-export async function _ex_492() {
+export async function _ex_503() {
 const stats = await bird.whatsapp.stats.inbound.daily({ from: "2026-05-01", to: "2026-05-31" });
 for (const point of stats.data ?? []) {
   console.log(point.bucket, point.received);
 }
 }
 
-export async function _ex_493() {
+export async function _ex_504() {
 const stats = await bird.whatsapp.stats.inbound.hourly({
   from: "2026-05-30T00:00:00Z",
   to: "2026-05-31T00:00:00Z",
@@ -3898,12 +3977,12 @@ for (const point of stats.data ?? []) {
 }
 }
 
-export async function _ex_494() {
+export async function _ex_505() {
 const summary = await bird.whatsapp.stats.inbound.summary({ from: "2026-05-01", to: "2026-05-31" });
 console.log(summary.received);
 }
 
-export async function _ex_495() {
+export async function _ex_506() {
 const summary = await bird.whatsapp.stats.summary({
   from: "2026-08-01",
   to: "2026-08-31",
@@ -3912,7 +3991,7 @@ const summary = await bird.whatsapp.stats.summary({
 console.log(summary.delivery, summary.latency);
 }
 
-export async function _ex_496() {
+export async function _ex_507() {
 // Omit waba to block the address for the whole workspace, whichever account
 // sends. With it, your other accounts keep reaching them, and the same
 // address for two accounts is two records.
@@ -3923,13 +4002,13 @@ const suppression = await bird.whatsapp.suppressions.add({
 console.log(suppression.id, suppression.applies_to);
 }
 
-export async function _ex_497() {
+export async function _ex_508() {
 // Resolves a record that has already ended, which the list leaves out.
 const suppression = await bird.whatsapp.suppressions.get("was_01krdgeqcxet5s7t44vh8rt9mg");
 console.log(suppression.reason, suppression.ended_at ?? "still in force");
 }
 
-export async function _ex_498() {
+export async function _ex_509() {
 // address matches one complete address exactly; a partial number returns nothing.
 const suppressions = await bird.whatsapp.suppressions.list({ address: "+15550001234" });
 for (const suppression of suppressions.data ?? []) {
@@ -3937,13 +4016,13 @@ for (const suppression of suppressions.data ?? []) {
 }
 }
 
-export async function _ex_499() {
+export async function _ex_510() {
 // Only a manual suppression can be ended; a recipient's own opt-out is
 // theirs to reverse. The record is kept and still reads back by id.
 await bird.whatsapp.suppressions.remove("was_01krdgeqcxet5s7t44vh8rt9mg");
 }
 
-export async function _ex_500() {
+export async function _ex_511() {
 const template = await bird.whatsapp.templates.create({
   waba: "102290129340398",
   slug: "order_update",
@@ -3965,11 +4044,11 @@ const template = await bird.whatsapp.templates.create({
 console.log(template.id, template.draft_version_id);
 }
 
-export async function _ex_501() {
+export async function _ex_512() {
 await bird.whatsapp.templates.delete("order_update");
 }
 
-export async function _ex_502() {
+export async function _ex_513() {
 const copy = await bird.whatsapp.templates.duplicate("bird_otp", {
   waba: "102290129340398",
   slug: "acme_otp",
@@ -3977,40 +4056,40 @@ const copy = await bird.whatsapp.templates.duplicate("bird_otp", {
 console.log(copy.slug, copy.draft_version_id);
 }
 
-export async function _ex_503() {
+export async function _ex_514() {
 const tpl = await bird.whatsapp.templates.get("bird_otp");
 console.log(tpl.default_language, tpl.live_version_id);
 }
 
-export async function _ex_504() {
+export async function _ex_515() {
 for await (const tpl of bird.whatsapp.templates.list()) {
   console.log(tpl.slug, tpl.status, tpl.available_languages);
 }
 }
 
-export async function _ex_505() {
+export async function _ex_516() {
 for await (const event of bird.whatsapp.templates.listEvents("order_update", { language: "en-US" })) {
   console.log(event.created_at, event.type, event.summary);
 }
 }
 
-export async function _ex_506() {
+export async function _ex_517() {
 const template = await bird.whatsapp.templates.update("order_update", {
   name: "Order shipped",
 });
 console.log(template.slug, template.name);
 }
 
-export async function _ex_507() {
+export async function _ex_518() {
 const draft = await bird.whatsapp.templates.versions.create("order_update");
 console.log(draft.id);
 }
 
-export async function _ex_508() {
+export async function _ex_519() {
 await bird.whatsapp.templates.versions.delete("order_update", "wav_01krdgeqcxet5s7t44vh8rt9mg");
 }
 
-export async function _ex_509() {
+export async function _ex_520() {
 const version = await bird.whatsapp.templates.versions.get(
   "bird_otp",
   "wav_01ky4x8e4genzb7way45txfkm1",
@@ -4018,7 +4097,7 @@ const version = await bird.whatsapp.templates.versions.get(
 console.log(version.id, Object.keys(version.languages));
 }
 
-export async function _ex_510() {
+export async function _ex_521() {
 await bird.whatsapp.templates.versions.languages.delete(
   "order_update",
   "wav_01krdgeqcxet5s7t44vh8rt9mg",
@@ -4026,7 +4105,7 @@ await bird.whatsapp.templates.versions.languages.delete(
 );
 }
 
-export async function _ex_511() {
+export async function _ex_522() {
 const restored = await bird.whatsapp.templates.versions.languages.discard(
   "order_update",
   "wav_01krdgeqcxet5s7t44vh8rt9mg",
@@ -4035,7 +4114,7 @@ const restored = await bird.whatsapp.templates.versions.languages.discard(
 console.log(restored.language, restored.revision);
 }
 
-export async function _ex_512() {
+export async function _ex_523() {
 const language = await bird.whatsapp.templates.versions.languages.get(
   "bird_otp",
   "wav_01ky4x8e4genzb7way45txfkm1",
@@ -4044,7 +4123,7 @@ const language = await bird.whatsapp.templates.versions.languages.get(
 for (const component of language.components) console.log(component.type);
 }
 
-export async function _ex_513() {
+export async function _ex_524() {
 const { data } = await bird.whatsapp.templates.versions.languages.list(
   "bird_otp",
   "wav_01ky4x8e4genzb7way45txfkm1",
@@ -4052,7 +4131,7 @@ const { data } = await bird.whatsapp.templates.versions.languages.list(
 for (const language of data) console.log(language.language, language.status);
 }
 
-export async function _ex_514() {
+export async function _ex_525() {
 const saved = await bird.whatsapp.templates.versions.languages.set(
   "order_update",
   "wav_01krdgeqcxet5s7t44vh8rt9mg",
@@ -4070,13 +4149,13 @@ const saved = await bird.whatsapp.templates.versions.languages.set(
 console.log(saved.language, saved.revision);
 }
 
-export async function _ex_515() {
+export async function _ex_526() {
 for await (const version of bird.whatsapp.templates.versions.list("bird_otp")) {
   console.log(version.id, version.version_number);
 }
 }
 
-export async function _ex_516() {
+export async function _ex_527() {
 const draftId = "wav_01krdgeqcxet5s7t44vh8rt9mg";
 const check = await bird.whatsapp.templates.versions.submit("order_update", draftId, {
   validate_only: true,
@@ -4088,19 +4167,19 @@ if (check.valid) {
 }
 }
 
-export async function _ex_517() {
+export async function _ex_528() {
 const workspace = await bird.workspace.get();
 console.log(workspace.id, workspace.name); // "ws_…" "Production"
 }
 
-export async function _ex_518() {
+export async function _ex_529() {
 const { data } = await bird.workspace.quotas.list();
 for (const quota of data) {
   console.log(quota.key, quota.limit, quota.organization_limit);
 }
 }
 
-export async function _ex_519() {
+export async function _ex_530() {
 // Workspace limits matter with several workspaces, or one that kept a limit after a deletion.
 const { data } = await bird.workspace.rateLimits.list();
 for (const policy of data) {

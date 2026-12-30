@@ -987,7 +987,7 @@ export type WorkspaceQuotaUsage = {
    */
   observed_at: string;
   /**
-   * The organization limit requests were checked against when usage was read. The value `9223372036854775807` represents no limit.
+   * The organization limit requests were checked against when usage was read. The value `9223372036854775807` represents no limit and rounds in IEEE-754 double-precision numbers (such as JavaScript `number`).
    */
   organization_limit: number;
   /**
@@ -999,7 +999,7 @@ export type WorkspaceQuotaUsage = {
    */
   workspace_used: number | null;
   /**
-   * How much more the whole organization can add, shared by all its workspaces. `null` on the current-workspace endpoint or when usage is unavailable.
+   * How much more the whole organization can add, shared by all its workspaces. `null` on the current-workspace endpoint or when usage is unavailable. When the organization has no limit, this value approaches `9223372036854775807` and rounds in IEEE-754 double-precision numbers (such as JavaScript `number`).
    */
   organization_remaining: number | null;
   /**
@@ -1007,7 +1007,7 @@ export type WorkspaceQuotaUsage = {
    */
   workspace_remaining: number | null;
   /**
-   * How much more this workspace can add now, the lower of `organization_remaining` and any `workspace_remaining`. `null` on the current-workspace endpoint or when usage is unavailable.
+   * How much more this workspace can add now, the lower of `organization_remaining` and any `workspace_remaining`. `null` on the current-workspace endpoint or when usage is unavailable. When neither limit caps usage, `remaining` is `null` if organization usage is zero. Otherwise, the value can approach `9223372036854775807` and lose precision in IEEE-754 double-precision numbers (such as JavaScript `number`).
    */
   remaining: number | null;
 };
@@ -1035,18 +1035,26 @@ export type WorkspaceQuota = {
    */
   maximum_value: number;
   /**
-   * The organization's limit, shared by all its workspaces. The value `9223372036854775807` represents no limit.
+   * The organization's limit, shared by all its workspaces. The value `9223372036854775807` represents no limit and rounds in IEEE-754 double-precision numbers (such as JavaScript `number`). Check `organization_unlimited` to detect an unlimited quota.
    */
   organization_limit: number;
+  /**
+   * Whether the organization has no limit for this quota.
+   */
+  organization_unlimited?: boolean;
   organization_source: QuotaSource;
   /**
    * The workspace's own saved limit. `null` when none is saved; `limit_source` and `automatic_limit` then show whether an automatic share applies.
    */
   workspace_limit: WorkspaceQuotaCeiling | null;
   /**
-   * The lower of the organization limit currently applied to requests and the workspace's active limit or automatic share. The applied organization limit can briefly differ from the configured `organization_limit` after a change. A request can still be refused below this value when other workspaces use the shared organization limit. The value `9223372036854775807` represents no limit.
+   * The lower of the organization limit currently applied to requests and the workspace's active limit or automatic share. The applied organization limit can briefly differ from the configured `organization_limit` after a change. A request can still be refused below this value when other workspaces use the shared organization limit. The value `9223372036854775807` represents no limit and rounds in IEEE-754 double-precision numbers (such as JavaScript `number`). Check `unlimited` to detect an unlimited quota.
    */
   limit: number;
+  /**
+   * Whether this workspace's effective limit has no cap.
+   */
+  unlimited?: boolean;
   limit_source: WorkspaceQuotaLimitSource;
   /**
    * The workspace's share under the organization's automatic allocation. Set only when `limit_source` is `automatic`; it is never saved as a workspace limit.
@@ -3898,6 +3906,10 @@ export type WhatsAppNumber = {
    */
   conversations_enabled?: boolean;
   /**
+   * Whether people can call this number. Read and change the calling settings with `/v1/whatsapp/numbers/{number_id}/calling`.
+   */
+  readonly calling_enabled?: boolean;
+  /**
    * The WhatsApp Business Account this number is connected under. Present only for a number your workspace connected itself.
    *
    */
@@ -6573,11 +6585,11 @@ export type LabelColor = string;
 export type LabelDescription = string;
 
 /**
- * A label in the workspace catalogue. Its `id` is accepted by every operation that takes a `label_id` and stays the same when the label is renamed.
+ * A label in the workspace catalogue. Its `id` identifies the catalogue entry on `/v1/labels/{label_id}` and stays the same when the label is renamed. Conversation and thread endpoints take the label `name` string.
  */
 export type Label = {
   /**
-   * ID of the label, accepted by every operation that takes a `label_id`. It stays the same when the label is renamed.
+   * ID of the label used on `/v1/labels/{label_id}`. It stays the same when the label is renamed.
    */
   id: LabelId;
   name: LabelName;
@@ -8151,7 +8163,7 @@ export type SmsTemplate = {
  */
 export type TemplateVariable = {
   /**
-   * The key this slot is filled by. When `system` is true it is the reserved `bird` key or a dotted path beneath it, such as `bird.contact.first_name`, and naming it in a send is rejected. Otherwise, on email and SMS it is the key you set in the send's `parameters` object, and on WhatsApp the key in the send's `template.parameters`, or the `name` on the matching parameter inside `components`. A WhatsApp template whose placeholders are positional uses the position itself as `1`, `2` and so on, and values with no placeholder use fixed keys: `header_url`, `header_filename`, `header_location` and `code`, plus `button_url` (or `button_url_1`, `button_url_2` for a carousel card) for a url button whose suffix is numbered.
+   * The key this slot is filled by. When `system` is true it is the reserved `bird` key or a dotted path beneath it, such as `bird.contact.first_name`, and naming it in a send is rejected. Otherwise, on email and SMS it is the key you set in the send's `parameters` object, and on WhatsApp the key in the send's `template.parameters`, or the `name` on the matching parameter inside `components`. A WhatsApp template whose placeholders are positional uses the position itself as `1`, `2` and so on, and values with no placeholder use fixed keys: `header_url`, `header_filename`, `header_location` and `code`, plus `button_url` (or `button_url_1`, `button_url_2` for a carousel card) for a url button whose suffix is numbered, and `button_payload` for your own reference on a call button.
    *
    */
   readonly key: string;
@@ -11659,7 +11671,7 @@ export type WhatsAppCallingPermission = Timestamps & {
    */
   expires_at: string | null;
   /**
-   * Your most recent call permission request that the contact accepted. Null when WhatsApp granted the permission because the contact called you.
+   * Your most recent call permission request that the contact accepted. Null when WhatsApp granted the permission because the contact called you, or when Bird could not match the contact's reply to your request.
    *
    */
   request_message_id: WhatsAppMessageId | null;
@@ -11737,6 +11749,8 @@ export type WhatsAppTemplateButton = {
    * - `request_contact_info`: asks the recipient to share the phone number
    *   their WhatsApp account carries. It belongs only on a utility or
    *   marketing template, as that template's only button.
+   * - `voice_call`: starts a WhatsApp call to the number that sent the
+   *   message.
    *
    * This is an open enum. Accept unrecognized values.
    *
@@ -11772,6 +11786,11 @@ export type WhatsAppTemplateButton = {
    * The address the button opens, with any variable placeholder shown inline. Present on link buttons.
    */
   readonly url?: string;
+  /**
+   * How long a `voice_call` button stays active, in minutes. Absent when the button left it to WhatsApp.
+   *
+   */
+  readonly ttl_minutes?: number;
   /**
    * The number the button dials. Present on dial buttons.
    */
@@ -11821,7 +11840,8 @@ export type WhatsAppTemplateCard = {
 
 export type WhatsAppTemplateComponent = {
   /**
-   * The content block's type within the template.
+   * The content block's type within the template. A `call_permission_request` block carries only its `type`, because WhatsApp writes its content.
+   *
    */
   readonly type: string;
   /**
@@ -12057,7 +12077,7 @@ export type WhatsAppMessageTemplate = {
     [key: string]: unknown;
   };
   /**
-   * The values that filled the template's placeholders. Empty for an authentication template, whose content is never returned.
+   * The values that filled the template's placeholders. Empty for an authentication template, whose content is never returned. If you sent `button_payload` in `template.parameters`, the call button's parameter reads back with the type `payload` and your reference in `text`.
    *
    */
   readonly components: Array<WhatsAppMessageTemplateComponent>;
@@ -12327,9 +12347,14 @@ export type WhatsAppContactCard = {
  * - `request_contact_info`: a single button that asks the recipient to share
  *   their phone number. A tap arrives as an inbound message carrying the number
  *   on `contact_cards`, with `origin` set to `contact_request`.
+ * - `call_permission_request`: asks the recipient to let your business call
+ *   them on WhatsApp.
+ * - `voice_call`: a single button that starts a WhatsApp call to your number.
+ *   Carried in `voice_call` when the send customized the button.
  *
- * The last two name no field of their own: the ask is the whole message, and
- * `body_text` is all they carry.
+ * `location_request_message`, `request_contact_info` and
+ * `call_permission_request` name no field of their own: the ask is the whole
+ * message, and `body_text` is all they carry.
  *
  * Open enum: WhatsApp adds interactive kinds over time, so treat an
  * unrecognized value as a future kind rather than an error.
@@ -12342,6 +12367,8 @@ export type WhatsAppInteractiveType =
   | "carousel"
   | "location_request_message"
   | "request_contact_info"
+  | "call_permission_request"
+  | "voice_call"
   | (string & {});
 
 /**
@@ -12501,7 +12528,26 @@ export type WhatsAppInteractiveCard = {
 };
 
 /**
- * Interactive content of a WhatsApp message: body text plus something the recipient can tap. The field named by `type` is the one that is present, except on `location_request_message` and `request_contact_info`, which name no field: each is a single button asking the recipient for something, so `body_text` is the whole message. Outbound only, and so an echo of what the send asked for: a contact cannot send interactive content, and a tap on it reads as `interactive_reply`, or on a location or contact request as the message the recipient shared in answer. Unlike the send schema, this one does not pin each `type` to its field. The vocabulary in `type` is open, so dispatch on it and treat an unrecognized value as a kind added since. Only the discriminator is open: this schema declares no additional properties, so a new kind's own payload field arrives here in the same change that introduces the kind, which is additive.
+ * The call button the message offered, as the send supplied it. A field the send left out is absent, and WhatsApp applied its own default.
+ *
+ */
+export type WhatsAppInteractiveVoiceCall = {
+  /**
+   * The button's label.
+   */
+  text?: string;
+  /**
+   * How long the button stays active, in minutes.
+   */
+  ttl_minutes?: number;
+  /**
+   * Your own reference for this button, as the send supplied it.
+   */
+  payload?: string;
+};
+
+/**
+ * Interactive content of a WhatsApp message: body text plus something the recipient can tap. The field named by `type` is the one that is present, except on `location_request_message`, `request_contact_info` and `call_permission_request`, which name no field: each asks the recipient for something, so `body_text` is the whole message. A `voice_call` message whose send left the button at its defaults omits `voice_call` too. Outbound only, and so an echo of what the send asked for: a contact cannot send interactive content, and a tap on it reads as `interactive_reply`, or on a location or contact request as the message the recipient shared in answer. Unlike the send schema, this one does not pin each `type` to its field. The vocabulary in `type` is open, so dispatch on it and treat an unrecognized value as a kind added since. Only the discriminator is open: this schema declares no additional properties, so a new kind's own payload field arrives here in the same change that introduces the kind, which is additive.
  *
  */
 export type WhatsAppInteractive = {
@@ -12538,6 +12584,11 @@ export type WhatsAppInteractive = {
    *
    */
   cards?: Array<WhatsAppInteractiveCard>;
+  /**
+   * The call button of a `voice_call` message. A `call_permission_request` message carries no field of its own: WhatsApp renders the request itself.
+   *
+   */
+  voice_call?: WhatsAppInteractiveVoiceCall;
 };
 
 /**
@@ -12609,27 +12660,62 @@ export type WhatsAppReferralFields = {
 export type WhatsAppReferral = WhatsAppReferralFields;
 
 /**
- * Which kind of tap the reply came from.
+ * Which kind of reply this is.
  *
  * - `button`: a reply button on an interactive message, or a quick-reply
  *   button on a template. Both carry an identifier and a label, so they read
  *   the same way.
  * - `list`: a row chosen from a list's menu. Only this kind carries a
  *   `description`.
+ * - `call_permission`: the contact allowed or declined calls from your
+ *   business, or WhatsApp changed that permission itself.
  *
  * Open enum: WhatsApp adds interactive kinds over time, so treat an
  * unrecognized value as a future kind rather than an error.
  *
  */
-export type WhatsAppInteractiveReplyType = "button" | "list" | (string & {});
+export type WhatsAppInteractiveReplyType =
+  "button" | "list" | "call_permission" | (string & {});
 
 /**
- * What the contact tapped, on an inbound message answering an interactive message or a template's quick-reply button. `type` names the kind and the field it names carries it, as everywhere else in this arm. Inbound only: a message that offers something to tap reads as `interactive` instead, and the two never appear together.
+ * `accept` grants permission to call the contact on WhatsApp. `reject` withholds it, or withdraws a permission granted earlier. Open enum: Bird passes WhatsApp's answer through, so treat an unrecognized value as a future answer.
+ *
+ */
+export type WhatsAppCallPermissionResponse =
+  "accept" | "reject" | (string & {});
+
+/**
+ * Whether you may call the contact on WhatsApp, and for how long.
+ */
+export type WhatsAppCallPermissionReply = {
+  /**
+   * The contact's answer.
+   */
+  response: WhatsAppCallPermissionResponse;
+  /**
+   * Whether the permission never expires. Present only on `accept`; a temporary permission ends at `expires_at`.
+   *
+   */
+  is_permanent?: boolean;
+  /**
+   * When a temporary permission ends. Absent when the permission is permanent or the answer is `reject`.
+   *
+   */
+  expires_at?: string;
+  /**
+   * Who made the change. `user_action` is the contact's own choice. `automatic` is WhatsApp's: it grants a temporary permission after the contact calls you, and withdraws it after four unanswered calls in a row. Open enum: treat an unrecognized value as a future source.
+   *
+   */
+  source: string;
+};
+
+/**
+ * What the contact answered, on an inbound message responding to an interactive message, a template's quick-reply button or a request for permission to call. `type` names the kind and the field it names carries it, as everywhere else in this arm. Inbound only: a message that offers something to tap reads as `interactive` instead, and the two never appear together.
  *
  */
 export type WhatsAppInteractiveReply = {
   /**
-   * Which kind of tap this reply came from, and which field carries it.
+   * Which kind of reply this is, and which field carries it.
    */
   type: WhatsAppInteractiveReplyType;
   /**
@@ -12642,6 +12728,11 @@ export type WhatsAppInteractiveReply = {
    *
    */
   list?: WhatsAppInteractiveListRow;
+  /**
+   * The contact's answer to a `call_permission_request` message or template, or WhatsApp's own change to that permission. Each answer is its own message.
+   *
+   */
+  call_permission?: WhatsAppCallPermissionReply;
 };
 
 /**
@@ -12782,7 +12873,7 @@ export type WhatsAppMessage = {
    */
   readonly contact_cards?: Array<WhatsAppContactCard>;
   /**
-   * Interactive content the message carried. Outbound only: a contact cannot send one. A tap on a reply button or a list row reads back as `interactive_reply` on the contact's inbound message; a `cta_url` link sends nothing back, and the two request kinds are answered by an inbound `location` or `contact_cards` message.
+   * Interactive content the message carried. Outbound only: a contact cannot send one. A tap on a reply button or a list row, or an answer to a call permission request, reads back as `interactive_reply` on the contact's inbound message; a `cta_url` link sends nothing back, and the location and contact requests are answered by an inbound `location` or `contact_cards` message. To check whether a call permission is still active, use [List WhatsApp calling permissions](/docs/api/reference/list-whatsapp-calling-permissions).
    *
    */
   readonly interactive?: WhatsAppInteractive;
@@ -12797,7 +12888,7 @@ export type WhatsAppMessage = {
    */
   readonly referral?: WhatsAppReferral;
   /**
-   * What the contact tapped, on a message answering an interactive message or a template's quick-reply button. Inbound only.
+   * What the contact answered, on a message responding to an interactive message, a template's quick-reply button or a request for permission to call. Inbound only.
    *
    */
   readonly interactive_reply?: WhatsAppInteractiveReply;
@@ -12933,7 +13024,7 @@ export type WhatsAppTemplateSend = unknown & {
    */
   bid_multiplier?: number;
   /**
-   * The template's inputs as one map, instead of `components`. Each key is a name in the version's `variables`: a placeholder's own name, or its number (`1`, `2`) for a numbered placeholder, `header_url` (or `header_url_1`, `header_url_2` for a carousel card), `header_filename`, `header_location` and `code` for values with no placeholder, `button_url` (or `button_url_1`, `button_url_2` for a carousel card) for a numbered URL suffix, or an input a parameter binding reads. A media header left out, or whose value is empty, sends the template's approved sample; a template without one, such as one imported from WhatsApp, needs its media URL. To send a file uploaded with `POST /v1/whatsapp/files` as the header instead, give its ID as `header_file_id` (or `header_file_id_1`, `header_file_id_2`) in place of the matching `header_url`, unless the template derives `header_url` through a parameter binding or reads it elsewhere, which then takes `header_url`. A value is a string, number or boolean, except `header_location`, an object with `latitude` and `longitude`, and optionally `name` and `address`. Keys the language does not use are ignored, and `bird` is reserved. At most 16 KB. Send `parameters` or `components`, not both. A template with parameter bindings, or with named variables in a card or a button URL, takes only `parameters`.
+   * The template's inputs as one map, instead of `components`. Each key is a name in the version's `variables`: a placeholder's own name, or its number (`1`, `2`) for a numbered placeholder, `header_url` (or `header_url_1`, `header_url_2` for a carousel card), `header_filename`, `header_location` and `code` for values with no placeholder, `button_url` (or `button_url_1`, `button_url_2` for a carousel card) for a numbered URL suffix, `button_payload` for your own reference on a `voice_call` button (at most 512 characters), or an input a parameter binding reads. A media header left out, or whose value is empty, sends the template's approved sample; a template without one, such as one imported from WhatsApp, needs its media URL. To send a file uploaded with `POST /v1/whatsapp/files` as the header instead, give its ID as `header_file_id` (or `header_file_id_1`, `header_file_id_2`) in place of the matching `header_url`, unless the template derives `header_url` through a parameter binding or reads it elsewhere, which then takes `header_url`. A value is a string, number or boolean, except `header_location`, an object with `latitude` and `longitude`, and optionally `name` and `address`. Keys the language does not use are ignored, and `bird` is reserved. At most 16 KB. Send `parameters` or `components`, not both. A template with parameter bindings, or with named variables in a card or a button URL, takes only `parameters`.
    *
    */
   parameters?: {
@@ -13070,6 +13161,11 @@ export type WhatsAppDocumentSend = {
  * - `request_contact_info`: a single button that asks the recipient to share
  *   their phone number. A tap arrives as an inbound message carrying the number
  *   on `contact_cards`, with `origin` set to `contact_request`.
+ * - `call_permission_request`: asks the recipient to let your business call
+ *   them on WhatsApp. Check for a live grant with
+ *   [List WhatsApp calling permissions](/docs/api/reference/list-whatsapp-calling-permissions).
+ * - `voice_call`: a single button that starts a WhatsApp call to your number.
+ *   Customize it in `voice_call`.
  *
  */
 export type WhatsAppInteractiveTypeWrite =
@@ -13078,7 +13174,9 @@ export type WhatsAppInteractiveTypeWrite =
   | "cta_url"
   | "carousel"
   | "location_request_message"
-  | "request_contact_info";
+  | "request_contact_info"
+  | "call_permission_request"
+  | "voice_call";
 
 /**
  * A header's kind, and which field carries it. `text` is a line of copy; the rest each show a file whose address you give in `url`. A `list` accepts `text` only, and a carousel card accepts `image` or `video` only. Closed on the write side: a kind Bird cannot send to Meta is rejected rather than accepted and then failed asynchronously.
@@ -13262,6 +13360,24 @@ export type WhatsAppInteractiveCardSend = (
   buttons: Array<WhatsAppInteractiveButtonSend>;
 };
 
+/**
+ * Button that starts a WhatsApp voice call to your number. Every field is optional.
+ */
+export type WhatsAppInteractiveVoiceCallSend = {
+  /**
+   * The button's label. Defaults to WhatsApp's own `Call Now`.
+   */
+  text?: string;
+  /**
+   * How long the button stays active, in minutes, up to 30 days. Defaults to 10,080 (7 days).
+   */
+  ttl_minutes?: number;
+  /**
+   * Your own reference for this button, such as an order number. Returned when you read the message, not on the calls it starts. The recipient never sees it.
+   */
+  payload?: string;
+};
+
 export type WhatsAppInteractiveSend = (
   | {
       type: "button";
@@ -13270,6 +13386,7 @@ export type WhatsAppInteractiveSend = (
       list?: unknown;
       cta_url?: unknown;
       cards?: unknown;
+      voice_call?: unknown;
     }
   | {
       type: "list";
@@ -13280,6 +13397,7 @@ export type WhatsAppInteractiveSend = (
       buttons?: unknown;
       cta_url?: unknown;
       cards?: unknown;
+      voice_call?: unknown;
     }
   | {
       type: "cta_url";
@@ -13287,6 +13405,7 @@ export type WhatsAppInteractiveSend = (
       buttons?: unknown;
       list?: unknown;
       cards?: unknown;
+      voice_call?: unknown;
     }
   | {
       type: "carousel";
@@ -13296,6 +13415,7 @@ export type WhatsAppInteractiveSend = (
       buttons?: unknown;
       list?: unknown;
       cta_url?: unknown;
+      voice_call?: unknown;
     }
   | {
       type: "location_request_message";
@@ -13306,11 +13426,33 @@ export type WhatsAppInteractiveSend = (
       list?: unknown;
       cta_url?: unknown;
       cards?: unknown;
+      voice_call?: unknown;
     }
   | {
       type: "request_contact_info";
       body_text?: unknown;
       header?: unknown;
+      footer_text?: unknown;
+      buttons?: unknown;
+      list?: unknown;
+      cta_url?: unknown;
+      cards?: unknown;
+      voice_call?: unknown;
+    }
+  | {
+      type: "call_permission_request";
+      body_text?: unknown;
+      header?: unknown;
+      footer_text?: unknown;
+      buttons?: unknown;
+      list?: unknown;
+      cta_url?: unknown;
+      cards?: unknown;
+      voice_call?: unknown;
+    }
+  | {
+      type: "voice_call";
+      body_text?: unknown;
       footer_text?: unknown;
       buttons?: unknown;
       list?: unknown;
@@ -13323,7 +13465,7 @@ export type WhatsAppInteractiveSend = (
    */
   type: WhatsAppInteractiveTypeWrite;
   /**
-   * For `list`: text only. For `button` and `cta_url`: text, image, video, or document. Unsupported for carousel and request kinds.
+   * For `list`: text only. For `button`, `cta_url` and `voice_call`: text, image, video, or document. Unsupported for carousel and request kinds.
    */
   header?: WhatsAppInteractiveHeaderSend;
   /**
@@ -13331,7 +13473,7 @@ export type WhatsAppInteractiveSend = (
    */
   body_text: string;
   /**
-   * Small print below the body. Unsupported for carousel and request kinds.
+   * Small print below the body. Unsupported for `voice_call`, carousel and request kinds.
    */
   footer_text?: string;
   /**
@@ -13350,6 +13492,10 @@ export type WhatsAppInteractiveSend = (
    * 2–10 carousel cards, in display order. No message-level header or footer.
    */
   cards?: Array<WhatsAppInteractiveCardSend>;
+  /**
+   * The call button of a `voice_call` message. Optional; without it WhatsApp shows its own label and keeps the button active for 7 days.
+   */
+  voice_call?: WhatsAppInteractiveVoiceCallSend;
 };
 
 /**
@@ -13502,7 +13648,7 @@ export type WhatsAppMessageSendRequest = {
    */
   location?: WhatsAppLocationSend;
   /**
-   * Reply buttons, a list, a link button, media cards, or a location/contact request. Requires an open customer service window; unsupported for groups.
+   * Reply buttons, a list, a link button, media cards, a location/contact/call-permission request, or a call button. Requires an open customer service window; unsupported for groups.
    */
   interactive?: WhatsAppInteractiveSend;
   /**
@@ -14721,11 +14867,16 @@ export type WhatsAppTemplateOptimizationSpecWrite = {
 };
 
 /**
- * A content block's type. A `body` block is required on every language; `header`, `footer`, `buttons` and `carousel` are optional and appear at most once each. A `carousel` holds the cards a marketing template scrolls through, and is the one block type that nests: its cards carry blocks of their own. Any other value is rejected.
+ * A content block's type. A `body` block is required on every language; `header`, `footer`, `buttons`, `carousel` and `call_permission_request` are optional and appear at most once each. A `carousel` holds the cards a marketing template scrolls through, and is the one block type that nests: its cards carry blocks of their own. A `call_permission_request` asks the recipient to let your business call them. Send only its `type`, on a utility or marketing template without `buttons` or a `carousel`. Any other value is rejected.
  *
  */
 export type WhatsAppTemplateComponentTypeWrite =
-  "header" | "body" | "footer" | "buttons" | "carousel";
+  | "header"
+  | "body"
+  | "footer"
+  | "buttons"
+  | "carousel"
+  | "call_permission_request";
 
 /**
  * A header's kind. The `text` format carries a line of copy. The `image`, `video`, `gif`, and `document` formats each show a file whose address you give in `url`. A `gif` is an MP4 that plays automatically and works only on a marketing template. The `location` format shows a map the recipient can tap to open. It carries no content here because the coordinates belong to the message rather than the template. Any other value is rejected.
@@ -14776,6 +14927,10 @@ export type WhatsAppTemplateExampleParameterWrite = {
  * - `request_contact_info`: asks the recipient to share the phone number their
  *   WhatsApp account carries. It belongs only on a utility or marketing
  *   template, as that template's only button.
+ * - `voice_call`: starts a WhatsApp call to the number that sent the message.
+ *   It belongs only on a utility or marketing template, which takes at most
+ *   one, and never on a carousel card. Calling must be turned on for that
+ *   number.
  *
  * Any other value is rejected.
  *
@@ -14786,7 +14941,8 @@ export type WhatsAppTemplateButtonTypeWrite =
   | "phone_number"
   | "otp"
   | "copy_code"
-  | "request_contact_info";
+  | "request_contact_info"
+  | "voice_call";
 
 /**
  * How the recipient receives a one-time passcode.
@@ -14844,6 +15000,8 @@ export type WhatsAppTemplateButtonWrite = {
    * - `request_contact_info`: omit it. WhatsApp fixes this label too and
    *   writes `Share Contact Info`, which is also what a submitted button
    *   reads back as, so a read button can be written back unchanged.
+   * - `voice_call`: optional, up to 20 characters. WhatsApp shows
+   *   `Call Now` when you omit it.
    *
    * A draft takes any label, so this may be empty on a draft and is required
    * only before submission. A label a fixed-label button may not carry is
@@ -14863,6 +15021,11 @@ export type WhatsAppTemplateButtonWrite = {
    *
    */
   phone_number?: string;
+  /**
+   * How long a `voice_call` button stays active, in minutes: 1,440 (1 day) to 43,200 (30 days). Send it only on a `voice_call` button; omit it to leave the duration to WhatsApp.
+   *
+   */
+  ttl_minutes?: number;
   /**
    * The Android apps that receive the passcode, up to five. Send it only on an `otp` button whose `otp_type` is `one_tap` or `zero_tap`, where at least one app is required before submission.
    *
@@ -14915,7 +15078,7 @@ export type WhatsAppTemplateCardComponentWrite = {
    */
   example_parameters?: Array<WhatsAppTemplateExampleParameterWrite>;
   /**
-   * The buttons this card carries, at most two. Send it only on a card's `buttons` block. Every card must carry the same buttons in the same order. A card takes a `quick_reply`, `phone_number` or `url` button; a `copy_code` or `request_contact_info` button belongs on the template itself.
+   * The buttons this card carries, at most two. Send it only on a card's `buttons` block. Every card must carry the same buttons in the same order. A card takes a `quick_reply`, `phone_number` or `url` button; a `copy_code`, `request_contact_info` or `voice_call` button belongs on the template itself.
    *
    */
   buttons?: Array<WhatsAppTemplateButtonWrite>;
@@ -14944,7 +15107,7 @@ export type WhatsAppTemplateComponentWrite = {
    */
   format?: WhatsAppTemplateHeaderFormatWrite;
   /**
-   * The block's text, with each variable written as a placeholder. Send it on a `body`, a `footer`, and a `text` header. Four blocks refuse it. A `buttons` block carries text on the buttons themselves. A media or `location` header shows a file or map and has nowhere to put copy. A `carousel` carries text on its cards. For an authentication template's body and footer, WhatsApp writes the copy from the two settings below. May be empty on a draft; required before submission.
+   * The block's text, with each variable written as a placeholder. Send it on a `body`, a `footer`, and a `text` header. Five blocks refuse it. A `buttons` block carries text on the buttons themselves. A media or `location` header shows a file or map and has nowhere to put copy. A `carousel` carries text on its cards. WhatsApp writes a `call_permission_request` block itself. For an authentication template's body and footer, WhatsApp writes the copy from the two settings below. May be empty on a draft; required before submission.
    *
    */
   text?: string;
@@ -16036,6 +16199,178 @@ export type WhatsAppNumberEventList = {
    */
   data: Array<WhatsAppNumberEvent>;
 } & ListEnvelope;
+
+/**
+ * The call button WhatsApp shows in the chat with this number and on its business profile.
+ */
+export type WhatsAppNumberCallButton = {
+  /**
+   * Whether WhatsApp shows the call button.
+   */
+  enabled: boolean;
+  /**
+   * Show the button only to contacts whose phone number is from one of these countries. `null` shows it to every contact.
+   */
+  countries: Array<CountryCode> | null;
+};
+
+/**
+ * A time of day in 24-hour `HH:MM` local time. The latest is `23:59`.
+ */
+export type WhatsAppNumberCallTime = string;
+
+/**
+ * A span of one day when calls are taken, in 24-hour `HH:MM` local time. `open` is before `close`, so a span cannot run past midnight, and a day's spans do not overlap.
+ */
+export type WhatsAppNumberCallHoursRange = {
+  /**
+   * When calls start being taken.
+   */
+  open: WhatsAppNumberCallTime;
+  /**
+   * When calls stop being taken.
+   */
+  close: WhatsAppNumberCallTime;
+};
+
+/**
+ * The spans calls are taken in on one day. An empty list closes the day.
+ */
+export type WhatsAppNumberCallHoursDay = Array<WhatsAppNumberCallHoursRange>;
+
+/**
+ * The hours calls are taken on each day of the week, at most two spans a day. An empty list closes that day. At least one day has hours.
+ */
+export type WhatsAppNumberCallHoursWeekly = {
+  monday: WhatsAppNumberCallHoursDay;
+  tuesday: WhatsAppNumberCallHoursDay;
+  wednesday: WhatsAppNumberCallHoursDay;
+  thursday: WhatsAppNumberCallHoursDay;
+  friday: WhatsAppNumberCallHoursDay;
+  saturday: WhatsAppNumberCallHoursDay;
+  sunday: WhatsAppNumberCallHoursDay;
+};
+
+/**
+ * A window on one date when calls are not taken, such as a public holiday. It applies on top of the weekly hours, and one date can hold several windows.
+ */
+export type WhatsAppNumberCallHoliday = {
+  /**
+   * The date, in the timezone of the call hours. WhatsApp refuses a date in the past.
+   */
+  date: string;
+  /**
+   * When calls stop being taken.
+   */
+  start: WhatsAppNumberCallTime;
+  /**
+   * When calls are taken again, after `start`. Use `23:59` for the rest of the day.
+   */
+  end: WhatsAppNumberCallTime;
+};
+
+/**
+ * The hours contacts can call this number: a weekly schedule, and times on given dates when calls are not taken.
+ */
+export type WhatsAppNumberCallHours = {
+  /**
+   * The IANA timezone the hours are in.
+   */
+  timezone: Timezone;
+  weekly: WhatsAppNumberCallHoursWeekly;
+  /**
+   * Windows on given dates when calls are not taken, such as public holidays.
+   */
+  holidays: Array<WhatsAppNumberCallHoliday>;
+};
+
+/**
+ * Which calls are meant: `inbound` calls from contacts to your number, or `outbound` calls from your number to contacts.
+ */
+export type WhatsAppNumberCallDirection = "inbound" | "outbound";
+
+/**
+ * A limit WhatsApp places on calls in one direction.
+ */
+export type WhatsAppNumberCallingRestriction = {
+  direction: WhatsAppNumberCallDirection;
+  /**
+   * Why WhatsApp placed the limit, in its own words. Empty when WhatsApp gave no reason.
+   */
+  description: string;
+  /**
+   * When WhatsApp lifts the limit. `null` when it gave no end.
+   */
+  expires_at: string | null;
+};
+
+/**
+ * Which contacts the number can call, as WhatsApp's own token, lower-cased. `allow_approved_permission_only` calls only contacts who gave permission. `allow_unless_permission_revoked` also calls contacts who have not been asked, unless they declined or later revoked permission. WhatsApp limits how many of those calls the number can place each day (`call_limit`), and offers `allow_unless_permission_revoked` only on some numbers.
+ */
+export type WhatsAppNumberCallingPermissionMode =
+  "allow_approved_permission_only" | "allow_unless_permission_revoked";
+
+/**
+ * Whether people can call this WhatsApp number, and how WhatsApp offers the call. Every number has these settings; a number that has never had calling turned on reads `enabled: false`.
+ */
+export type WhatsAppNumberCalling = {
+  /**
+   * Whether calling is on. While it is off, contacts cannot call the number and calls cannot be placed from it.
+   */
+  enabled: boolean;
+  call_button: WhatsAppNumberCallButton;
+  /**
+   * Whether WhatsApp asks a contact who called you to let you call them back.
+   */
+  callback_permission_prompt: boolean;
+  /**
+   * When contacts can call. Outside these hours WhatsApp shows the contact your next open time and does not place the call. `null` means calls are taken at any time.
+   */
+  call_hours: WhatsAppNumberCallHours | null;
+  /**
+   * The voice number that answers and places this number's calls. Set the first time calling is turned on, and kept when it is turned off. Change where incoming calls go on that voice number in the dashboard; the voice number endpoints do not return it. `null` until Bird has set it up, which can be while `enabled` is `true`: after a `503` to a request that turned calling on, WhatsApp can have calling on with no voice number to take the calls. Send that same request again to finish the setup.
+   */
+  voice_number_id: VoiceNumberId | null;
+  /**
+   * Limits WhatsApp currently places on calling from or to this number. Empty when calls work in both directions.
+   */
+  restrictions: Array<WhatsAppNumberCallingRestriction>;
+  permission_mode: WhatsAppNumberCallingPermissionMode;
+  /**
+   * WhatsApp's rating of the calls this number places, from how contacts respond to them over the last 7 days. This is separate from the number's messaging `quality_rating`. `null` until we receive a rating from WhatsApp, which rates a number only once it has placed enough calls. Accept unrecognized values.
+   */
+  call_quality_rating: string | null;
+  /**
+   * How many calls the number can place in a rolling 24 hours to contacts who have not given permission, as WhatsApp's tier token, lower-cased. Every attempt counts, including repeat calls to one contact. `tier_no_access` means none. Applies only while `permission_mode` is `allow_unless_permission_revoked`. WhatsApp starts a number at `tier_1k` and raises it over time. `null` until we receive one from WhatsApp. Accept unrecognized values.
+   */
+  call_limit: string | null;
+};
+
+/**
+ * The calling settings to change. Every field is optional and an omitted one is left as it is.
+ */
+export type WhatsAppNumberCallingUpdate = {
+  /**
+   * Turn calling on or off. Turning it off keeps the voice number and every setting, so turning it back on is immediate. Every `true` points the number's calls at Bird and replaces any other call destination, even when calling is already on. Omit to leave it as it is.
+   */
+  enabled?: boolean;
+  /**
+   * Whether WhatsApp shows a call button, and in which countries. Replaces the whole setting. Omit to leave it as it is.
+   */
+  call_button?: WhatsAppNumberCallButton;
+  /**
+   * Whether WhatsApp asks a contact who called you to let you call them back. Omit to leave it as it is.
+   */
+  callback_permission_prompt?: boolean;
+  /**
+   * When contacts can call. Replaces the whole schedule, so send every day and holiday you are keeping. Send `null` to take calls at any time. Omit to leave it as it is.
+   */
+  call_hours?: WhatsAppNumberCallHours | null;
+  /**
+   * Which contacts the number can call. WhatsApp refuses `allow_unless_permission_revoked` with `422` and its reason on a number it does not offer it to. Omit to leave it as it is. When calling is first turned on without it, WhatsApp can choose `allow_unless_permission_revoked` itself on a number it offers that mode to.
+   */
+  permission_mode?: WhatsAppNumberCallingPermissionMode;
+};
 
 /**
  * Where WhatsApp's review of the display name stands. `available_without_review` means WhatsApp accepted the name without reviewing it; `approved` means the name passed review. `none` means no display name has been submitted yet.
@@ -22101,6 +22436,26 @@ export type EmailInboxInsightsSeedTestCoverage = {
 };
 
 /**
+ * One seed test with its full results.
+ */
+export type EmailInboxInsightsSeedTest = EmailInboxInsightsSeedTestDetail & {
+  /**
+   * The sending domain the test was run for.
+   */
+  readonly domain: string;
+  /**
+   * The regions the test placed seeds in, as the seed-test options name them. Null on a test that predates registration, whose regions were never recorded.
+   *
+   */
+  readonly regions: Array<string> | null;
+  /**
+   * Present when the response was served from a short-lived copy rather than fetched for this request: when that copy was fetched.
+   *
+   */
+  readonly cached_at?: string;
+};
+
+/**
  * Field used to sort owned domains.
  */
 export type EmailInboxInsightsDomainSort = "domain";
@@ -23923,6 +24278,11 @@ export type SuppressionCreate = {
    */
   email: string;
 };
+
+/**
+ * Field used to order email topics. Active lists default to `created_at`; archived lists default to `archived_at`.
+ */
+export type EmailTopicSortField = "created_at" | "archived_at";
 
 /**
  * Who receives marketing emails naming this topic when they have not recorded a choice for it:
@@ -32198,15 +32558,19 @@ export type VoiceCallId = string;
 export type VoiceSessionId = string;
 
 /**
- * Identity fields shared by every voice call lifecycle event payload.
+ * Identity fields shared by voice call lifecycle event payloads. `leg_id` and `call_id` both hold the call-leg ID. `session_id` holds the call ID accepted by call-level endpoints such as `GET /v1/voice/calls/{call_id}/recordings` and `GET /v1/voice/legs?call_id={call_id}`, and emitted as `call_id` on `voice_call.transcript_completed`. Events emitted before `leg_id` was added omit `leg_id` on retry or replay.
  */
 export type EventVoiceBase = {
   /**
-   * ID of the call record.
+   * ID of this call leg, the same value as `leg_id`. Call-level endpoints (`GET /v1/voice/calls/{call_id}/recordings`, `GET /v1/voice/calls/{call_id}/transcript`, `GET /v1/voice/legs?call_id={call_id}`) and `voice_call.transcript_completed` identify the call by the `session_id` value.
    */
   call_id: VoiceCallId;
   /**
-   * Session identifier shared across all legs of a multi-party or transferred call. Use this to correlate related call records. Null when session correlation is not available for the call.
+   * ID of this call leg, accepted by `GET /v1/voice/legs/{leg_id}`. Absent on retries or replays of events emitted before this field was added.
+   */
+  leg_id?: VoiceCallId;
+  /**
+   * Call identifier shared across legs of a multi-party or transferred call. Pass this as `{call_id}` to `GET /v1/voice/calls/{call_id}/recordings`, `GET /v1/voice/calls/{call_id}/transcript`, and `GET /v1/voice/legs?call_id={call_id}`. `null` when session correlation is unavailable for the leg.
    */
   session_id?: VoiceSessionId | null;
   /**
@@ -32225,7 +32589,7 @@ export type EventVoiceBase = {
 };
 
 /**
- * Payload of the voice_call.answered event.
+ * Payload of the voice_call.answered event. `leg_id` and `call_id` identify the leg; `session_id` identifies the call. Events emitted before `leg_id` was added omit `leg_id` on retry or replay.
  */
 export type EventVoiceCallAnsweredData = EventVoiceBase;
 
@@ -32245,7 +32609,7 @@ export type EventVoiceCallAnswered = {
 };
 
 /**
- * Payload of the voice_call.ended event.
+ * Payload of the voice_call.ended event. `leg_id` and `call_id` identify the leg; `session_id` identifies the call. Events emitted before `leg_id` was added omit `leg_id` on retry or replay.
  */
 export type EventVoiceCallEndedData = EventVoiceBase & {
   status: VoiceCallStatus;
@@ -32279,7 +32643,7 @@ export type EventVoiceCallEnded = {
 };
 
 /**
- * Payload of the voice_call.initiated event.
+ * Payload of the voice_call.initiated event. `leg_id` and `call_id` identify the leg; `session_id` identifies the call. Events emitted before `leg_id` was added omit `leg_id` on retry or replay.
  */
 export type EventVoiceCallInitiatedData = EventVoiceBase;
 
@@ -32708,7 +33072,7 @@ export type EventWhatsAppReceivedData = {
    */
   contact_cards?: Array<WhatsAppContactCard>;
   /**
-   * What the contact tapped, when the message answers an interactive message or a template's quick-reply button.
+   * What the contact answered, when the message responds to an interactive message, a template's quick-reply button or a request for permission to call.
    *
    */
   interactive_reply?: WhatsAppInteractiveReply;
@@ -34055,6 +34419,7 @@ export type BillingItemizedExportDownloadResponse = {
   content_type: string;
   bytes: number;
   sha256: string;
+  currency?: CurrencyCode;
   voice_coverage?: BillingItemizedExportVoiceCoverage | null;
   reconciliation?: BillingItemizedExportReconciliation | null;
 };
@@ -34541,6 +34906,11 @@ export type BillingAmbRateList = {
 } & ListEnvelope;
 
 /**
+ * Field that orders a rate card listed by unit.
+ */
+export type BillingRateUnitSortField = "unit";
+
+/**
  * What an email rate is for:
  * - `email`: One email charged to your balance: a message accepted for one recipient, sent on its own or in a broadcast, or one inbound email delivered to you. Email inside your plan's allowance is not charged at this rate.
  * - `dedicated_ip`: One dedicated IP address, charged per `recurring_period` for as long as you keep it.
@@ -34578,11 +34948,6 @@ export type BillingEmailRate = {
 export type BillingEmailRateList = {
   data: Array<BillingEmailRate>;
 } & ListEnvelope;
-
-/**
- * Field that orders a rate card listed by unit.
- */
-export type BillingRateUnitSortField = "unit";
 
 /**
  * What one `rate` pays for.
@@ -39125,7 +39490,7 @@ export type WorkspaceQuotaUsageWritable = {
    */
   observed_at: string;
   /**
-   * The organization limit requests were checked against when usage was read. The value `9223372036854775807` represents no limit.
+   * The organization limit requests were checked against when usage was read. The value `9223372036854775807` represents no limit and rounds in IEEE-754 double-precision numbers (such as JavaScript `number`).
    */
   organization_limit: number;
   /**
@@ -39137,7 +39502,7 @@ export type WorkspaceQuotaUsageWritable = {
    */
   workspace_used: number | null;
   /**
-   * How much more the whole organization can add, shared by all its workspaces. `null` on the current-workspace endpoint or when usage is unavailable.
+   * How much more the whole organization can add, shared by all its workspaces. `null` on the current-workspace endpoint or when usage is unavailable. When the organization has no limit, this value approaches `9223372036854775807` and rounds in IEEE-754 double-precision numbers (such as JavaScript `number`).
    */
   organization_remaining: number | null;
   /**
@@ -39145,7 +39510,7 @@ export type WorkspaceQuotaUsageWritable = {
    */
   workspace_remaining: number | null;
   /**
-   * How much more this workspace can add now, the lower of `organization_remaining` and any `workspace_remaining`. `null` on the current-workspace endpoint or when usage is unavailable.
+   * How much more this workspace can add now, the lower of `organization_remaining` and any `workspace_remaining`. `null` on the current-workspace endpoint or when usage is unavailable. When neither limit caps usage, `remaining` is `null` if organization usage is zero. Otherwise, the value can approach `9223372036854775807` and lose precision in IEEE-754 double-precision numbers (such as JavaScript `number`).
    */
   remaining: number | null;
 };
@@ -39173,18 +39538,26 @@ export type WorkspaceQuotaWritable = {
    */
   maximum_value: number;
   /**
-   * The organization's limit, shared by all its workspaces. The value `9223372036854775807` represents no limit.
+   * The organization's limit, shared by all its workspaces. The value `9223372036854775807` represents no limit and rounds in IEEE-754 double-precision numbers (such as JavaScript `number`). Check `organization_unlimited` to detect an unlimited quota.
    */
   organization_limit: number;
+  /**
+   * Whether the organization has no limit for this quota.
+   */
+  organization_unlimited?: boolean;
   organization_source: QuotaSource;
   /**
    * The workspace's own saved limit. `null` when none is saved; `limit_source` and `automatic_limit` then show whether an automatic share applies.
    */
   workspace_limit: WorkspaceQuotaCeilingWritable | null;
   /**
-   * The lower of the organization limit currently applied to requests and the workspace's active limit or automatic share. The applied organization limit can briefly differ from the configured `organization_limit` after a change. A request can still be refused below this value when other workspaces use the shared organization limit. The value `9223372036854775807` represents no limit.
+   * The lower of the organization limit currently applied to requests and the workspace's active limit or automatic share. The applied organization limit can briefly differ from the configured `organization_limit` after a change. A request can still be refused below this value when other workspaces use the shared organization limit. The value `9223372036854775807` represents no limit and rounds in IEEE-754 double-precision numbers (such as JavaScript `number`). Check `unlimited` to detect an unlimited quota.
    */
   limit: number;
+  /**
+   * Whether this workspace's effective limit has no cap.
+   */
+  unlimited?: boolean;
   limit_source: WorkspaceQuotaLimitSource;
   /**
    * The workspace's share under the organization's automatic allocation. Set only when `limit_source` is `automatic`; it is never saved as a workspace limit.
@@ -40344,11 +40717,11 @@ export type EmailBroadcastResolvedParametersWritable = {
 export type EmailBroadcastTestResultWritable = EmailMessageWritable;
 
 /**
- * A label in the workspace catalogue. Its `id` is accepted by every operation that takes a `label_id` and stays the same when the label is renamed.
+ * A label in the workspace catalogue. Its `id` identifies the catalogue entry on `/v1/labels/{label_id}` and stays the same when the label is renamed. Conversation and thread endpoints take the label `name` string.
  */
 export type LabelWritable = {
   /**
-   * ID of the label, accepted by every operation that takes a `label_id`. It stays the same when the label is renamed.
+   * ID of the label used on `/v1/labels/{label_id}`. It stays the same when the label is renamed.
    */
   id: LabelId;
   name: LabelName;
@@ -41088,7 +41461,7 @@ export type WhatsAppCallingPermissionWritable = {
    */
   expires_at: string | null;
   /**
-   * Your most recent call permission request that the contact accepted. Null when WhatsApp granted the permission because the contact called you.
+   * Your most recent call permission request that the contact accepted. Null when WhatsApp granted the permission because the contact called you, or when Bird could not match the contact's reply to your request.
    *
    */
   request_message_id: WhatsAppMessageId | null;
@@ -41962,6 +42335,42 @@ export type WhatsAppNumberEventListWritable = {
    */
   data: Array<WhatsAppNumberEventWritable>;
 } & ListEnvelope;
+
+/**
+ * Whether people can call this WhatsApp number, and how WhatsApp offers the call. Every number has these settings; a number that has never had calling turned on reads `enabled: false`.
+ */
+export type WhatsAppNumberCallingWritable = {
+  /**
+   * Whether calling is on. While it is off, contacts cannot call the number and calls cannot be placed from it.
+   */
+  enabled: boolean;
+  call_button: WhatsAppNumberCallButton;
+  /**
+   * Whether WhatsApp asks a contact who called you to let you call them back.
+   */
+  callback_permission_prompt: boolean;
+  /**
+   * When contacts can call. Outside these hours WhatsApp shows the contact your next open time and does not place the call. `null` means calls are taken at any time.
+   */
+  call_hours: WhatsAppNumberCallHours | null;
+  /**
+   * The voice number that answers and places this number's calls. Set the first time calling is turned on, and kept when it is turned off. Change where incoming calls go on that voice number in the dashboard; the voice number endpoints do not return it. `null` until Bird has set it up, which can be while `enabled` is `true`: after a `503` to a request that turned calling on, WhatsApp can have calling on with no voice number to take the calls. Send that same request again to finish the setup.
+   */
+  voice_number_id: VoiceNumberId | null;
+  /**
+   * Limits WhatsApp currently places on calling from or to this number. Empty when calls work in both directions.
+   */
+  restrictions: Array<WhatsAppNumberCallingRestriction>;
+  permission_mode: WhatsAppNumberCallingPermissionMode;
+  /**
+   * WhatsApp's rating of the calls this number places, from how contacts respond to them over the last 7 days. This is separate from the number's messaging `quality_rating`. `null` until we receive a rating from WhatsApp, which rates a number only once it has placed enough calls. Accept unrecognized values.
+   */
+  call_quality_rating: string | null;
+  /**
+   * How many calls the number can place in a rolling 24 hours to contacts who have not given permission, as WhatsApp's tier token, lower-cased. Every attempt counts, including repeat calls to one contact. `tier_no_access` means none. Applies only while `permission_mode` is `allow_unless_permission_revoked`. WhatsApp starts a number at `tier_1k` and raises it over time. `null` until we receive one from WhatsApp. Accept unrecognized values.
+   */
+  call_limit: string | null;
+};
 
 /**
  * The business profile WhatsApp shows to people this number messages. It is read from WhatsApp on each request rather than from a stored copy, so it is always current and a WhatsApp outage makes it briefly unavailable.
@@ -42950,6 +43359,12 @@ export type EmailInboxInsightsSeedTestCoverageWritable = {
    */
   providers: Array<EmailInboxInsightsSeedProviderCoverageWritable>;
 };
+
+/**
+ * One seed test with its full results.
+ */
+export type EmailInboxInsightsSeedTestWritable =
+  EmailInboxInsightsSeedTestDetailWritable;
 
 /**
  * A page of sending domains this workspace can report on, and which of them Inbox Insights is switched on for.
@@ -46164,7 +46579,7 @@ export type EventWhatsAppReceivedDataWritable = {
    */
   contact_cards?: Array<WhatsAppContactCard>;
   /**
-   * What the contact tapped, when the message answers an interactive message or a template's quick-reply button.
+   * What the contact answered, when the message responds to an interactive message, a template's quick-reply button or a request for permission to call.
    *
    */
   interactive_reply?: WhatsAppInteractiveReply;
@@ -48898,7 +49313,7 @@ export type ListRealtimeAppChannelsData = {
      */
     prefix?: string;
     /**
-     * Per-channel attributes to include. Repeatable. Requesting `member_count` without a presence-channel `prefix`, or `connection_count` when the app's connection-counting flag is off, returns a validation error (400).
+     * Per-channel attributes to include. Repeatable. Requesting `member_count` without a presence-channel `prefix`, or `connection_count` when the app's connection-counting flag is off, returns a validation error (422).
      */
     include?: Array<RealtimeChannelInclude>;
   };
@@ -48974,7 +49389,7 @@ export type GetRealtimeAppChannelData = {
   };
   query?: {
     /**
-     * Attributes to include. Repeatable. Requesting `member_count` for a non-presence channel, or `connection_count` when the app's connection-counting flag is off, returns a validation error (400).
+     * Attributes to include. Repeatable. Requesting `member_count` for a non-presence channel, or `connection_count` when the app's connection-counting flag is off, returns a validation error (422).
      */
     include?: Array<RealtimeChannelInclude>;
   };
@@ -62068,6 +62483,10 @@ export type ListVerificationsData = {
      */
     phone_number?: string;
     /**
+     * Return only verifications for this exact recipient email address. Matching is case-insensitive.
+     */
+    email?: string;
+    /**
      * Return only verifications whose last-used channel matches this value, as shown in `last_channel`. Earlier attempts and channels that have not been used do not match.
      */
     channel?: VerificationChannel;
@@ -62513,7 +62932,7 @@ export type ListWhatsAppCallingPermissionsData = {
      */
     to?: string;
     /**
-     * Return only the permission whose most recent accepted call permission request is this message. An earlier request that a later one replaced no longer matches.
+     * Return only the permission whose most recent accepted call permission request is this message. An earlier request that a later one replaced no longer matches, and neither does a permission recorded without its request ID. If the page is empty, check `from` and `to` together before you conclude that the contact has not agreed.
      */
     request_message_id?: WhatsAppMessageId;
     /**
@@ -69149,6 +69568,177 @@ export type ListWhatsAppNumberEventsResponses = {
 export type ListWhatsAppNumberEventsResponse =
   ListWhatsAppNumberEventsResponses[keyof ListWhatsAppNumberEventsResponses];
 
+export type GetWhatsAppNumberCallingData = {
+  body?: never;
+  headers?: {
+    /**
+     * Workspace context for the request. Required for dashboard authentication and master keys. Workspace keys and access tokens already identify their workspace; send that workspace or omit the header. A different one is rejected.
+     */
+    "X-Workspace-Id"?: string;
+    /**
+     * Organization context for the request. Required for dashboard authentication. An API key or access token carries its own organization, so send either that organization or no header at all; a different one is rejected.
+     */
+    "X-Organization-Id"?: string;
+  };
+  path: {
+    /**
+     * ID of the WhatsApp number (`wan_` prefix), as returned by the number list.
+     */
+    number_id: WhatsAppNumberId;
+  };
+  query?: never;
+  url: "/v1/whatsapp/numbers/{number_id}/calling";
+};
+
+export type GetWhatsAppNumberCallingErrors = {
+  /**
+   * Bad request
+   */
+  400: Error;
+  /**
+   * Authentication required
+   */
+  401: Error;
+  /**
+   * Insufficient permissions
+   */
+  403: Error;
+  /**
+   * Resource not found
+   */
+  404: Error;
+  /**
+   * The request has invalid field values, violates a business rule, or carries a query parameter the endpoint does not declare. Field validation errors use `type: validation_error` and include the affected fields in `details`. Business-rule errors identify the failed rule in `type`.
+   *
+   */
+  422: Error;
+  /**
+   * Rate limit exceeded
+   */
+  429: Error;
+  /**
+   * Internal server error
+   */
+  500: Error;
+};
+
+export type GetWhatsAppNumberCallingError =
+  GetWhatsAppNumberCallingErrors[keyof GetWhatsAppNumberCallingErrors];
+
+export type GetWhatsAppNumberCallingResponses = {
+  /**
+   * The number's calling settings.
+   */
+  200: WhatsAppNumberCalling;
+};
+
+export type GetWhatsAppNumberCallingResponse =
+  GetWhatsAppNumberCallingResponses[keyof GetWhatsAppNumberCallingResponses];
+
+export type UpdateWhatsAppNumberCallingData = {
+  body: WhatsAppNumberCallingUpdate;
+  headers?: {
+    /**
+     * Client-supplied key. On operations supporting request deduplication, a retained
+     * response is replayed for duplicate requests with the same key within the
+     * idempotency window (3 hours by default). This protection requires a workspace,
+     * organization, or staff-account scope. User-only and unscoped unauthenticated operations,
+     * streams, and operations with a separate replay contract do not use this
+     * response replay.
+     *
+     * On a supported operation, if idempotency protection is unavailable before execution, the API returns
+     * `503 IdempotencyUnavailable` (E01033) without executing this attempt. Retry with
+     * backoff using the same key and request. An operation that takes effect before
+     * its response is retained can still execute again on retry.
+     *
+     * Two distinct 409 errors signal misuse:
+     *
+     * - `request_in_progress` (E01004): The same key is currently being
+     *   processed by a concurrent request. Wait briefly and retry. The lock expires within 30 seconds.
+     * - `idempotency_key_reuse` (E01005): The same key has already completed
+     *   against a different request body or method. Generate a new key.
+     *
+     * Recommended key format is `<event-type>/<entity-id>` (for example `welcome-user/usr_abc123`).
+     *
+     */
+    "Idempotency-Key"?: string;
+    /**
+     * Workspace context for the request. Required for dashboard authentication and master keys. Workspace keys and access tokens already identify their workspace; send that workspace or omit the header. A different one is rejected.
+     */
+    "X-Workspace-Id"?: string;
+    /**
+     * Organization context for the request. Required for dashboard authentication. An API key or access token carries its own organization, so send either that organization or no header at all; a different one is rejected.
+     */
+    "X-Organization-Id"?: string;
+  };
+  path: {
+    /**
+     * ID of the WhatsApp number (`wan_` prefix), as returned by the number list.
+     */
+    number_id: WhatsAppNumberId;
+  };
+  query?: never;
+  url: "/v1/whatsapp/numbers/{number_id}/calling";
+};
+
+export type UpdateWhatsAppNumberCallingErrors = {
+  /**
+   * Bad request
+   */
+  400: Error;
+  /**
+   * Authentication required
+   */
+  401: Error;
+  /**
+   * Insufficient permissions
+   */
+  403: Error;
+  /**
+   * Resource not found
+   */
+  404: Error;
+  /**
+   * Resource conflict
+   */
+  409: Error;
+  /**
+   * Precondition failed
+   */
+  412: Error;
+  /**
+   * The request has invalid field values, violates a business rule, or carries a query parameter the endpoint does not declare. Field validation errors use `type: validation_error` and include the affected fields in `details`. Business-rule errors identify the failed rule in `type`.
+   *
+   */
+  422: Error;
+  /**
+   * Rate limit exceeded
+   */
+  429: Error;
+  /**
+   * Internal server error
+   */
+  500: Error;
+  /**
+   * The service is temporarily unavailable. If `Retry-After` is present, wait for that delay before retrying; otherwise, retry with exponential backoff. Reuse the same idempotency key and request when retrying a mutation.
+   *
+   */
+  503: Error;
+};
+
+export type UpdateWhatsAppNumberCallingError =
+  UpdateWhatsAppNumberCallingErrors[keyof UpdateWhatsAppNumberCallingErrors];
+
+export type UpdateWhatsAppNumberCallingResponses = {
+  /**
+   * The updated calling settings.
+   */
+  200: WhatsAppNumberCalling;
+};
+
+export type UpdateWhatsAppNumberCallingResponse =
+  UpdateWhatsAppNumberCallingResponses[keyof UpdateWhatsAppNumberCallingResponses];
+
 export type GetWhatsAppNumberProfileData = {
   body?: never;
   headers?: {
@@ -70819,10 +71409,6 @@ export type CreateAmbMessageData = {
   body: AmbMessageSendRequestWritable;
   headers?: {
     /**
-     * Workspace context for the request. Required for dashboard authentication and master keys. Workspace keys and access tokens already identify their workspace; send that workspace or omit the header. A different one is rejected.
-     */
-    "X-Workspace-Id"?: string;
-    /**
      * Client-supplied key. On operations supporting request deduplication, a retained
      * response is replayed for duplicate requests with the same key within the
      * idempotency window (3 hours by default). This protection requires a workspace,
@@ -70846,6 +71432,10 @@ export type CreateAmbMessageData = {
      *
      */
     "Idempotency-Key"?: string;
+    /**
+     * Workspace context for the request. Required for dashboard authentication and master keys. Workspace keys and access tokens already identify their workspace; send that workspace or omit the header. A different one is rejected.
+     */
+    "X-Workspace-Id"?: string;
     /**
      * Organization context for the request. Required for dashboard authentication. An API key or access token carries its own organization, so send either that organization or no header at all; a different one is rejected.
      */
@@ -71619,10 +72209,6 @@ export type CreateAmbAuthenticationData = {
   body?: AmbAuthenticationCreate;
   headers?: {
     /**
-     * Workspace context for the request. Required for dashboard authentication and master keys. Workspace keys and access tokens already identify their workspace; send that workspace or omit the header. A different one is rejected.
-     */
-    "X-Workspace-Id"?: string;
-    /**
      * Client-supplied key. On operations supporting request deduplication, a retained
      * response is replayed for duplicate requests with the same key within the
      * idempotency window (3 hours by default). This protection requires a workspace,
@@ -71646,6 +72232,10 @@ export type CreateAmbAuthenticationData = {
      *
      */
     "Idempotency-Key"?: string;
+    /**
+     * Workspace context for the request. Required for dashboard authentication and master keys. Workspace keys and access tokens already identify their workspace; send that workspace or omit the header. A different one is rejected.
+     */
+    "X-Workspace-Id"?: string;
     /**
      * Organization context for the request. Required for dashboard authentication. An API key or access token carries its own organization, so send either that organization or no header at all; a different one is rejected.
      */
@@ -74643,7 +75233,7 @@ export type GetAmbTemplateVersionLanguageError =
 
 export type GetAmbTemplateVersionLanguageResponses = {
   /**
-   * The requested language and its text.
+   * The requested language and its content.
    */
   200: AmbTemplateLanguage;
 };
@@ -77195,6 +77785,88 @@ export type GetEmailInboxInsightsSeedTestCoverageResponses = {
 export type GetEmailInboxInsightsSeedTestCoverageResponse =
   GetEmailInboxInsightsSeedTestCoverageResponses[keyof GetEmailInboxInsightsSeedTestCoverageResponses];
 
+export type GetEmailInboxInsightsSeedTestData = {
+  body?: never;
+  headers?: {
+    /**
+     * Workspace context for the request. Required for dashboard authentication and master keys. Workspace keys and access tokens already identify their workspace; send that workspace or omit the header. A different one is rejected.
+     */
+    "X-Workspace-Id"?: string;
+    /**
+     * Organization context for the request. Required for dashboard authentication. An API key or access token carries its own organization, so send either that organization or no header at all; a different one is rejected.
+     */
+    "X-Organization-Id"?: string;
+  };
+  path: {
+    /**
+     * The test's identifier, as `test_id` in the seed-test history.
+     */
+    test_id: string;
+  };
+  query: {
+    /**
+     * The sending domain the test was run for: one of the workspace's verified sending domains, exactly as it appears there. A domain that is not verified in this workspace, or a test run for a different domain, answers not-found.
+     *
+     */
+    sending_domain: string;
+  };
+  url: "/v1/email/inbox-insights/seed-tests/{test_id}";
+};
+
+export type GetEmailInboxInsightsSeedTestErrors = {
+  /**
+   * Bad request
+   */
+  400: Error;
+  /**
+   * Authentication required
+   */
+  401: Error;
+  /**
+   * Insufficient permissions
+   */
+  403: Error;
+  /**
+   * Resource not found
+   */
+  404: Error;
+  /**
+   * Precondition failed
+   */
+  412: Error;
+  /**
+   * The request has invalid field values, violates a business rule, or carries a query parameter the endpoint does not declare. Field validation errors use `type: validation_error` and include the affected fields in `details`. Business-rule errors identify the failed rule in `type`.
+   *
+   */
+  422: Error;
+  /**
+   * Rate limit exceeded
+   */
+  429: Error;
+  /**
+   * Internal server error
+   */
+  500: Error;
+  /**
+   * The service is temporarily unavailable. If `Retry-After` is present, wait for that delay before retrying; otherwise, retry with exponential backoff. Reuse the same idempotency key and request when retrying a mutation.
+   *
+   */
+  503: Error;
+};
+
+export type GetEmailInboxInsightsSeedTestError =
+  GetEmailInboxInsightsSeedTestErrors[keyof GetEmailInboxInsightsSeedTestErrors];
+
+export type GetEmailInboxInsightsSeedTestResponses = {
+  /**
+   * The seed test and its results.
+   */
+  200: EmailInboxInsightsSeedTest;
+};
+
+export type GetEmailInboxInsightsSeedTestResponse =
+  GetEmailInboxInsightsSeedTestResponses[keyof GetEmailInboxInsightsSeedTestResponses];
+
 export type GetEmailInboxInsightsDomainsData = {
   body?: never;
   headers?: {
@@ -79464,6 +80136,97 @@ export type GetEmailStatsByBrandResponses = {
 export type GetEmailStatsByBrandResponse =
   GetEmailStatsByBrandResponses[keyof GetEmailStatsByBrandResponses];
 
+export type GetEmailStatsUnsubscribesData = {
+  body?: never;
+  headers?: {
+    /**
+     * Workspace context for the request. Required for dashboard authentication and master keys. Workspace keys and access tokens already identify their workspace; send that workspace or omit the header. A different one is rejected.
+     */
+    "X-Workspace-Id"?: string;
+    /**
+     * Organization context for the request. Required for dashboard authentication. An API key or access token carries its own organization, so send either that organization or no header at all; a different one is rejected.
+     */
+    "X-Organization-Id"?: string;
+  };
+  path?: never;
+  query?: {
+    /**
+     * Inclusive start of the window: a calendar day (`YYYY-MM-DD`) or an RFC 3339 instant (rounded down to a local quarter-hour). Use the same form for `from` and `to`, and use `Z` UTC instants when `timezone` is supplied. Defaults to 30 calendar days before `to` when both are omitted (or the broadcast's start time, falling back to sent time or creation time before sending, when `broadcast_id` is supplied). Must fall within retained reporting history (last 180 days, on or after `2026-09-23T00:00:00Z`).
+     *
+     */
+    from?: string;
+    /**
+     * Inclusive end of the window: a calendar day (`YYYY-MM-DD`, including the whole local day) or an RFC 3339 instant (rounded down to a local quarter-hour and including that quarter-hour). Must use the same form as `from` and not lie in the future for instant windows. Defaults to today in `timezone` when omitted.
+     *
+     */
+    to?: string;
+    /**
+     * IANA timezone identifier used to group statistics, for example `Asia/Kathmandu`. The default is UTC. Day and hour boundaries, including the default window when `from` and `to` are omitted, follow this timezone. When this parameter is set, pass `from` and `to` as calendar days or `Z` instants instead of timestamps with explicit UTC offsets.
+     *
+     */
+    timezone?: string;
+    /**
+     * Limit the unsubscribe scope breakdown to events attributed to this broadcast.
+     */
+    broadcast_id?: EmailBroadcastId;
+    /**
+     * Limit the unsubscribe scope breakdown to events attributed to this Brand.
+     */
+    brand_id?: BrandId;
+  };
+  url: "/v1/email/stats/unsubscribes";
+};
+
+export type GetEmailStatsUnsubscribesErrors = {
+  /**
+   * Bad request
+   */
+  400: Error;
+  /**
+   * Authentication required
+   */
+  401: Error;
+  /**
+   * Insufficient permissions
+   */
+  403: Error;
+  /**
+   * Resource not found
+   */
+  404: Error;
+  /**
+   * The request has invalid field values, violates a business rule, or carries a query parameter the endpoint does not declare. Field validation errors use `type: validation_error` and include the affected fields in `details`. Business-rule errors identify the failed rule in `type`.
+   *
+   */
+  422: Error;
+  /**
+   * Rate limit exceeded
+   */
+  429: Error;
+  /**
+   * Internal server error
+   */
+  500: Error;
+  /**
+   * The service is temporarily unavailable. If `Retry-After` is present, wait for that delay before retrying; otherwise, retry with exponential backoff. Reuse the same idempotency key and request when retrying a mutation.
+   *
+   */
+  503: Error;
+};
+
+export type GetEmailStatsUnsubscribesError =
+  GetEmailStatsUnsubscribesErrors[keyof GetEmailStatsUnsubscribesErrors];
+
+export type GetEmailStatsUnsubscribesResponses = {
+  /**
+   * Unsubscribe counts grouped by topic scope and all marketing.
+   */
+  200: EmailStatsUnsubscribesResponse;
+};
+
+export type GetEmailStatsUnsubscribesResponse =
+  GetEmailStatsUnsubscribesResponses[keyof GetEmailStatsUnsubscribesResponses];
+
 export type GetEmailHealthData = {
   body?: never;
   headers?: {
@@ -80116,13 +80879,13 @@ export type ListSuppressionsData = {
      */
     reason?: SuppressionReasonFilter;
     /**
-     * Return only suppressions with this scope.
+     * Deprecated: omit `scope_type`. Every suppression is workspace-wide, so
+     * `workspace` returns all suppressions without narrowing the results.
+     * The other five values (`category`, `audience`, `topic`, `contact`, and
+     * `domain`) always return an empty page.
      *
-     * Every suppression is workspace-wide, so `workspace` returns all of
-     * them without narrowing the results. The other five values,
-     * `category`, `audience`, `topic`, `contact` and `domain`, always come
-     * back with an empty page.
      *
+     * @deprecated
      */
     scope_type?: SuppressionScopeTypeFilter;
     /**
@@ -80280,6 +81043,664 @@ export type CreateSuppressionResponses = {
 
 export type CreateSuppressionResponse =
   CreateSuppressionResponses[keyof CreateSuppressionResponses];
+
+export type ListEmailTopicsData = {
+  body?: never;
+  headers?: {
+    /**
+     * Workspace context for the request. Required for dashboard authentication and master keys. Workspace keys and access tokens already identify their workspace; send that workspace or omit the header. A different one is rejected.
+     */
+    "X-Workspace-Id"?: string;
+    /**
+     * Organization context for the request. Required for dashboard authentication. An API key or access token carries its own organization, so send either that organization or no header at all; a different one is rejected.
+     */
+    "X-Organization-Id"?: string;
+  };
+  path?: never;
+  query?: {
+    /**
+     * When `true`, return archived email topics instead of active email topics. When `sort` and `order` are omitted, archived lists default to `archived_at` descending.
+     */
+    archived?: boolean;
+    /**
+     * Maximum number of items to return per page.
+     */
+    limit?: number;
+    /**
+     * Cursor from the `next_cursor` field of a previous list response. Returns items immediately after the cursor position in the current sort order.
+     */
+    starting_after?: string;
+    /**
+     * Cursor from the `prev_cursor` or `refresh_cursor` field of a previous list response. Returns items immediately before the cursor position in the current sort order. `prev_cursor` returns the preceding page. `refresh_cursor` anchors at the first row of that response, which on a newest-first sort is how to fetch the items that have appeared since.
+     */
+    ending_before?: string;
+    /**
+     * Sort direction (`asc` or `desc`). Active lists default to `asc`; archived lists default to `desc`.
+     */
+    order?: SortOrder;
+    /**
+     * Field used to order email topics. Active lists default to `created_at` ascending; archived lists default to `archived_at` descending.
+     */
+    sort?: EmailTopicSortField;
+  };
+  url: "/v1/email/topics";
+};
+
+export type ListEmailTopicsErrors = {
+  /**
+   * Bad request
+   */
+  400: Error;
+  /**
+   * Authentication required
+   */
+  401: Error;
+  /**
+   * Insufficient permissions
+   */
+  403: Error;
+  /**
+   * Resource not found
+   */
+  404: Error;
+  /**
+   * The request has invalid field values, violates a business rule, or carries a query parameter the endpoint does not declare. Field validation errors use `type: validation_error` and include the affected fields in `details`. Business-rule errors identify the failed rule in `type`.
+   *
+   */
+  422: Error;
+  /**
+   * Rate limit exceeded
+   */
+  429: Error;
+  /**
+   * Internal server error
+   */
+  500: Error;
+  /**
+   * The service is temporarily unavailable. If `Retry-After` is present, wait for that delay before retrying; otherwise, retry with exponential backoff. Reuse the same idempotency key and request when retrying a mutation.
+   *
+   */
+  503: Error;
+};
+
+export type ListEmailTopicsError =
+  ListEmailTopicsErrors[keyof ListEmailTopicsErrors];
+
+export type ListEmailTopicsResponses = {
+  /**
+   * List of email topics.
+   */
+  200: EmailTopicList;
+};
+
+export type ListEmailTopicsResponse =
+  ListEmailTopicsResponses[keyof ListEmailTopicsResponses];
+
+export type CreateEmailTopicData = {
+  body: EmailTopicCreate;
+  headers?: {
+    /**
+     * Client-supplied key. On operations supporting request deduplication, a retained
+     * response is replayed for duplicate requests with the same key within the
+     * idempotency window (3 hours by default). This protection requires a workspace,
+     * organization, or staff-account scope. User-only and unscoped unauthenticated operations,
+     * streams, and operations with a separate replay contract do not use this
+     * response replay.
+     *
+     * On a supported operation, if idempotency protection is unavailable before execution, the API returns
+     * `503 IdempotencyUnavailable` (E01033) without executing this attempt. Retry with
+     * backoff using the same key and request. An operation that takes effect before
+     * its response is retained can still execute again on retry.
+     *
+     * Two distinct 409 errors signal misuse:
+     *
+     * - `request_in_progress` (E01004): The same key is currently being
+     *   processed by a concurrent request. Wait briefly and retry. The lock expires within 30 seconds.
+     * - `idempotency_key_reuse` (E01005): The same key has already completed
+     *   against a different request body or method. Generate a new key.
+     *
+     * Recommended key format is `<event-type>/<entity-id>` (for example `welcome-user/usr_abc123`).
+     *
+     */
+    "Idempotency-Key"?: string;
+    /**
+     * Workspace context for the request. Required for dashboard authentication and master keys. Workspace keys and access tokens already identify their workspace; send that workspace or omit the header. A different one is rejected.
+     */
+    "X-Workspace-Id"?: string;
+    /**
+     * Organization context for the request. Required for dashboard authentication. An API key or access token carries its own organization, so send either that organization or no header at all; a different one is rejected.
+     */
+    "X-Organization-Id"?: string;
+  };
+  path?: never;
+  query?: never;
+  url: "/v1/email/topics";
+};
+
+export type CreateEmailTopicErrors = {
+  /**
+   * Bad request
+   */
+  400: Error;
+  /**
+   * Authentication required
+   */
+  401: Error;
+  /**
+   * Insufficient permissions
+   */
+  403: Error;
+  /**
+   * Resource not found
+   */
+  404: Error;
+  /**
+   * Resource conflict
+   */
+  409: Error;
+  /**
+   * The request has invalid field values, violates a business rule, or carries a query parameter the endpoint does not declare. Field validation errors use `type: validation_error` and include the affected fields in `details`. Business-rule errors identify the failed rule in `type`.
+   *
+   */
+  422: Error;
+  /**
+   * Rate limit exceeded
+   */
+  429: Error;
+  /**
+   * Internal server error
+   */
+  500: Error;
+  /**
+   * The service is temporarily unavailable. If `Retry-After` is present, wait for that delay before retrying; otherwise, retry with exponential backoff. Reuse the same idempotency key and request when retrying a mutation.
+   *
+   */
+  503: Error;
+};
+
+export type CreateEmailTopicError =
+  CreateEmailTopicErrors[keyof CreateEmailTopicErrors];
+
+export type CreateEmailTopicResponses = {
+  /**
+   * Email topic created.
+   */
+  201: EmailTopic;
+};
+
+export type CreateEmailTopicResponse =
+  CreateEmailTopicResponses[keyof CreateEmailTopicResponses];
+
+export type GetEmailTopicData = {
+  body?: never;
+  headers?: {
+    /**
+     * Workspace context for the request. Required for dashboard authentication and master keys. Workspace keys and access tokens already identify their workspace; send that workspace or omit the header. A different one is rejected.
+     */
+    "X-Workspace-Id"?: string;
+    /**
+     * Organization context for the request. Required for dashboard authentication. An API key or access token carries its own organization, so send either that organization or no header at all; a different one is rejected.
+     */
+    "X-Organization-Id"?: string;
+  };
+  path: {
+    /**
+     * Email topic ID in this workspace.
+     */
+    topic_id: EmailTopicId;
+  };
+  query?: never;
+  url: "/v1/email/topics/{topic_id}";
+};
+
+export type GetEmailTopicErrors = {
+  /**
+   * Bad request
+   */
+  400: Error;
+  /**
+   * Authentication required
+   */
+  401: Error;
+  /**
+   * Insufficient permissions
+   */
+  403: Error;
+  /**
+   * Resource not found
+   */
+  404: Error;
+  /**
+   * The request has invalid field values, violates a business rule, or carries a query parameter the endpoint does not declare. Field validation errors use `type: validation_error` and include the affected fields in `details`. Business-rule errors identify the failed rule in `type`.
+   *
+   */
+  422: Error;
+  /**
+   * Rate limit exceeded
+   */
+  429: Error;
+  /**
+   * Internal server error
+   */
+  500: Error;
+  /**
+   * The service is temporarily unavailable. If `Retry-After` is present, wait for that delay before retrying; otherwise, retry with exponential backoff. Reuse the same idempotency key and request when retrying a mutation.
+   *
+   */
+  503: Error;
+};
+
+export type GetEmailTopicError = GetEmailTopicErrors[keyof GetEmailTopicErrors];
+
+export type GetEmailTopicResponses = {
+  /**
+   * Email topic details.
+   */
+  200: EmailTopic;
+};
+
+export type GetEmailTopicResponse =
+  GetEmailTopicResponses[keyof GetEmailTopicResponses];
+
+export type UpdateEmailTopicData = {
+  body: EmailTopicUpdate;
+  headers?: {
+    /**
+     * Client-supplied key. On operations supporting request deduplication, a retained
+     * response is replayed for duplicate requests with the same key within the
+     * idempotency window (3 hours by default). This protection requires a workspace,
+     * organization, or staff-account scope. User-only and unscoped unauthenticated operations,
+     * streams, and operations with a separate replay contract do not use this
+     * response replay.
+     *
+     * On a supported operation, if idempotency protection is unavailable before execution, the API returns
+     * `503 IdempotencyUnavailable` (E01033) without executing this attempt. Retry with
+     * backoff using the same key and request. An operation that takes effect before
+     * its response is retained can still execute again on retry.
+     *
+     * Two distinct 409 errors signal misuse:
+     *
+     * - `request_in_progress` (E01004): The same key is currently being
+     *   processed by a concurrent request. Wait briefly and retry. The lock expires within 30 seconds.
+     * - `idempotency_key_reuse` (E01005): The same key has already completed
+     *   against a different request body or method. Generate a new key.
+     *
+     * Recommended key format is `<event-type>/<entity-id>` (for example `welcome-user/usr_abc123`).
+     *
+     */
+    "Idempotency-Key"?: string;
+    /**
+     * Workspace context for the request. Required for dashboard authentication and master keys. Workspace keys and access tokens already identify their workspace; send that workspace or omit the header. A different one is rejected.
+     */
+    "X-Workspace-Id"?: string;
+    /**
+     * Organization context for the request. Required for dashboard authentication. An API key or access token carries its own organization, so send either that organization or no header at all; a different one is rejected.
+     */
+    "X-Organization-Id"?: string;
+  };
+  path: {
+    /**
+     * Email topic ID in this workspace.
+     */
+    topic_id: EmailTopicId;
+  };
+  query?: never;
+  url: "/v1/email/topics/{topic_id}";
+};
+
+export type UpdateEmailTopicErrors = {
+  /**
+   * Bad request
+   */
+  400: Error;
+  /**
+   * Authentication required
+   */
+  401: Error;
+  /**
+   * Insufficient permissions
+   */
+  403: Error;
+  /**
+   * Resource not found
+   */
+  404: Error;
+  /**
+   * Resource conflict
+   */
+  409: Error;
+  /**
+   * The request has invalid field values, violates a business rule, or carries a query parameter the endpoint does not declare. Field validation errors use `type: validation_error` and include the affected fields in `details`. Business-rule errors identify the failed rule in `type`.
+   *
+   */
+  422: Error;
+  /**
+   * Rate limit exceeded
+   */
+  429: Error;
+  /**
+   * Internal server error
+   */
+  500: Error;
+  /**
+   * The service is temporarily unavailable. If `Retry-After` is present, wait for that delay before retrying; otherwise, retry with exponential backoff. Reuse the same idempotency key and request when retrying a mutation.
+   *
+   */
+  503: Error;
+};
+
+export type UpdateEmailTopicError =
+  UpdateEmailTopicErrors[keyof UpdateEmailTopicErrors];
+
+export type UpdateEmailTopicResponses = {
+  /**
+   * Email topic updated.
+   */
+  200: EmailTopic;
+};
+
+export type UpdateEmailTopicResponse =
+  UpdateEmailTopicResponses[keyof UpdateEmailTopicResponses];
+
+export type ArchiveEmailTopicData = {
+  body?: never;
+  headers?: {
+    /**
+     * Client-supplied key. On operations supporting request deduplication, a retained
+     * response is replayed for duplicate requests with the same key within the
+     * idempotency window (3 hours by default). This protection requires a workspace,
+     * organization, or staff-account scope. User-only and unscoped unauthenticated operations,
+     * streams, and operations with a separate replay contract do not use this
+     * response replay.
+     *
+     * On a supported operation, if idempotency protection is unavailable before execution, the API returns
+     * `503 IdempotencyUnavailable` (E01033) without executing this attempt. Retry with
+     * backoff using the same key and request. An operation that takes effect before
+     * its response is retained can still execute again on retry.
+     *
+     * Two distinct 409 errors signal misuse:
+     *
+     * - `request_in_progress` (E01004): The same key is currently being
+     *   processed by a concurrent request. Wait briefly and retry. The lock expires within 30 seconds.
+     * - `idempotency_key_reuse` (E01005): The same key has already completed
+     *   against a different request body or method. Generate a new key.
+     *
+     * Recommended key format is `<event-type>/<entity-id>` (for example `welcome-user/usr_abc123`).
+     *
+     */
+    "Idempotency-Key"?: string;
+    /**
+     * Workspace context for the request. Required for dashboard authentication and master keys. Workspace keys and access tokens already identify their workspace; send that workspace or omit the header. A different one is rejected.
+     */
+    "X-Workspace-Id"?: string;
+    /**
+     * Organization context for the request. Required for dashboard authentication. An API key or access token carries its own organization, so send either that organization or no header at all; a different one is rejected.
+     */
+    "X-Organization-Id"?: string;
+  };
+  path: {
+    /**
+     * Email topic ID in this workspace.
+     */
+    topic_id: EmailTopicId;
+  };
+  query?: never;
+  url: "/v1/email/topics/{topic_id}/archive";
+};
+
+export type ArchiveEmailTopicErrors = {
+  /**
+   * Bad request
+   */
+  400: Error;
+  /**
+   * Authentication required
+   */
+  401: Error;
+  /**
+   * Insufficient permissions
+   */
+  403: Error;
+  /**
+   * Resource not found
+   */
+  404: Error;
+  /**
+   * Resource conflict
+   */
+  409: Error;
+  /**
+   * The request has invalid field values, violates a business rule, or carries a query parameter the endpoint does not declare. Field validation errors use `type: validation_error` and include the affected fields in `details`. Business-rule errors identify the failed rule in `type`.
+   *
+   */
+  422: Error;
+  /**
+   * Rate limit exceeded
+   */
+  429: Error;
+  /**
+   * Internal server error
+   */
+  500: Error;
+  /**
+   * The service is temporarily unavailable. If `Retry-After` is present, wait for that delay before retrying; otherwise, retry with exponential backoff. Reuse the same idempotency key and request when retrying a mutation.
+   *
+   */
+  503: Error;
+};
+
+export type ArchiveEmailTopicError =
+  ArchiveEmailTopicErrors[keyof ArchiveEmailTopicErrors];
+
+export type ArchiveEmailTopicResponses = {
+  /**
+   * Email topic archived.
+   */
+  200: EmailTopic;
+};
+
+export type ArchiveEmailTopicResponse =
+  ArchiveEmailTopicResponses[keyof ArchiveEmailTopicResponses];
+
+export type RestoreEmailTopicData = {
+  body?: never;
+  headers?: {
+    /**
+     * Client-supplied key. On operations supporting request deduplication, a retained
+     * response is replayed for duplicate requests with the same key within the
+     * idempotency window (3 hours by default). This protection requires a workspace,
+     * organization, or staff-account scope. User-only and unscoped unauthenticated operations,
+     * streams, and operations with a separate replay contract do not use this
+     * response replay.
+     *
+     * On a supported operation, if idempotency protection is unavailable before execution, the API returns
+     * `503 IdempotencyUnavailable` (E01033) without executing this attempt. Retry with
+     * backoff using the same key and request. An operation that takes effect before
+     * its response is retained can still execute again on retry.
+     *
+     * Two distinct 409 errors signal misuse:
+     *
+     * - `request_in_progress` (E01004): The same key is currently being
+     *   processed by a concurrent request. Wait briefly and retry. The lock expires within 30 seconds.
+     * - `idempotency_key_reuse` (E01005): The same key has already completed
+     *   against a different request body or method. Generate a new key.
+     *
+     * Recommended key format is `<event-type>/<entity-id>` (for example `welcome-user/usr_abc123`).
+     *
+     */
+    "Idempotency-Key"?: string;
+    /**
+     * Workspace context for the request. Required for dashboard authentication and master keys. Workspace keys and access tokens already identify their workspace; send that workspace or omit the header. A different one is rejected.
+     */
+    "X-Workspace-Id"?: string;
+    /**
+     * Organization context for the request. Required for dashboard authentication. An API key or access token carries its own organization, so send either that organization or no header at all; a different one is rejected.
+     */
+    "X-Organization-Id"?: string;
+  };
+  path: {
+    /**
+     * Email topic ID in this workspace.
+     */
+    topic_id: EmailTopicId;
+  };
+  query?: never;
+  url: "/v1/email/topics/{topic_id}/restore";
+};
+
+export type RestoreEmailTopicErrors = {
+  /**
+   * Bad request
+   */
+  400: Error;
+  /**
+   * Authentication required
+   */
+  401: Error;
+  /**
+   * Insufficient permissions
+   */
+  403: Error;
+  /**
+   * Resource not found
+   */
+  404: Error;
+  /**
+   * Resource conflict
+   */
+  409: Error;
+  /**
+   * The request has invalid field values, violates a business rule, or carries a query parameter the endpoint does not declare. Field validation errors use `type: validation_error` and include the affected fields in `details`. Business-rule errors identify the failed rule in `type`.
+   *
+   */
+  422: Error;
+  /**
+   * Rate limit exceeded
+   */
+  429: Error;
+  /**
+   * Internal server error
+   */
+  500: Error;
+  /**
+   * The service is temporarily unavailable. If `Retry-After` is present, wait for that delay before retrying; otherwise, retry with exponential backoff. Reuse the same idempotency key and request when retrying a mutation.
+   *
+   */
+  503: Error;
+};
+
+export type RestoreEmailTopicError =
+  RestoreEmailTopicErrors[keyof RestoreEmailTopicErrors];
+
+export type RestoreEmailTopicResponses = {
+  /**
+   * Email topic restored.
+   */
+  200: EmailTopic;
+};
+
+export type RestoreEmailTopicResponse =
+  RestoreEmailTopicResponses[keyof RestoreEmailTopicResponses];
+
+export type ValidateEmailTopicRecipientData = {
+  body: EmailTopicRecipientCheckRequest;
+  headers?: {
+    /**
+     * Client-supplied key. On operations supporting request deduplication, a retained
+     * response is replayed for duplicate requests with the same key within the
+     * idempotency window (3 hours by default). This protection requires a workspace,
+     * organization, or staff-account scope. User-only and unscoped unauthenticated operations,
+     * streams, and operations with a separate replay contract do not use this
+     * response replay.
+     *
+     * On a supported operation, if idempotency protection is unavailable before execution, the API returns
+     * `503 IdempotencyUnavailable` (E01033) without executing this attempt. Retry with
+     * backoff using the same key and request. An operation that takes effect before
+     * its response is retained can still execute again on retry.
+     *
+     * Two distinct 409 errors signal misuse:
+     *
+     * - `request_in_progress` (E01004): The same key is currently being
+     *   processed by a concurrent request. Wait briefly and retry. The lock expires within 30 seconds.
+     * - `idempotency_key_reuse` (E01005): The same key has already completed
+     *   against a different request body or method. Generate a new key.
+     *
+     * Recommended key format is `<event-type>/<entity-id>` (for example `welcome-user/usr_abc123`).
+     *
+     */
+    "Idempotency-Key"?: string;
+    /**
+     * Workspace context for the request. Required for dashboard authentication and master keys. Workspace keys and access tokens already identify their workspace; send that workspace or omit the header. A different one is rejected.
+     */
+    "X-Workspace-Id"?: string;
+    /**
+     * Organization context for the request. Required for dashboard authentication. An API key or access token carries its own organization, so send either that organization or no header at all; a different one is rejected.
+     */
+    "X-Organization-Id"?: string;
+  };
+  path: {
+    /**
+     * Email topic ID in this workspace.
+     */
+    topic_id: EmailTopicId;
+  };
+  query?: never;
+  url: "/v1/email/topics/{topic_id}/recipient-check";
+};
+
+export type ValidateEmailTopicRecipientErrors = {
+  /**
+   * Bad request
+   */
+  400: Error;
+  /**
+   * Authentication required
+   */
+  401: Error;
+  /**
+   * Insufficient permissions
+   */
+  403: Error;
+  /**
+   * Resource not found
+   */
+  404: Error;
+  /**
+   * Resource conflict
+   */
+  409: Error;
+  /**
+   * The request has invalid field values, violates a business rule, or carries a query parameter the endpoint does not declare. Field validation errors use `type: validation_error` and include the affected fields in `details`. Business-rule errors identify the failed rule in `type`.
+   *
+   */
+  422: Error;
+  /**
+   * Rate limit exceeded
+   */
+  429: Error;
+  /**
+   * Internal server error
+   */
+  500: Error;
+  /**
+   * The service is temporarily unavailable. If `Retry-After` is present, wait for that delay before retrying; otherwise, retry with exponential backoff. Reuse the same idempotency key and request when retrying a mutation.
+   *
+   */
+  503: Error;
+};
+
+export type ValidateEmailTopicRecipientError =
+  ValidateEmailTopicRecipientErrors[keyof ValidateEmailTopicRecipientErrors];
+
+export type ValidateEmailTopicRecipientResponses = {
+  /**
+   * Recipient preference eligibility result.
+   */
+  200: EmailTopicRecipientCheckResponse;
+};
+
+export type ValidateEmailTopicRecipientResponse =
+  ValidateEmailTopicRecipientResponses[keyof ValidateEmailTopicRecipientResponses];
 
 export type DeleteSuppressionData = {
   body?: never;
@@ -98570,13 +99991,13 @@ export type CreateEsimRecurringSubscriptionData = {
   body: EsimRecurringSubscriptionCreate;
   headers: {
     /**
-     * Workspace context for the request. Required for dashboard authentication and master keys. Workspace keys and access tokens already identify their workspace; send that workspace or omit the header. A different one is rejected.
-     */
-    "X-Workspace-Id"?: string;
-    /**
      * Required client-supplied deduplication key for this write. Reuse it for retries of the same intent. Successful results replay within the configured idempotency window (three hours by default); selected connected-app writes also replay uncertain-write conflicts. Use a new key only after confirming the prior result and beginning a different action.
      */
     "Idempotency-Key": string;
+    /**
+     * Workspace context for the request. Required for dashboard authentication and master keys. Workspace keys and access tokens already identify their workspace; send that workspace or omit the header. A different one is rejected.
+     */
+    "X-Workspace-Id"?: string;
     /**
      * Organization context for the request. Required for dashboard authentication. An API key or access token carries its own organization, so send either that organization or no header at all; a different one is rejected.
      */
@@ -98804,10 +100225,6 @@ export type CancelEsimRecurringSubscriptionData = {
   body?: never;
   headers?: {
     /**
-     * Workspace context for the request. Required for dashboard authentication and master keys. Workspace keys and access tokens already identify their workspace; send that workspace or omit the header. A different one is rejected.
-     */
-    "X-Workspace-Id"?: string;
-    /**
      * Client-supplied key. On operations supporting request deduplication, a retained
      * response is replayed for duplicate requests with the same key within the
      * idempotency window (3 hours by default). This protection requires a workspace,
@@ -98831,6 +100248,10 @@ export type CancelEsimRecurringSubscriptionData = {
      *
      */
     "Idempotency-Key"?: string;
+    /**
+     * Workspace context for the request. Required for dashboard authentication and master keys. Workspace keys and access tokens already identify their workspace; send that workspace or omit the header. A different one is rejected.
+     */
+    "X-Workspace-Id"?: string;
     /**
      * Organization context for the request. Required for dashboard authentication. An API key or access token carries its own organization, so send either that organization or no header at all; a different one is rejected.
      */
@@ -99880,7 +101301,7 @@ export type DeliverEsimCredentialsError =
 
 export type DeliverEsimCredentialsResponses = {
   /**
-   * The delivery was accepted. The returned id reappears on the `esim.credentials.delivered` or `esim.credentials.delivery_failed` event that settles this delivery.
+   * The delivery was accepted. Check List credential deliveries for the delivery outcome and any failure code.
    *
    */
   202: EsimCredentialsDelivery;
@@ -100337,7 +101758,7 @@ export type DeleteEsimPackageError =
 
 export type DeleteEsimPackageResponses = {
   /**
-   * Removal in progress. The returned package is in `removing`; it reaches `removed` once complete, confirmed by the esim.package.removed event.
+   * Removal in progress. The returned package is in `removing` and transitions to `removed` once complete.
    */
   202: EsimPackage;
 };
@@ -100579,7 +102000,7 @@ export type SuspendEsimError = SuspendEsimErrors[keyof SuspendEsimErrors];
 
 export type SuspendEsimResponses = {
   /**
-   * Suspension in progress. The returned eSIM is in `suspending`; confirmed by the esim.suspended event.
+   * Suspension in progress. The returned eSIM is in `suspending` and transitions to `suspended` when complete.
    */
   202: Esim;
 };
@@ -100678,7 +102099,7 @@ export type ResumeEsimError = ResumeEsimErrors[keyof ResumeEsimErrors];
 
 export type ResumeEsimResponses = {
   /**
-   * Resume in progress. The returned eSIM is in `resuming`; confirmed by the esim.resumed event.
+   * Resume in progress. The returned eSIM is in `resuming` and transitions to `active` (or `ready` if not yet activated) when complete, or returns to `suspended` if rejected.
    */
   202: Esim;
 };

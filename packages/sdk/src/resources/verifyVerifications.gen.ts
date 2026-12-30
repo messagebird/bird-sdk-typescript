@@ -13,7 +13,7 @@ export type VerifyVerificationsNextChannelParams = NonNullable<CreateVerificatio
 
 export class VerifyVerificationsResource extends Resource {
   /**
-   * List this workspace's verifications, newest first. Filter by phone number, status, last-used channel or creation time. Flash results include the caller prefix and suffix length when available. Verification codes are not returned.
+   * List this workspace's verifications, newest first. Filter by phone number, email, status, last-used channel or creation time. Flash results include the caller prefix and suffix length when available. Verification codes are not returned.
    *
    * @example Find Flash Calls for a recipient
    * // For an uncertain request at 10:00 UTC, include the preceding 120 seconds.
@@ -82,7 +82,7 @@ export class VerifyVerificationsResource extends Resource {
   }
 
   /**
-   * Advance an in-progress verification to its next channel and send a fresh passcode. Identify it with the same `to` recipient used to create it; no verification ID is required. This bypasses the resend cooldown, and earlier passcodes remain valid. `last_channel` identifies the most recent completed send. `422 NoNextChannel` means the plan is exhausted; create the verification again to resend on the current channel.
+   * Advance an in-progress verification to its next channel and send a fresh passcode. Identify it with the same `to` recipient used to create it; no verification ID is required. This bypasses the resend cooldown, and earlier passcodes remain valid. `last_channel` identifies the most recent completed send. `422 NoNextChannel` (`E13020`) means the plan is exhausted; create the verification again to resend on the current channel.
    *
    * @example Send the code again on the next channel
    * const verification = await bird.verify.verifications.nextChannel({

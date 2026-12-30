@@ -95,6 +95,7 @@ export type {
   EmailStatsByBounceCodeResponse,
   EmailStatsByComplaintTypeResponse,
   EmailStatsByBroadcastResponse,
+  EmailStatsUnsubscribesResponse,
   // per-method query params
   EmailStatsSummaryQuery,
   EmailStatsDailyQuery,
@@ -113,7 +114,16 @@ export type {
   EmailStatsByBounceCodeQuery,
   EmailStatsByComplaintTypeQuery,
   EmailStatsByBroadcastQuery,
+  EmailStatsUnsubscribesQuery,
 } from "./resources/emailStats.gen.js";
+export type {
+  EmailTopic,
+  EmailTopicRecipientCheckResponse,
+  EmailTopicsListQuery,
+  EmailTopicsCreateParams,
+  EmailTopicsUpdateParams,
+  EmailTopicsValidateRecipientParams,
+} from "./resources/emailTopics.gen.js";
 export type {
   SmsSendParams,
   SmsSendBatchParams,
@@ -290,6 +300,10 @@ export type {
   WhatsappNumbersListQuery,
   WhatsappNumbersUpdateParams,
 } from "./resources/whatsappNumbers.gen.js";
+export type {
+  WhatsAppNumberCalling,
+  WhatsappNumbersCallingUpdateParams,
+} from "./resources/whatsappNumbersCalling.gen.js";
 export type { WhatsAppNumberProfile } from "./resources/whatsappNumbersProfile.gen.js";
 export type {
   WhatsappGroupsCreateParams,
@@ -649,6 +663,7 @@ export {
   WhatsAppBusinessPortfolioMarketingMessagesStatus,
   WhatsAppBusinessVerificationStatus,
   WhatsAppBusinessVertical,
+  WhatsAppCallPermissionResponse,
   WhatsAppConversationControl,
   WhatsAppConversationEventType,
   WhatsAppDisplayNameStatus,
@@ -777,6 +792,7 @@ export type {
   WhatsAppBusinessPortfolioMarketingMessagesStatusValue,
   WhatsAppBusinessVerificationStatusValue,
   WhatsAppBusinessVerticalValue,
+  WhatsAppCallPermissionResponseValue,
   WhatsAppConversationControlValue,
   WhatsAppConversationEventTypeValue,
   WhatsAppDisplayNameStatusValue,
@@ -1160,10 +1176,12 @@ export type {
 } from "./generated/types.gen.js";
 
 export type {
+  EmailInboxInsightsSeedTest,
   EmailInboxInsightsSeedTestCoverage,
   EmailInboxInsightsSeedTestRegistration,
   EmailInboxInsightsSeedTests,
   EmailInboxInsightsSeedTestsCreateParams,
+  EmailInboxInsightsSeedTestsGetQuery,
   EmailInboxInsightsSeedTestsListQuery,
   EmailInboxInsightsSeedTestsPreviewQuery,
 } from "./resources/emailInboxInsightsSeedTests.gen.js";

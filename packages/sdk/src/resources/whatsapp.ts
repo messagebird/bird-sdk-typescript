@@ -82,7 +82,8 @@ export class WhatsappResource extends WhatsappResourceBase {
    * free-form `text`, `image`, `video`, `audio`, `sticker`, `document`,
    * `location`, `contact_cards` or `interactive` — the last being the arm that
    * gives the recipient something to tap: reply buttons, a list menu, a link
-   * button, media cards, or a request for their location or contact details.
+   * button, media cards, a call button, or a request for their location,
+   * contact details or permission to call.
    * `contact_cards` sends up to five contact cards: a card's `name` needs
    * `formatted_name` plus at least one other part, and a `phone_number` in
    * E.164 earns the card a button that opens a chat. Set

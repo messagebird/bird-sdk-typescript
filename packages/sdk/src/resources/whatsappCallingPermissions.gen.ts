@@ -9,7 +9,7 @@ export type WhatsappCallingPermissionsListQuery = NonNullable<ListWhatsAppCallin
 
 export class WhatsappCallingPermissionsResource extends Resource {
   /**
-   * List the contacts who currently let one of your WhatsApp numbers call them, newest first, as a cursor page. Filter by your number with `from` and by the contact's phone number or BSUID with `to`, or find the permission a request produced with `request_message_id`. A rejected, withdrawn or expired permission is not listed.
+   * List the contacts who currently let one of your WhatsApp numbers call them, newest first, as a cursor page. Filter by your number with `from` and by the contact's phone number or BSUID with `to`, or find the permission a request produced with `request_message_id`. An empty page for `request_message_id` does not mean consent is absent, because an acceptance can be recorded without its request ID: check `from` and `to` together before you conclude that. A rejected, withdrawn or expired permission is not listed.
    *
    * @example Check whether a contact agreed to your calls
    * // A live permission means the contact agreed to calls from that number. An empty page

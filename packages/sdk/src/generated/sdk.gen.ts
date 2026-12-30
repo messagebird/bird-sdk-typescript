@@ -16,6 +16,9 @@ import type {
   ArchiveContactPropertyData,
   ArchiveContactPropertyErrors,
   ArchiveContactPropertyResponses,
+  ArchiveEmailTopicData,
+  ArchiveEmailTopicErrors,
+  ArchiveEmailTopicResponses,
   AssignAudienceContactsData,
   AssignAudienceContactsErrors,
   AssignAudienceContactsResponses,
@@ -133,6 +136,9 @@ import type {
   CreateEmailTemplateData,
   CreateEmailTemplateErrors,
   CreateEmailTemplateResponses,
+  CreateEmailTopicData,
+  CreateEmailTopicErrors,
+  CreateEmailTopicResponses,
   CreateEsimAssignmentData,
   CreateEsimAssignmentErrors,
   CreateEsimAssignmentResponses,
@@ -679,6 +685,9 @@ import type {
   GetEmailInboxInsightsSeedTestCoverageData,
   GetEmailInboxInsightsSeedTestCoverageErrors,
   GetEmailInboxInsightsSeedTestCoverageResponses,
+  GetEmailInboxInsightsSeedTestData,
+  GetEmailInboxInsightsSeedTestErrors,
+  GetEmailInboxInsightsSeedTestResponses,
   GetEmailInboxInsightsSeedTestsData,
   GetEmailInboxInsightsSeedTestsErrors,
   GetEmailInboxInsightsSeedTestsResponses,
@@ -745,6 +754,9 @@ import type {
   GetEmailStatsSummaryData,
   GetEmailStatsSummaryErrors,
   GetEmailStatsSummaryResponses,
+  GetEmailStatsUnsubscribesData,
+  GetEmailStatsUnsubscribesErrors,
+  GetEmailStatsUnsubscribesResponses,
   GetEmailTemplateData,
   GetEmailTemplateErrors,
   GetEmailTemplateLanguageData,
@@ -769,6 +781,9 @@ import type {
   GetEmailThreadMessageErrors,
   GetEmailThreadMessageResponses,
   GetEmailThreadResponses,
+  GetEmailTopicData,
+  GetEmailTopicErrors,
+  GetEmailTopicResponses,
   GetEsimAssignmentData,
   GetEsimAssignmentErrors,
   GetEsimAssignmentResponses,
@@ -1009,6 +1024,9 @@ import type {
   GetWhatsAppMessageMediaData,
   GetWhatsAppMessageMediaErrors,
   GetWhatsAppMessageResponses,
+  GetWhatsAppNumberCallingData,
+  GetWhatsAppNumberCallingErrors,
+  GetWhatsAppNumberCallingResponses,
   GetWhatsAppNumberData,
   GetWhatsAppNumberErrors,
   GetWhatsAppNumberProfileData,
@@ -1270,6 +1288,9 @@ import type {
   ListEmailThreadsData,
   ListEmailThreadsErrors,
   ListEmailThreadsResponses,
+  ListEmailTopicsData,
+  ListEmailTopicsErrors,
+  ListEmailTopicsResponses,
   ListEsimCompatibleOffersData,
   ListEsimCompatibleOffersErrors,
   ListEsimCompatibleOffersResponses,
@@ -1504,6 +1525,9 @@ import type {
   RestoreEmailThreadData,
   RestoreEmailThreadErrors,
   RestoreEmailThreadResponses,
+  RestoreEmailTopicData,
+  RestoreEmailTopicErrors,
+  RestoreEmailTopicResponses,
   RestoreMailboxData,
   RestoreMailboxErrors,
   RestoreMailboxResponses,
@@ -1636,6 +1660,9 @@ import type {
   UpdateEmailThreadData,
   UpdateEmailThreadErrors,
   UpdateEmailThreadResponses,
+  UpdateEmailTopicData,
+  UpdateEmailTopicErrors,
+  UpdateEmailTopicResponses,
   UpdateEsimData,
   UpdateEsimErrors,
   UpdateEsimResponses,
@@ -1699,6 +1726,9 @@ import type {
   UpdateWhatsAppKeywordRuleData,
   UpdateWhatsAppKeywordRuleErrors,
   UpdateWhatsAppKeywordRuleResponses,
+  UpdateWhatsAppNumberCallingData,
+  UpdateWhatsAppNumberCallingErrors,
+  UpdateWhatsAppNumberCallingResponses,
   UpdateWhatsAppNumberData,
   UpdateWhatsAppNumberErrors,
   UpdateWhatsAppNumberResponses,
@@ -1735,6 +1765,9 @@ import type {
   ValidateEmailBroadcastData,
   ValidateEmailBroadcastErrors,
   ValidateEmailBroadcastResponses,
+  ValidateEmailTopicRecipientData,
+  ValidateEmailTopicRecipientErrors,
+  ValidateEmailTopicRecipientResponses,
   VerifyDomainData,
   VerifyDomainErrors,
   VerifyDomainResponses,
@@ -1779,14 +1812,7 @@ export const getCurrentWorkspace = <ThrowOnError extends boolean = false>(
     GetCurrentWorkspaceErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/workspace",
     ...options,
   });
@@ -1821,14 +1847,7 @@ export const listWorkspaceRateLimits = <ThrowOnError extends boolean = false>(
     ListWorkspaceRateLimitsErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/workspace/rate-limits",
     ...options,
   });
@@ -1859,14 +1878,7 @@ export const listWorkspaceQuotas = <ThrowOnError extends boolean = false>(
     ListWorkspaceQuotasErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/workspace/quotas",
     ...options,
   });
@@ -1884,14 +1896,7 @@ export const listWorkspaces = <ThrowOnError extends boolean = false>(
     ListWorkspacesErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/organization/workspaces",
     ...options,
   });
@@ -1913,14 +1918,7 @@ export const createWorkspace = <ThrowOnError extends boolean = false>(
     CreateWorkspaceErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/organization/workspaces",
     ...options,
     headers: {
@@ -1949,14 +1947,7 @@ export const deleteOrganizationWorkspace = <
     DeleteOrganizationWorkspaceErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/organization/workspaces/{workspace_id}",
     ...options,
   });
@@ -1978,14 +1969,7 @@ export const getOrganizationWorkspace = <ThrowOnError extends boolean = false>(
     GetOrganizationWorkspaceErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/organization/workspaces/{workspace_id}",
     ...options,
   });
@@ -2009,14 +1993,7 @@ export const updateOrganizationWorkspace = <
     UpdateOrganizationWorkspaceErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/organization/workspaces/{workspace_id}",
     ...options,
     headers: {
@@ -2065,14 +2042,7 @@ export const createOrganizationWorkspaceWhatsAppNumber = <
     CreateOrganizationWorkspaceWhatsAppNumberErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/organization/workspaces/{workspace_id}/whatsapp/numbers",
     ...options,
     headers: {
@@ -2102,11 +2072,6 @@ export const publishRealtimeAppEvent = <ThrowOnError extends boolean = false>(
       { scheme: "bearer", type: "http" },
       { name: "X-Realtime-Key", type: "apiKey" },
       { name: "X-Realtime-Secret", type: "apiKey" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
     ],
     url: "/v1/realtime/apps/{realtime_app_id}/events",
     ...options,
@@ -2137,11 +2102,6 @@ export const publishRealtimeAppBatch = <ThrowOnError extends boolean = false>(
       { scheme: "bearer", type: "http" },
       { name: "X-Realtime-Key", type: "apiKey" },
       { name: "X-Realtime-Secret", type: "apiKey" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
     ],
     url: "/v1/realtime/apps/{realtime_app_id}/batch-events",
     ...options,
@@ -2172,11 +2132,6 @@ export const listRealtimeAppChannels = <ThrowOnError extends boolean = false>(
       { scheme: "bearer", type: "http" },
       { name: "X-Realtime-Key", type: "apiKey" },
       { name: "X-Realtime-Secret", type: "apiKey" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
     ],
     url: "/v1/realtime/apps/{realtime_app_id}/channels",
     ...options,
@@ -2203,11 +2158,6 @@ export const getRealtimeAppChannel = <ThrowOnError extends boolean = false>(
       { scheme: "bearer", type: "http" },
       { name: "X-Realtime-Key", type: "apiKey" },
       { name: "X-Realtime-Secret", type: "apiKey" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
     ],
     url: "/v1/realtime/apps/{realtime_app_id}/channels/{channel_name}",
     ...options,
@@ -2236,11 +2186,6 @@ export const listRealtimeAppChannelMembers = <
       { scheme: "bearer", type: "http" },
       { name: "X-Realtime-Key", type: "apiKey" },
       { name: "X-Realtime-Secret", type: "apiKey" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
     ],
     url: "/v1/realtime/apps/{realtime_app_id}/channels/{channel_name}/members",
     ...options,
@@ -2269,11 +2214,6 @@ export const disconnectRealtimeAppMember = <
       { scheme: "bearer", type: "http" },
       { name: "X-Realtime-Key", type: "apiKey" },
       { name: "X-Realtime-Secret", type: "apiKey" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
     ],
     url: "/v1/realtime/apps/{realtime_app_id}/members/{member_id}/disconnect",
     ...options,
@@ -2308,11 +2248,6 @@ export const sendRealtimeAppMemberEvent = <
       { scheme: "bearer", type: "http" },
       { name: "X-Realtime-Key", type: "apiKey" },
       { name: "X-Realtime-Secret", type: "apiKey" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
     ],
     url: "/v1/realtime/apps/{realtime_app_id}/members/{member_id}/events",
     ...options,
@@ -2350,14 +2285,7 @@ export const listEmailMessages = <ThrowOnError extends boolean = false>(
     ListEmailMessagesErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/messages",
     ...options,
   });
@@ -2407,14 +2335,7 @@ export const createEmailMessage = <ThrowOnError extends boolean = false>(
     CreateEmailMessageErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/messages",
     ...options,
     headers: {
@@ -2464,14 +2385,7 @@ export const createEmailMessageBatch = <ThrowOnError extends boolean = false>(
     CreateEmailMessageBatchErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/batches",
     ...options,
     headers: {
@@ -2498,14 +2412,7 @@ export const getEmailMessage = <ThrowOnError extends boolean = false>(
     GetEmailMessageErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/messages/{message_id}",
     ...options,
   });
@@ -2528,14 +2435,7 @@ export const cancelEmailMessage = <ThrowOnError extends boolean = false>(
     CancelEmailMessageErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/messages/{message_id}/cancel",
     ...options,
   });
@@ -2572,14 +2472,7 @@ export const listEmailMessageRecipients = <
     ListEmailMessageRecipientsErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/messages/{message_id}/recipients",
     ...options,
   });
@@ -2602,14 +2495,7 @@ export const getEmailMessageContent = <ThrowOnError extends boolean = false>(
     GetEmailMessageContentErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/messages/{message_id}/content",
     ...options,
   });
@@ -2632,14 +2518,7 @@ export const listEmailBroadcasts = <ThrowOnError extends boolean = false>(
     ListEmailBroadcastsErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/broadcasts",
     ...options,
   });
@@ -2685,14 +2564,7 @@ export const createEmailBroadcast = <ThrowOnError extends boolean = false>(
     CreateEmailBroadcastErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/broadcasts",
     ...options,
     headers: {
@@ -2719,14 +2591,7 @@ export const deleteEmailBroadcast = <ThrowOnError extends boolean = false>(
     DeleteEmailBroadcastErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/broadcasts/{broadcast_id}",
     ...options,
   });
@@ -2751,14 +2616,7 @@ export const getEmailBroadcast = <ThrowOnError extends boolean = false>(
     GetEmailBroadcastErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/broadcasts/{broadcast_id}",
     ...options,
   });
@@ -2783,14 +2641,7 @@ export const updateEmailBroadcast = <ThrowOnError extends boolean = false>(
     UpdateEmailBroadcastErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/broadcasts/{broadcast_id}",
     ...options,
     headers: {
@@ -2827,14 +2678,7 @@ export const getEmailBroadcastCounts = <ThrowOnError extends boolean = false>(
     GetEmailBroadcastCountsErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/broadcasts/{broadcast_id}/counts",
     ...options,
   });
@@ -2877,14 +2721,7 @@ export const getEmailBroadcastSendQuota = <
     GetEmailBroadcastSendQuotaErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/broadcasts/{broadcast_id}/send-quota",
     ...options,
   });
@@ -2913,14 +2750,7 @@ export const listEmailBroadcastRecipients = <
     ListEmailBroadcastRecipientsErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/broadcasts/{broadcast_id}/recipients",
     ...options,
   });
@@ -2943,14 +2773,7 @@ export const listEmailBroadcastEvents = <ThrowOnError extends boolean = false>(
     ListEmailBroadcastEventsErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/broadcasts/{broadcast_id}/events",
     ...options,
   });
@@ -2975,14 +2798,7 @@ export const listEmailBroadcastClickedLinks = <
     ListEmailBroadcastClickedLinksErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/broadcasts/{broadcast_id}/clicked-links",
     ...options,
   });
@@ -3004,14 +2820,7 @@ export const validateEmailBroadcast = <ThrowOnError extends boolean = false>(
     ValidateEmailBroadcastErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/broadcasts/{broadcast_id}/validate",
     ...options,
     headers: {
@@ -3037,14 +2846,7 @@ export const previewEmailBroadcast = <ThrowOnError extends boolean = false>(
     PreviewEmailBroadcastErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/broadcasts/{broadcast_id}/preview",
     ...options,
     headers: {
@@ -3070,14 +2872,7 @@ export const sendEmailBroadcastTest = <ThrowOnError extends boolean = false>(
     SendEmailBroadcastTestErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/broadcasts/{broadcast_id}/test",
     ...options,
     headers: {
@@ -3131,14 +2926,7 @@ export const sendEmailBroadcast = <ThrowOnError extends boolean = false>(
     SendEmailBroadcastErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/broadcasts/{broadcast_id}/send",
     ...options,
     headers: {
@@ -3167,14 +2955,7 @@ export const cancelEmailBroadcast = <ThrowOnError extends boolean = false>(
     CancelEmailBroadcastErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/broadcasts/{broadcast_id}/cancel",
     ...options,
   });
@@ -3201,14 +2982,7 @@ export const resumeEmailBroadcast = <ThrowOnError extends boolean = false>(
     ResumeEmailBroadcastErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/broadcasts/{broadcast_id}/resume",
     ...options,
     headers: {
@@ -3239,14 +3013,7 @@ export const listLabels = <ThrowOnError extends boolean = false>(
     ListLabelsErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/labels",
     ...options,
   });
@@ -3271,14 +3038,7 @@ export const createLabel = <ThrowOnError extends boolean = false>(
     CreateLabelErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/labels",
     ...options,
     headers: {
@@ -3304,14 +3064,7 @@ export const deleteLabel = <ThrowOnError extends boolean = false>(
     DeleteLabelErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/labels/{label_id}",
     ...options,
   });
@@ -3330,14 +3083,7 @@ export const getLabel = <ThrowOnError extends boolean = false>(
     GetLabelErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/labels/{label_id}",
     ...options,
   });
@@ -3358,14 +3104,7 @@ export const updateLabel = <ThrowOnError extends boolean = false>(
     UpdateLabelErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/labels/{label_id}",
     ...options,
     headers: {
@@ -3388,14 +3127,7 @@ export const listContacts = <ThrowOnError extends boolean = false>(
     ListContactsErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/contacts",
     ...options,
   });
@@ -3418,14 +3150,7 @@ export const createContact = <ThrowOnError extends boolean = false>(
     CreateContactErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/contacts",
     ...options,
     headers: {
@@ -3456,14 +3181,7 @@ export const createContactBatch = <ThrowOnError extends boolean = false>(
     CreateContactBatchErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/contacts/batch",
     ...options,
     headers: {
@@ -3486,14 +3204,7 @@ export const deleteContact = <ThrowOnError extends boolean = false>(
     DeleteContactErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/contacts/{contact_id}",
     ...options,
   });
@@ -3512,14 +3223,7 @@ export const getContact = <ThrowOnError extends boolean = false>(
     GetContactErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/contacts/{contact_id}",
     ...options,
   });
@@ -3540,14 +3244,7 @@ export const updateContact = <ThrowOnError extends boolean = false>(
     UpdateContactErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/contacts/{contact_id}",
     ...options,
     headers: {
@@ -3576,14 +3273,7 @@ export const listContactPreferences = <ThrowOnError extends boolean = false>(
     ListContactPreferencesErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/contacts/{contact_id}/preferences",
     ...options,
   });
@@ -3608,14 +3298,7 @@ export const listPreferences = <ThrowOnError extends boolean = false>(
     ListPreferencesErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/preferences",
     ...options,
   });
@@ -3642,14 +3325,7 @@ export const createPreference = <ThrowOnError extends boolean = false>(
     CreatePreferenceErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/preferences",
     ...options,
     headers: {
@@ -3680,14 +3356,7 @@ export const deletePreference = <ThrowOnError extends boolean = false>(
     DeletePreferenceErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/preferences/{preference_id}",
     ...options,
   });
@@ -3706,14 +3375,7 @@ export const getPreference = <ThrowOnError extends boolean = false>(
     GetPreferenceErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/preferences/{preference_id}",
     ...options,
   });
@@ -3736,14 +3398,7 @@ export const listContactProperties = <ThrowOnError extends boolean = false>(
     ListContactPropertiesErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/contact-properties",
     ...options,
   });
@@ -3768,14 +3423,7 @@ export const createContactProperty = <ThrowOnError extends boolean = false>(
     CreateContactPropertyErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/contact-properties",
     ...options,
     headers: {
@@ -3802,14 +3450,7 @@ export const getContactProperty = <ThrowOnError extends boolean = false>(
     GetContactPropertyErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/contact-properties/{property_id}",
     ...options,
   });
@@ -3832,14 +3473,7 @@ export const updateContactProperty = <ThrowOnError extends boolean = false>(
     UpdateContactPropertyErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/contact-properties/{property_id}",
     ...options,
     headers: {
@@ -3872,14 +3506,7 @@ export const archiveContactProperty = <ThrowOnError extends boolean = false>(
     ArchiveContactPropertyErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/contact-properties/{property_id}/archive",
     ...options,
   });
@@ -3902,14 +3529,7 @@ export const unarchiveContactProperty = <ThrowOnError extends boolean = false>(
     UnarchiveContactPropertyErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/contact-properties/{property_id}/unarchive",
     ...options,
   });
@@ -3928,14 +3548,7 @@ export const listAudiences = <ThrowOnError extends boolean = false>(
     ListAudiencesErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/audiences",
     ...options,
   });
@@ -3954,14 +3567,7 @@ export const createAudience = <ThrowOnError extends boolean = false>(
     CreateAudienceErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/audiences",
     ...options,
     headers: {
@@ -3984,14 +3590,7 @@ export const deleteAudience = <ThrowOnError extends boolean = false>(
     DeleteAudienceErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/audiences/{audience_id}",
     ...options,
   });
@@ -4010,14 +3609,7 @@ export const getAudience = <ThrowOnError extends boolean = false>(
     GetAudienceErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/audiences/{audience_id}",
     ...options,
   });
@@ -4036,14 +3628,7 @@ export const updateAudience = <ThrowOnError extends boolean = false>(
     UpdateAudienceErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/audiences/{audience_id}",
     ...options,
     headers: {
@@ -4072,14 +3657,7 @@ export const getAudienceMembership = <ThrowOnError extends boolean = false>(
     GetAudienceMembershipErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/audiences/{audience_id}/membership",
     ...options,
   });
@@ -4108,14 +3686,7 @@ export const getAudienceMembershipStatistics = <
     GetAudienceMembershipStatisticsErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/audiences/{audience_id}/membership-statistics",
     ...options,
   });
@@ -4138,14 +3709,7 @@ export const listAudienceContacts = <ThrowOnError extends boolean = false>(
     ListAudienceContactsErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/audiences/{audience_id}/contacts",
     ...options,
   });
@@ -4168,14 +3732,7 @@ export const assignAudienceContacts = <ThrowOnError extends boolean = false>(
     AssignAudienceContactsErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/audiences/{audience_id}/contacts",
     ...options,
     headers: {
@@ -4202,14 +3759,7 @@ export const unassignAudienceContacts = <ThrowOnError extends boolean = false>(
     UnassignAudienceContactsErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/audiences/{audience_id}/contacts/remove",
     ...options,
     headers: {
@@ -4236,14 +3786,7 @@ export const unassignAudienceContact = <ThrowOnError extends boolean = false>(
     UnassignAudienceContactErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/audiences/{audience_id}/contacts/{contact_id}",
     ...options,
   });
@@ -4276,14 +3819,7 @@ export const listSmsMessages = <ThrowOnError extends boolean = false>(
     ListSmsMessagesErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/sms/messages",
     ...options,
   });
@@ -4330,14 +3866,7 @@ export const createSmsMessage = <ThrowOnError extends boolean = false>(
     CreateSmsMessageErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/sms/messages",
     ...options,
     headers: {
@@ -4382,14 +3911,7 @@ export const createSmsMessageBatch = <ThrowOnError extends boolean = false>(
     CreateSmsMessageBatchErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/sms/batches",
     ...options,
     headers: {
@@ -4412,14 +3934,7 @@ export const getSmsMessage = <ThrowOnError extends boolean = false>(
     GetSmsMessageErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/sms/messages/{message_id}",
     ...options,
   });
@@ -4441,14 +3956,7 @@ export const listSmsMessageEvents = <ThrowOnError extends boolean = false>(
     ListSmsMessageEventsErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/sms/messages/{message_id}/events",
     ...options,
   });
@@ -4486,14 +3994,7 @@ export const getSmsMessageMedia = <ThrowOnError extends boolean = false>(
     GetSmsMessageMediaErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/sms/messages/{message_id}/media/{media_id}",
     ...options,
   });
@@ -4522,14 +4023,7 @@ export const listSmsTemplates = <ThrowOnError extends boolean = false>(
     ListSmsTemplatesErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/sms/templates",
     ...options,
   });
@@ -4548,14 +4042,7 @@ export const getSmsTemplate = <ThrowOnError extends boolean = false>(
     GetSmsTemplateErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/sms/templates/{template_ref}",
     ...options,
   });
@@ -4578,14 +4065,7 @@ export const listSmsTemplateVersions = <ThrowOnError extends boolean = false>(
     ListSmsTemplateVersionsErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/sms/templates/{template_ref}/versions",
     ...options,
   });
@@ -4608,14 +4088,7 @@ export const getSmsTemplateVersion = <ThrowOnError extends boolean = false>(
     GetSmsTemplateVersionErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/sms/templates/{template_ref}/versions/{version_id}",
     ...options,
   });
@@ -4640,14 +4113,7 @@ export const listSmsTemplateVersionLanguages = <
     ListSmsTemplateVersionLanguagesErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/sms/templates/{template_ref}/versions/{version_id}/languages",
     ...options,
   });
@@ -4672,14 +4138,7 @@ export const getSmsTemplateVersionLanguage = <
     GetSmsTemplateVersionLanguageErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/sms/templates/{template_ref}/versions/{version_id}/languages/{language}",
     ...options,
   });
@@ -4706,14 +4165,7 @@ export const listSmsSuppressions = <ThrowOnError extends boolean = false>(
     ListSmsSuppressionsErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/sms/suppressions",
     ...options,
   });
@@ -4738,14 +4190,7 @@ export const createSmsSuppression = <ThrowOnError extends boolean = false>(
     CreateSmsSuppressionErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/sms/suppressions",
     ...options,
     headers: {
@@ -4776,14 +4221,7 @@ export const deleteSmsSuppression = <ThrowOnError extends boolean = false>(
     DeleteSmsSuppressionErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/sms/suppressions/{suppression_id}",
     ...options,
   });
@@ -4808,14 +4246,7 @@ export const getSmsSuppression = <ThrowOnError extends boolean = false>(
     GetSmsSuppressionErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/sms/suppressions/{suppression_id}",
     ...options,
   });
@@ -4842,14 +4273,7 @@ export const listSmsKeywordRules = <ThrowOnError extends boolean = false>(
     ListSmsKeywordRulesErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/sms/keyword-rules",
     ...options,
   });
@@ -4874,14 +4298,7 @@ export const createSmsKeywordRule = <ThrowOnError extends boolean = false>(
     CreateSmsKeywordRuleErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/sms/keyword-rules",
     ...options,
     headers: {
@@ -4908,14 +4325,7 @@ export const deleteSmsKeywordRule = <ThrowOnError extends boolean = false>(
     DeleteSmsKeywordRuleErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/sms/keyword-rules/{id}",
     ...options,
   });
@@ -4939,14 +4349,7 @@ export const getSmsKeywordRule = <ThrowOnError extends boolean = false>(
     GetSmsKeywordRuleErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/sms/keyword-rules/{id}",
     ...options,
   });
@@ -4974,14 +4377,7 @@ export const updateSmsKeywordRule = <ThrowOnError extends boolean = false>(
     UpdateSmsKeywordRuleErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/sms/keyword-rules/{id}",
     ...options,
     headers: {
@@ -5008,14 +4404,7 @@ export const listComplianceIdentities = <ThrowOnError extends boolean = false>(
     ListComplianceIdentitiesErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/compliance/identities",
     ...options,
   });
@@ -5047,14 +4436,7 @@ export const createComplianceIdentity = <ThrowOnError extends boolean = false>(
     CreateComplianceIdentityErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/compliance/identities",
     ...options,
     headers: {
@@ -5085,14 +4467,7 @@ export const deleteComplianceIdentity = <ThrowOnError extends boolean = false>(
     DeleteComplianceIdentityErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/compliance/identities/{identity_id}",
     ...options,
   });
@@ -5115,14 +4490,7 @@ export const getComplianceIdentity = <ThrowOnError extends boolean = false>(
     GetComplianceIdentityErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/compliance/identities/{identity_id}",
     ...options,
   });
@@ -5153,14 +4521,7 @@ export const updateComplianceIdentity = <ThrowOnError extends boolean = false>(
     UpdateComplianceIdentityErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/compliance/identities/{identity_id}",
     ...options,
     headers: {
@@ -5187,14 +4548,7 @@ export const listComplianceAttachments = <ThrowOnError extends boolean = false>(
     ListComplianceAttachmentsErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/compliance/attachments",
     ...options,
   });
@@ -5241,14 +4595,7 @@ export const createComplianceAttachment = <
     ThrowOnError
   >({
     ...formDataBodySerializer,
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/compliance/attachments",
     ...options,
     headers: {
@@ -5277,14 +4624,7 @@ export const deleteComplianceAttachment = <
     DeleteComplianceAttachmentErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/compliance/attachments/{attachment_id}",
     ...options,
   });
@@ -5307,14 +4647,7 @@ export const getComplianceAttachment = <ThrowOnError extends boolean = false>(
     GetComplianceAttachmentErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/compliance/attachments/{attachment_id}",
     ...options,
   });
@@ -5478,14 +4811,7 @@ export const listAssets = <ThrowOnError extends boolean = false>(
     ListAssetsErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/assets",
     ...options,
   });
@@ -5504,14 +4830,7 @@ export const deleteAsset = <ThrowOnError extends boolean = false>(
     DeleteAssetErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/assets/{asset_id}",
     ...options,
   });
@@ -5530,14 +4849,7 @@ export const getAsset = <ThrowOnError extends boolean = false>(
     GetAssetErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/assets/{asset_id}",
     ...options,
   });
@@ -5556,14 +4868,7 @@ export const updateAsset = <ThrowOnError extends boolean = false>(
     UpdateAssetErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/assets/{asset_id}",
     ...options,
     headers: {
@@ -5600,14 +4905,7 @@ export const listAssetReferences = <ThrowOnError extends boolean = false>(
     ListAssetReferencesErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/assets/{asset_id}/references",
     ...options,
   });
@@ -5638,14 +4936,7 @@ export const listAssetFolders = <ThrowOnError extends boolean = false>(
     ListAssetFoldersErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/asset-folders",
     ...options,
   });
@@ -5676,14 +4967,7 @@ export const createAssetFolder = <ThrowOnError extends boolean = false>(
     CreateAssetFolderErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/asset-folders",
     ...options,
     headers: {
@@ -5715,14 +4999,7 @@ export const deleteAssetFolder = <ThrowOnError extends boolean = false>(
     DeleteAssetFolderErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/asset-folders/{folder_id}",
     ...options,
   });
@@ -5741,14 +5018,7 @@ export const getAssetFolder = <ThrowOnError extends boolean = false>(
     GetAssetFolderErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/asset-folders/{folder_id}",
     ...options,
   });
@@ -5777,14 +5047,7 @@ export const updateAssetFolder = <ThrowOnError extends boolean = false>(
     UpdateAssetFolderErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/asset-folders/{folder_id}",
     ...options,
     headers: {
@@ -5838,14 +5101,7 @@ export const getWorkspaceComplianceRequirements = <
     GetWorkspaceComplianceRequirementsErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/compliance/requirements",
     ...options,
   });
@@ -5870,14 +5126,7 @@ export const getComplianceDocumentTemplate = <
     GetComplianceDocumentTemplateErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/compliance/document-templates/{template_id}",
     ...options,
   });
@@ -5929,14 +5178,7 @@ export const createWorkspaceComplianceSubmission = <
     CreateWorkspaceComplianceSubmissionErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/compliance/submissions",
     ...options,
     headers: {
@@ -5967,14 +5209,7 @@ export const getWorkspaceComplianceSubmission = <
     GetWorkspaceComplianceSubmissionErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/compliance/submissions/{submission_id}",
     ...options,
   });
@@ -6022,14 +5257,7 @@ export const updateWorkspaceComplianceSubmission = <
     UpdateWorkspaceComplianceSubmissionErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/compliance/submissions/{submission_id}/resupply",
     ...options,
     headers: {
@@ -6066,14 +5294,7 @@ export const sendWorkspaceComplianceSubmissionContactConfirmation = <
     SendWorkspaceComplianceSubmissionContactConfirmationErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/compliance/submissions/{submission_id}/contact-confirmation",
     ...options,
   });
@@ -6100,14 +5321,7 @@ export const getSmsStatsSummary = <ThrowOnError extends boolean = false>(
     GetSmsStatsSummaryErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/sms/stats/summary",
     ...options,
   });
@@ -6134,14 +5348,7 @@ export const getSmsStatsDaily = <ThrowOnError extends boolean = false>(
     GetSmsStatsDailyErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/sms/stats/daily",
     ...options,
   });
@@ -6168,14 +5375,7 @@ export const getSmsStatsHourly = <ThrowOnError extends boolean = false>(
     GetSmsStatsHourlyErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/sms/stats/hourly",
     ...options,
   });
@@ -6202,14 +5402,7 @@ export const getSmsStatsByOriginator = <ThrowOnError extends boolean = false>(
     GetSmsStatsByOriginatorErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/sms/stats/originators",
     ...options,
   });
@@ -6236,14 +5429,7 @@ export const getSmsStatsByCountry = <ThrowOnError extends boolean = false>(
     GetSmsStatsByCountryErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/sms/stats/countries",
     ...options,
   });
@@ -6270,14 +5456,7 @@ export const getSmsStatsByCategory = <ThrowOnError extends boolean = false>(
     GetSmsStatsByCategoryErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/sms/stats/categories",
     ...options,
   });
@@ -6299,14 +5478,7 @@ export const getSmsStatsByContentType = <ThrowOnError extends boolean = false>(
     GetSmsStatsByContentTypeErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/sms/stats/content-types",
     ...options,
   });
@@ -6331,14 +5503,7 @@ export const getSmsStatsByErrorCode = <ThrowOnError extends boolean = false>(
     GetSmsStatsByErrorCodeErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/sms/stats/error-codes",
     ...options,
   });
@@ -6365,14 +5530,7 @@ export const getSmsStatsByCarrier = <ThrowOnError extends boolean = false>(
     GetSmsStatsByCarrierErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/sms/stats/carriers",
     ...options,
   });
@@ -6399,14 +5557,7 @@ export const getSmsStatsByTag = <ThrowOnError extends boolean = false>(
     GetSmsStatsByTagErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/sms/stats/tags",
     ...options,
   });
@@ -6433,14 +5584,7 @@ export const getSmsStatsByCostCenter = <ThrowOnError extends boolean = false>(
     GetSmsStatsByCostCenterErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/sms/stats/cost-centers",
     ...options,
   });
@@ -6467,14 +5611,7 @@ export const getSmsStatsByStatus = <ThrowOnError extends boolean = false>(
     GetSmsStatsByStatusErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/sms/stats/statuses",
     ...options,
   });
@@ -6501,14 +5638,7 @@ export const getSmsInboundStatsSummary = <ThrowOnError extends boolean = false>(
     GetSmsInboundStatsSummaryErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/sms/stats/inbound/summary",
     ...options,
   });
@@ -6535,14 +5665,7 @@ export const getSmsInboundStatsDaily = <ThrowOnError extends boolean = false>(
     GetSmsInboundStatsDailyErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/sms/stats/inbound/daily",
     ...options,
   });
@@ -6569,14 +5692,7 @@ export const getSmsInboundStatsHourly = <ThrowOnError extends boolean = false>(
     GetSmsInboundStatsHourlyErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/sms/stats/inbound/hourly",
     ...options,
   });
@@ -6603,14 +5719,7 @@ export const getSmsInboundStatsByCountry = <
     GetSmsInboundStatsByCountryErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/sms/stats/inbound/countries",
     ...options,
   });
@@ -6634,14 +5743,7 @@ export const getSmsInboundStatsByContentType = <
     GetSmsInboundStatsByContentTypeErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/sms/stats/inbound/content-types",
     ...options,
   });
@@ -6670,14 +5772,7 @@ export const getSmsInboundStatsByOperator = <
     GetSmsInboundStatsByOperatorErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/sms/stats/inbound/operators",
     ...options,
   });
@@ -6704,14 +5799,7 @@ export const getSmsInboundStatsByNumber = <
     GetSmsInboundStatsByNumberErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/sms/stats/inbound/numbers",
     ...options,
   });
@@ -6733,14 +5821,7 @@ export const listWorkspaceSmsSenders = <ThrowOnError extends boolean = false>(
     ListWorkspaceSmsSendersErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/sms/senders",
     ...options,
   });
@@ -6766,14 +5847,7 @@ export const createWorkspaceSmsSender = <ThrowOnError extends boolean = false>(
     CreateWorkspaceSmsSenderErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/sms/senders",
     ...options,
     headers: {
@@ -6799,14 +5873,7 @@ export const getWorkspaceSmsSender = <ThrowOnError extends boolean = false>(
     GetWorkspaceSmsSenderErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/sms/senders/{sender_id}",
     ...options,
   });
@@ -6837,14 +5904,7 @@ export const listWorkspaceSmsSenderRequirements = <
     ListWorkspaceSmsSenderRequirementsErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/sms/senders/{sender_id}/requirements",
     ...options,
   });
@@ -6892,14 +5952,7 @@ export const createWorkspaceSmsSenderRegistration = <
     CreateWorkspaceSmsSenderRegistrationErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/sms/senders/{sender_id}/registrations",
     ...options,
     headers: {
@@ -6928,14 +5981,7 @@ export const createPhoneNumberLookup = <ThrowOnError extends boolean = false>(
     CreatePhoneNumberLookupErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/lookup/phone-number",
     ...options,
     headers: {
@@ -6964,14 +6010,7 @@ export const createEmailLookup = <ThrowOnError extends boolean = false>(
     CreateEmailLookupErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/lookup/email",
     ...options,
     headers: {
@@ -7009,14 +6048,7 @@ export const createEmailLookupBatch = <ThrowOnError extends boolean = false>(
     CreateEmailLookupBatchErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/lookup/email/batch",
     ...options,
     headers: {
@@ -7057,14 +6089,7 @@ export const createFlashCallVerification = <
     CreateFlashCallVerificationErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/verify/flash-calls",
     ...options,
     headers: {
@@ -7093,14 +6118,7 @@ export const getVerificationFlashCallSetup = <
     GetVerificationFlashCallSetupErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/verify/flash-calls/setup",
     ...options,
   });
@@ -7125,14 +6143,7 @@ export const updateVerificationFlashCallSetup = <
     UpdateVerificationFlashCallSetupErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/verify/flash-calls/setup",
     ...options,
     headers: {
@@ -7163,14 +6174,7 @@ export const createFlashCallVerificationCheck = <
     CreateFlashCallVerificationCheckErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/verify/flash-calls/check",
     ...options,
     headers: {
@@ -7197,14 +6201,7 @@ export const listVerifications = <ThrowOnError extends boolean = false>(
     ListVerificationsErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/verify/verifications",
     ...options,
   });
@@ -7231,14 +6228,7 @@ export const createVerification = <ThrowOnError extends boolean = false>(
     CreateVerificationErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/verify/verifications",
     ...options,
     headers: {
@@ -7278,14 +6268,7 @@ export const createVerificationCheck = <ThrowOnError extends boolean = false>(
     CreateVerificationCheckErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/verify/verifications/check",
     ...options,
     headers: {
@@ -7301,7 +6284,7 @@ export const createVerificationCheck = <ThrowOnError extends boolean = false>(
  *
  * The send bypasses the resend cooldown and does not draw on the recipient's hourly send cap; what bounds it is the channel plan, since each call advances by at most one channel. Passcodes sent earlier remain valid. The response sets `last_channel` to the most recent completed send. Concurrent requests each advance the plan by at most one channel and return committed state.
  *
- * A recipient with no in-progress verification returns `404 E13000`, whether none was ever created or the most recent one is already resolved. A recipient who has already verified is in that set, so a `404` here is not evidence they still need verifying, and creating another verification would send a passcode they no longer need. A plan with no further channel returns `422 NoNextChannel`; create the verification again to resend on the current channel. If every remaining channel fails, the operation returns `422 NoAvailableChannel`. When one cause explains every remaining channel it is named instead, as `402 WalletInsufficientBalance` for a wallet that refused them all (`402 OrganizationNotChargeable` when the organization cannot be charged at all, which a top-up does not fix) or `422 VerificationBlockedByFraudProtection` for fraud protection that blocked them all. Requests that exceed the send rate limit return `429`.
+ * A recipient with no in-progress verification returns `404 E13000`, whether none was ever created or the most recent one is already resolved. A recipient who has already verified is in that set, so a `404` here is not evidence they still need verifying, and creating another verification would send a passcode they no longer need. A plan with no further channel returns `422 NoNextChannel` (`E13020`); create the verification again to resend on the current channel. If every remaining channel fails, the operation returns `422 NoAvailableChannel` (`E13017`). When one cause explains every remaining channel it is named instead, as `402 WalletInsufficientBalance` (`E07001`) for a wallet that refused them all (`402 OrganizationNotChargeable` (`E07012`) when the organization cannot be charged at all, which a top-up does not fix) or `422 VerificationBlockedByFraudProtection` (`E13029`) for fraud protection that blocked them all. Requests that exceed the send rate limit return `429`.
  *
  */
 export const createVerificationNextChannel = <
@@ -7318,14 +6301,7 @@ export const createVerificationNextChannel = <
     CreateVerificationNextChannelErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/verify/verifications/next-channel",
     ...options,
     headers: {
@@ -7356,14 +6332,7 @@ export const getVerification = <ThrowOnError extends boolean = false>(
     GetVerificationErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/verify/verifications/{verification_id}",
     ...options,
   });
@@ -7392,14 +6361,7 @@ export const listWhatsAppCallingPermissions = <
     ListWhatsAppCallingPermissionsErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/whatsapp/calling-permissions",
     ...options,
   });
@@ -7424,14 +6386,7 @@ export const getWhatsAppCallingPermission = <
     GetWhatsAppCallingPermissionErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/whatsapp/calling-permissions/{calling_permission_id}",
     ...options,
   });
@@ -7445,8 +6400,8 @@ export const getWhatsAppCallingPermission = <
  * `image`, `video`, `audio`, `sticker`, `document`, `location`,
  * `interactive` or `contact_cards`. An inbound message carries
  * `interactive_reply` when the contact tapped a reply button or a list row,
- * on an interactive message or on a template's quick reply. An inbound
- * message whose content WhatsApp models and we do not carries `unsupported`
+ * on an interactive message or on a template's quick reply, or answered a
+ * call permission request. An inbound message whose content WhatsApp models and we do not carries `unsupported`
  * instead, naming the type rather than reading back empty.
  * Filter by direction, status, recipient (`to`), sender (`from`),
  * business-scoped user ID (`bsuid`), group (`group_id`), template category,
@@ -7480,14 +6435,7 @@ export const listWhatsAppMessages = <ThrowOnError extends boolean = false>(
     ListWhatsAppMessagesErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/whatsapp/messages",
     ...options,
   });
@@ -7528,11 +6476,17 @@ export const listWhatsAppMessages = <ThrowOnError extends boolean = false>(
  * a `list` menu, a `cta_url` link button, or `cards` for a carousel;
  * `location_request_message` and `request_contact_info` are each a single
  * button asking the recipient for something, so `body_text` is the whole
- * message. A tap on a reply button or a list row comes back as an inbound
- * message carrying `interactive_reply`. The other kinds answer in their own
+ * message. `call_permission_request` asks to call the recipient and also takes
+ * only `body_text`; `voice_call` is a button that calls your number, which its
+ * optional `voice_call` field customizes. Both need
+ * [WhatsApp calling](/docs/guides/whatsapp/calling) turned on for the `from`
+ * number. A tap on a reply button or a list row, or an answer to a
+ * `call_permission_request`, comes back as an inbound message carrying `interactive_reply`. The other kinds answer in their own
  * shape: a `cta_url` link opens in the recipient's browser and sends nothing
- * back, and the two request kinds come back as the thing they asked for, an
- * inbound `location` or `contact_cards` message.
+ * back, and the location and contact requests come back as the thing they asked
+ * for, an inbound `location` or `contact_cards` message. To check
+ * whether a call permission is still active, use
+ * [List WhatsApp calling permissions](/docs/api/reference/list-whatsapp-calling-permissions).
  * Interactive content is free-form, so the customer service window and the
  * `from` requirement above both apply.
  *
@@ -7592,14 +6546,7 @@ export const createWhatsAppMessage = <ThrowOnError extends boolean = false>(
     CreateWhatsAppMessageErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/whatsapp/messages",
     ...options,
     headers: {
@@ -7611,7 +6558,7 @@ export const createWhatsAppMessage = <ThrowOnError extends boolean = false>(
 /**
  * Get a WhatsApp message
  *
- * Returns a single WhatsApp message: its current delivery status, per-stage timestamps (`sent_at`, `delivered_at`, `read_at`), and failure detail when it failed. It carries the one content object it was built from: `template`, or free-form `text`, `image`, `video`, `audio`, `sticker`, `document`, `location`, `interactive` or `contact_cards`. An inbound message carries `interactive_reply` when the contact tapped a reply button or a list row. An inbound message whose content WhatsApp models and we do not carries `unsupported` instead, naming the type rather than reading back empty. The `status` advances asynchronously as delivery progresses, so poll this endpoint (or subscribe to `whatsapp.*` webhook events) after a send to confirm delivery. For the per-event timeline, use [List events for a WhatsApp message](/docs/api/reference/list-whatsapp-message-events) instead.
+ * Returns a single WhatsApp message: its current delivery status, per-stage timestamps (`sent_at`, `delivered_at`, `read_at`), and failure detail when it failed. It carries the one content object it was built from: `template`, or free-form `text`, `image`, `video`, `audio`, `sticker`, `document`, `location`, `interactive` or `contact_cards`. An inbound message carries `interactive_reply` when the contact tapped a reply button or a list row, or answered a call permission request. An inbound message whose content WhatsApp models and we do not carries `unsupported` instead, naming the type rather than reading back empty. The `status` advances asynchronously as delivery progresses, so poll this endpoint (or subscribe to `whatsapp.*` webhook events) after a send to confirm delivery. For the per-event timeline, use [List events for a WhatsApp message](/docs/api/reference/list-whatsapp-message-events) instead.
  *
  */
 export const getWhatsAppMessage = <ThrowOnError extends boolean = false>(
@@ -7626,14 +6573,7 @@ export const getWhatsAppMessage = <ThrowOnError extends boolean = false>(
     GetWhatsAppMessageErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/whatsapp/messages/{message_id}",
     ...options,
   });
@@ -7679,14 +6619,7 @@ export const sendWhatsAppReadReceipt = <ThrowOnError extends boolean = false>(
     SendWhatsAppReadReceiptErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/whatsapp/messages/{message_id}/read",
     ...options,
     headers: {
@@ -7713,14 +6646,7 @@ export const listWhatsAppMessageEvents = <ThrowOnError extends boolean = false>(
     ListWhatsAppMessageEventsErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/whatsapp/messages/{message_id}/events",
     ...options,
   });
@@ -7763,14 +6689,7 @@ export const getWhatsAppMessageMedia = <ThrowOnError extends boolean = false>(
     GetWhatsAppMessageMediaErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/whatsapp/messages/{message_id}/media/{media_id}",
     ...options,
   });
@@ -7829,14 +6748,7 @@ export const createWhatsAppFile = <ThrowOnError extends boolean = false>(
     ThrowOnError
   >({
     ...formDataBodySerializer,
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/whatsapp/files",
     ...options,
     headers: {
@@ -7865,14 +6777,7 @@ export const getWhatsAppFile = <ThrowOnError extends boolean = false>(
     GetWhatsAppFileErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/whatsapp/files/{file_id}",
     ...options,
   });
@@ -7897,14 +6802,7 @@ export const getWhatsAppFileContent = <ThrowOnError extends boolean = false>(
     GetWhatsAppFileContentErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/whatsapp/files/{file_id}/content",
     ...options,
   });
@@ -7950,14 +6848,7 @@ export const deleteWhatsAppMessageReaction = <
     DeleteWhatsAppMessageReactionErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/whatsapp/messages/{message_id}/reaction",
     ...options,
   });
@@ -8011,14 +6902,7 @@ export const upsertWhatsAppMessageReaction = <
     UpsertWhatsAppMessageReactionErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/whatsapp/messages/{message_id}/reaction",
     ...options,
     headers: {
@@ -8069,14 +6953,7 @@ export const listWhatsAppMessageReactionEvents = <
     ListWhatsAppMessageReactionEventsErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/whatsapp/messages/{message_id}/reaction-events",
     ...options,
   });
@@ -8105,14 +6982,7 @@ export const listWhatsAppConversations = <ThrowOnError extends boolean = false>(
     ListWhatsAppConversationsErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/whatsapp/conversations",
     ...options,
   });
@@ -8137,14 +7007,7 @@ export const getWhatsAppConversation = <ThrowOnError extends boolean = false>(
     GetWhatsAppConversationErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/whatsapp/conversations/{conversation_id}",
     ...options,
   });
@@ -8181,14 +7044,7 @@ export const updateWhatsAppConversation = <
     UpdateWhatsAppConversationErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/whatsapp/conversations/{conversation_id}",
     ...options,
     headers: {
@@ -8221,14 +7077,7 @@ export const listWhatsAppConversationMessages = <
     ListWhatsAppConversationMessagesErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/whatsapp/conversations/{conversation_id}/messages",
     ...options,
   });
@@ -8255,14 +7104,7 @@ export const getWhatsAppConversationMessage = <
     GetWhatsAppConversationMessageErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/whatsapp/conversations/{conversation_id}/messages/{message_id}",
     ...options,
   });
@@ -8295,14 +7137,7 @@ export const listWhatsAppConversationEvents = <
     ListWhatsAppConversationEventsErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/whatsapp/conversations/{conversation_id}/events",
     ...options,
   });
@@ -8336,14 +7171,7 @@ export const listWhatsAppGroups = <ThrowOnError extends boolean = false>(
     ListWhatsAppGroupsErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/whatsapp/groups",
     ...options,
   });
@@ -8386,14 +7214,7 @@ export const createWhatsAppGroup = <ThrowOnError extends boolean = false>(
     CreateWhatsAppGroupErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/whatsapp/groups",
     ...options,
     headers: {
@@ -8436,14 +7257,7 @@ export const deleteWhatsAppGroup = <ThrowOnError extends boolean = false>(
     DeleteWhatsAppGroupErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/whatsapp/groups/{group_id}",
     ...options,
   });
@@ -8472,14 +7286,7 @@ export const getWhatsAppGroup = <ThrowOnError extends boolean = false>(
     GetWhatsAppGroupErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/whatsapp/groups/{group_id}",
     ...options,
   });
@@ -8527,14 +7334,7 @@ export const updateWhatsAppGroup = <ThrowOnError extends boolean = false>(
     UpdateWhatsAppGroupErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/whatsapp/groups/{group_id}",
     ...options,
     headers: {
@@ -8577,14 +7377,7 @@ export const rotateWhatsAppGroupInviteLink = <
     RotateWhatsAppGroupInviteLinkErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/whatsapp/groups/{group_id}/invite-link/rotate",
     ...options,
   });
@@ -8631,14 +7424,7 @@ export const deleteWhatsAppGroupParticipant = <
     DeleteWhatsAppGroupParticipantErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/whatsapp/groups/{group_id}/participants/{participant_ref}",
     ...options,
   });
@@ -8684,14 +7470,7 @@ export const createWhatsAppGroupPinnedMessage = <
     CreateWhatsAppGroupPinnedMessageErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/whatsapp/groups/{group_id}/pinned-messages",
     ...options,
     headers: {
@@ -8734,14 +7513,7 @@ export const deleteWhatsAppGroupPinnedMessage = <
     DeleteWhatsAppGroupPinnedMessageErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/whatsapp/groups/{group_id}/pinned-messages/{message_id}",
     ...options,
   });
@@ -8776,14 +7548,7 @@ export const listWhatsAppGroupJoinRequests = <
     ListWhatsAppGroupJoinRequestsErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/whatsapp/groups/{group_id}/join-requests",
     ...options,
   });
@@ -8822,14 +7587,7 @@ export const approveWhatsAppGroupJoinRequests = <
     ApproveWhatsAppGroupJoinRequestsErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/whatsapp/groups/{group_id}/join-requests/batch-approve",
     ...options,
     headers: {
@@ -8868,14 +7626,7 @@ export const rejectWhatsAppGroupJoinRequests = <
     RejectWhatsAppGroupJoinRequestsErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/whatsapp/groups/{group_id}/join-requests/batch-reject",
     ...options,
     headers: {
@@ -8902,14 +7653,7 @@ export const listWhatsAppTemplates = <ThrowOnError extends boolean = false>(
     ListWhatsAppTemplatesErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/whatsapp/templates",
     ...options,
   });
@@ -8932,14 +7676,7 @@ export const createWhatsAppTemplate = <ThrowOnError extends boolean = false>(
     CreateWhatsAppTemplateErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/whatsapp/templates",
     ...options,
     headers: {
@@ -8966,14 +7703,7 @@ export const deleteWhatsAppTemplate = <ThrowOnError extends boolean = false>(
     DeleteWhatsAppTemplateErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/whatsapp/templates/{template_ref}",
     ...options,
   });
@@ -8996,14 +7726,7 @@ export const getWhatsAppTemplate = <ThrowOnError extends boolean = false>(
     GetWhatsAppTemplateErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/whatsapp/templates/{template_ref}",
     ...options,
   });
@@ -9026,14 +7749,7 @@ export const updateWhatsAppTemplate = <ThrowOnError extends boolean = false>(
     UpdateWhatsAppTemplateErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/whatsapp/templates/{template_ref}",
     ...options,
     headers: {
@@ -9062,14 +7778,7 @@ export const listWhatsAppTemplateVersions = <
     ListWhatsAppTemplateVersionsErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/whatsapp/templates/{template_ref}/versions",
     ...options,
   });
@@ -9096,14 +7805,7 @@ export const createWhatsAppTemplateDraft = <
     CreateWhatsAppTemplateDraftErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/whatsapp/templates/{template_ref}/versions",
     ...options,
   });
@@ -9141,14 +7843,7 @@ export const listWhatsAppTemplateEvents = <
     ListWhatsAppTemplateEventsErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/whatsapp/templates/{template_ref}/events",
     ...options,
   });
@@ -9171,14 +7866,7 @@ export const duplicateWhatsAppTemplate = <ThrowOnError extends boolean = false>(
     DuplicateWhatsAppTemplateErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/whatsapp/templates/{template_ref}/duplicate",
     ...options,
     headers: {
@@ -9209,14 +7897,7 @@ export const deleteWhatsAppTemplateVersion = <
     DeleteWhatsAppTemplateVersionErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/whatsapp/templates/{template_ref}/versions/{version_id}",
     ...options,
   });
@@ -9241,14 +7922,7 @@ export const getWhatsAppTemplateVersion = <
     GetWhatsAppTemplateVersionErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/whatsapp/templates/{template_ref}/versions/{version_id}",
     ...options,
   });
@@ -9288,14 +7962,7 @@ export const submitWhatsAppTemplateVersion = <
     SubmitWhatsAppTemplateVersionErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/whatsapp/templates/{template_ref}/versions/{version_id}/submit",
     ...options,
     headers: {
@@ -9324,14 +7991,7 @@ export const listWhatsAppTemplateVersionLanguages = <
     ListWhatsAppTemplateVersionLanguagesErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/whatsapp/templates/{template_ref}/versions/{version_id}/languages",
     ...options,
   });
@@ -9356,14 +8016,7 @@ export const deleteWhatsAppTemplateLanguage = <
     DeleteWhatsAppTemplateLanguageErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/whatsapp/templates/{template_ref}/versions/{version_id}/languages/{language}",
     ...options,
   });
@@ -9388,14 +8041,7 @@ export const getWhatsAppTemplateVersionLanguage = <
     GetWhatsAppTemplateVersionLanguageErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/whatsapp/templates/{template_ref}/versions/{version_id}/languages/{language}",
     ...options,
   });
@@ -9420,14 +8066,7 @@ export const upsertWhatsAppTemplateLanguage = <
     UpsertWhatsAppTemplateLanguageErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/whatsapp/templates/{template_ref}/versions/{version_id}/languages/{language}",
     ...options,
     headers: {
@@ -9456,14 +8095,7 @@ export const discardWhatsAppTemplateLanguageEdits = <
     DiscardWhatsAppTemplateLanguageEditsErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/whatsapp/templates/{template_ref}/versions/{version_id}/languages/{language}/discard",
     ...options,
     headers: {
@@ -9494,14 +8126,7 @@ export const getWhatsAppStatsSummary = <ThrowOnError extends boolean = false>(
     GetWhatsAppStatsSummaryErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/whatsapp/stats/summary",
     ...options,
   });
@@ -9528,14 +8153,7 @@ export const getWhatsAppStatsDaily = <ThrowOnError extends boolean = false>(
     GetWhatsAppStatsDailyErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/whatsapp/stats/daily",
     ...options,
   });
@@ -9562,14 +8180,7 @@ export const getWhatsAppStatsHourly = <ThrowOnError extends boolean = false>(
     GetWhatsAppStatsHourlyErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/whatsapp/stats/hourly",
     ...options,
   });
@@ -9594,14 +8205,7 @@ export const getWhatsAppStatsByErrorCode = <
     GetWhatsAppStatsByErrorCodeErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/whatsapp/stats/error-codes",
     ...options,
   });
@@ -9626,14 +8230,7 @@ export const getWhatsAppStatsByTemplate = <
     GetWhatsAppStatsByTemplateErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/whatsapp/stats/templates",
     ...options,
   });
@@ -9658,14 +8255,7 @@ export const getWhatsAppStatsByTemplateCategory = <
     GetWhatsAppStatsByTemplateCategoryErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/whatsapp/stats/template-categories",
     ...options,
   });
@@ -9688,14 +8278,7 @@ export const getWhatsAppStatsByTag = <ThrowOnError extends boolean = false>(
     GetWhatsAppStatsByTagErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/whatsapp/stats/tags",
     ...options,
   });
@@ -9720,14 +8303,7 @@ export const getWhatsAppStatsByPhoneNumber = <
     GetWhatsAppStatsByPhoneNumberErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/whatsapp/stats/phone-numbers",
     ...options,
   });
@@ -9780,14 +8356,7 @@ export const getWhatsAppStatsByCountry = <ThrowOnError extends boolean = false>(
     GetWhatsAppStatsByCountryErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/whatsapp/stats/countries",
     ...options,
   });
@@ -9816,14 +8385,7 @@ export const getWhatsAppInboundStatsSummary = <
     GetWhatsAppInboundStatsSummaryErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/whatsapp/stats/inbound/summary",
     ...options,
   });
@@ -9852,14 +8414,7 @@ export const getWhatsAppInboundStatsDaily = <
     GetWhatsAppInboundStatsDailyErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/whatsapp/stats/inbound/daily",
     ...options,
   });
@@ -9888,14 +8443,7 @@ export const getWhatsAppInboundStatsHourly = <
     GetWhatsAppInboundStatsHourlyErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/whatsapp/stats/inbound/hourly",
     ...options,
   });
@@ -9924,14 +8472,7 @@ export const getWhatsAppInboundStatsByPhoneNumber = <
     GetWhatsAppInboundStatsByPhoneNumberErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/whatsapp/stats/inbound/phone-numbers",
     ...options,
   });
@@ -9960,14 +8501,7 @@ export const getWhatsAppInboundStatsByAd = <
     GetWhatsAppInboundStatsByAdErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/whatsapp/stats/inbound/ads",
     ...options,
   });
@@ -9996,14 +8530,7 @@ export const getWhatsAppInboundStatsByPost = <
     GetWhatsAppInboundStatsByPostErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/whatsapp/stats/inbound/posts",
     ...options,
   });
@@ -10030,14 +8557,7 @@ export const listWhatsAppAgentNotifications = <
     ListWhatsAppAgentNotificationsErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/whatsapp/agents/notifications",
     ...options,
   });
@@ -10064,14 +8584,7 @@ export const createWhatsAppAgentNotification = <
     CreateWhatsAppAgentNotificationErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/whatsapp/agents/notifications",
     ...options,
     headers: {
@@ -10100,14 +8613,7 @@ export const getWhatsAppAgentNotification = <
     GetWhatsAppAgentNotificationErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/whatsapp/agents/notifications/{notification_id}",
     ...options,
   });
@@ -10141,14 +8647,7 @@ export const listWhatsAppNumbers = <ThrowOnError extends boolean = false>(
     ListWhatsAppNumbersErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/whatsapp/numbers",
     ...options,
   });
@@ -10183,14 +8682,7 @@ export const createWhatsAppNumber = <ThrowOnError extends boolean = false>(
     CreateWhatsAppNumberErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/whatsapp/numbers",
     ...options,
     headers: {
@@ -10219,14 +8711,7 @@ export const deleteWhatsAppNumber = <ThrowOnError extends boolean = false>(
     DeleteWhatsAppNumberErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/whatsapp/numbers/{number_id}",
     ...options,
   });
@@ -10251,14 +8736,7 @@ export const getWhatsAppNumber = <ThrowOnError extends boolean = false>(
     GetWhatsAppNumberErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/whatsapp/numbers/{number_id}",
     ...options,
   });
@@ -10287,14 +8765,7 @@ export const updateWhatsAppNumber = <ThrowOnError extends boolean = false>(
     UpdateWhatsAppNumberErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/whatsapp/numbers/{number_id}",
     ...options,
     headers: {
@@ -10331,16 +8802,71 @@ export const listWhatsAppNumberEvents = <ThrowOnError extends boolean = false>(
     ListWhatsAppNumberEventsErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/whatsapp/numbers/{number_id}/events",
     ...options,
+  });
+
+/**
+ * Get a WhatsApp number's calling settings
+ *
+ * Returns the number's calling settings as Bird holds them, which is what WhatsApp last accepted. Every number has these settings, so a number that has never had calling turned on returns `enabled: false` rather than `404`. Once calling has been turned on here, changes made in WhatsApp Manager are picked up within about an hour. `restrictions` lists the limits WhatsApp currently places on calls from or to the number. `call_quality_rating` and `call_limit` are what WhatsApp last reported to us, and change only when WhatsApp reports a new value.
+ *
+ */
+export const getWhatsAppNumberCalling = <ThrowOnError extends boolean = false>(
+  options: Options<GetWhatsAppNumberCallingData, ThrowOnError>,
+): RequestResult<
+  GetWhatsAppNumberCallingResponses,
+  GetWhatsAppNumberCallingErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    GetWhatsAppNumberCallingResponses,
+    GetWhatsAppNumberCallingErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/v1/whatsapp/numbers/{number_id}/calling",
+    ...options,
+  });
+
+/**
+ * Update a WhatsApp number's calling settings
+ *
+ * Changes the number's calling settings. Fields you omit are left as they are. `call_button` and `call_hours` are each replaced whole when sent, so send the countries, days and holidays you are keeping along with your changes.
+ *
+ * The first request with `enabled: true` sets calling up: it links the number to a voice number, which then answers and places its calls. Incoming calls follow the voice number's route, else your workspace's default inbound route. Only a ring group or sequence route answers them; a trunk, forward or webhook route, or no route, declines them. Change that route on the voice number in the dashboard. Sending `enabled: false` stops calls in both directions and keeps the voice number and every setting, so sending `enabled: true` again turns calling straight back on.
+ *
+ * Every request with `enabled: true` points the number's calls at Bird and replaces any other call destination set on it, even when calling is already on. Leave `enabled` out to change only the settings.
+ *
+ * Changing `call_button`, `call_hours`, `callback_permission_prompt` or `permission_mode` on a number that has never had calling turned on returns `422`; send `enabled: true` first, or in the same request. WhatsApp offers `permission_mode: allow_unless_permission_revoked` only on some numbers, and refuses it elsewhere with `422`. On those numbers WhatsApp can choose that mode itself when calling is first turned on without a `permission_mode`. To call only contacts who gave permission, send `permission_mode: allow_approved_permission_only` in that first request.
+ *
+ * Any calling change, turning calling off included, needs a number your workspace connected itself through the WhatsApp Business Platform and a messaging limit of at least 2,000 contacts a day. Turning calling on also needs a number that is not also in use on the WhatsApp Business app (`is_on_business_app` is `false` or absent), and somewhere WhatsApp can deliver its calls. A number that does not qualify returns `412`, whether Bird or WhatsApp finds it. WhatsApp does not let business numbers in some countries, such as the United States, ask contacts for permission to call them, so `callback_permission_prompt: true` on such a number returns `422`.
+ *
+ * The change is written to WhatsApp and saved here once WhatsApp accepts it, all before this request answers. When WhatsApp refuses a setting, the response is `422` with what WhatsApp said, and when it refuses the number, `412`; either way nothing is saved. A `503` means WhatsApp could not be reached or the change could not be confirmed, and WhatsApp may already have applied it; sending the same request again completes it. Until then a number you were turning calling on for can read `enabled: true` with `voice_number_id: null`, which means the setup is not finished.
+ *
+ */
+export const updateWhatsAppNumberCalling = <
+  ThrowOnError extends boolean = false,
+>(
+  options: Options<UpdateWhatsAppNumberCallingData, ThrowOnError>,
+): RequestResult<
+  UpdateWhatsAppNumberCallingResponses,
+  UpdateWhatsAppNumberCallingErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).patch<
+    UpdateWhatsAppNumberCallingResponses,
+    UpdateWhatsAppNumberCallingErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/v1/whatsapp/numbers/{number_id}/calling",
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...options.headers,
+    },
   });
 
 /**
@@ -10361,14 +8887,7 @@ export const getWhatsAppNumberProfile = <ThrowOnError extends boolean = false>(
     GetWhatsAppNumberProfileErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/whatsapp/numbers/{number_id}/profile",
     ...options,
   });
@@ -10390,14 +8909,7 @@ export const restoreAmbBusinessAccount = <ThrowOnError extends boolean = false>(
     RestoreAmbBusinessAccountErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/amb/business-accounts/{business_account_id}/reconnect",
     ...options,
   });
@@ -10421,14 +8933,7 @@ export const listAmbBusinessAccountEvents = <
     ListAmbBusinessAccountEventsErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/amb/business-accounts/{business_account_id}/events",
     ...options,
   });
@@ -10452,14 +8957,7 @@ export const listAmbBusinessAccounts = <ThrowOnError extends boolean = false>(
     ListAmbBusinessAccountsErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/amb/business-accounts",
     ...options,
   });
@@ -10489,14 +8987,7 @@ export const createAmbBusinessAccount = <ThrowOnError extends boolean = false>(
     CreateAmbBusinessAccountErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/amb/business-accounts",
     ...options,
     headers: {
@@ -10522,14 +9013,7 @@ export const deleteAmbBusinessAccount = <ThrowOnError extends boolean = false>(
     DeleteAmbBusinessAccountErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/amb/business-accounts/{business_account_id}",
     ...options,
   });
@@ -10552,14 +9036,7 @@ export const getAmbBusinessAccount = <ThrowOnError extends boolean = false>(
     GetAmbBusinessAccountErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/amb/business-accounts/{business_account_id}",
     ...options,
   });
@@ -10587,14 +9064,7 @@ export const updateAmbBusinessAccount = <ThrowOnError extends boolean = false>(
     UpdateAmbBusinessAccountErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/amb/business-accounts/{business_account_id}",
     ...options,
     headers: {
@@ -10622,14 +9092,7 @@ export const listAmbBusinessAccountSubmissions = <
     ListAmbBusinessAccountSubmissionsErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/amb/business-accounts/{business_account_id}/submissions",
     ...options,
   });
@@ -10653,14 +9116,7 @@ export const createAmbBusinessAccountSubmission = <
     CreateAmbBusinessAccountSubmissionErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/amb/business-accounts/{business_account_id}/submissions",
     ...options,
     headers: {
@@ -10687,14 +9143,7 @@ export const getAmbChannelSettings = <ThrowOnError extends boolean = false>(
     GetAmbChannelSettingsErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/amb/business-accounts/{business_account_id}/channel-settings",
     ...options,
   });
@@ -10720,14 +9169,7 @@ export const updateAmbChannelSettings = <ThrowOnError extends boolean = false>(
     UpdateAmbChannelSettingsErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/amb/business-accounts/{business_account_id}/channel-settings",
     ...options,
     headers: {
@@ -10754,14 +9196,7 @@ export const listAmbRoutingRules = <ThrowOnError extends boolean = false>(
     ListAmbRoutingRulesErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/amb/routing-rules",
     ...options,
   });
@@ -10784,14 +9219,7 @@ export const createAmbRoutingRule = <ThrowOnError extends boolean = false>(
     CreateAmbRoutingRuleErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/amb/routing-rules",
     ...options,
     headers: {
@@ -10818,14 +9246,7 @@ export const deleteAmbRoutingRule = <ThrowOnError extends boolean = false>(
     DeleteAmbRoutingRuleErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/amb/routing-rules/{routing_rule_id}",
     ...options,
   });
@@ -10848,14 +9269,7 @@ export const getAmbRoutingRule = <ThrowOnError extends boolean = false>(
     GetAmbRoutingRuleErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/amb/routing-rules/{routing_rule_id}",
     ...options,
   });
@@ -10878,14 +9292,7 @@ export const updateAmbRoutingRule = <ThrowOnError extends boolean = false>(
     UpdateAmbRoutingRuleErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/amb/routing-rules/{routing_rule_id}",
     ...options,
     headers: {
@@ -10917,14 +9324,7 @@ export const listAmbMessages = <ThrowOnError extends boolean = false>(
     ListAmbMessagesErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/amb/messages",
     ...options,
   });
@@ -10936,7 +9336,7 @@ export const listAmbMessages = <ThrowOnError extends boolean = false>(
  *
  * Choose text, rich_link, or interactive content. Interactive content contains a quick reply, list picker, event, form, or custom iMessage app. Device support varies; an unsupported interaction returns 422.
  *
- * You cannot send an identity verification or Apple Pay request with this operation. `interactive.authenticate` and `interactive.payment` are read-only. They appear on existing messages, in message reads and webhooks. To send an identity verification request, open the conversation in the dashboard and select Request, then Verification request. To request an Apple Pay payment, use `POST /v1/amb/conversations/{conversation_id}/payments`.
+ * You cannot send an identity verification or Apple Pay request with this operation. `interactive.authenticate` and `interactive.payment` are read-only. They appear on existing messages, in message reads and webhooks. To send an identity verification request, use `POST /v1/amb/conversations/{conversation_id}/authentications`. To request an Apple Pay payment, use `POST /v1/amb/conversations/{conversation_id}/payments`.
  *
  * Supply attachments by source URL. Bird downloads the files and uploads them to Apple before sending. Interactive images must be PNG files up to 200 kB each, totaling at most 5 MB. Each attachment must be smaller than 100 MB. A media or provider failure after acceptance changes the message status to send_failed.
  *
@@ -10954,14 +9354,7 @@ export const createAmbMessage = <ThrowOnError extends boolean = false>(
     CreateAmbMessageErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/amb/messages",
     ...options,
     headers: {
@@ -10984,14 +9377,7 @@ export const getAmbMessage = <ThrowOnError extends boolean = false>(
     GetAmbMessageErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/amb/messages/{message_id}",
     ...options,
   });
@@ -11014,14 +9400,7 @@ export const listAmbMessageEvents = <ThrowOnError extends boolean = false>(
     ListAmbMessageEventsErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/amb/messages/{message_id}/events",
     ...options,
   });
@@ -11043,14 +9422,7 @@ export const listAmbInvitations = <ThrowOnError extends boolean = false>(
     ListAmbInvitationsErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/amb/invitations",
     ...options,
   });
@@ -11081,14 +9453,7 @@ export const createAmbInvitation = <ThrowOnError extends boolean = false>(
     CreateAmbInvitationErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/amb/invitations",
     ...options,
     headers: {
@@ -11114,14 +9479,7 @@ export const getAmbInvitation = <ThrowOnError extends boolean = false>(
     GetAmbInvitationErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/amb/invitations/{invitation_id}",
     ...options,
   });
@@ -11149,14 +9507,7 @@ export const listAmbConversations = <ThrowOnError extends boolean = false>(
     ListAmbConversationsErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/amb/conversations",
     ...options,
   });
@@ -11179,14 +9530,7 @@ export const getAmbConversation = <ThrowOnError extends boolean = false>(
     GetAmbConversationErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/amb/conversations/{conversation_id}",
     ...options,
   });
@@ -11209,14 +9553,7 @@ export const updateAmbConversation = <ThrowOnError extends boolean = false>(
     UpdateAmbConversationErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/amb/conversations/{conversation_id}",
     ...options,
     headers: {
@@ -11243,14 +9580,7 @@ export const createAmbAuthentication = <ThrowOnError extends boolean = false>(
     CreateAmbAuthenticationErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/amb/conversations/{conversation_id}/authentications",
     ...options,
     headers: {
@@ -11277,14 +9607,7 @@ export const getAmbAuthentication = <ThrowOnError extends boolean = false>(
     GetAmbAuthenticationErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/amb/conversations/{conversation_id}/authentications/{authentication_id}",
     ...options,
   });
@@ -11306,14 +9629,7 @@ export const listAmbPayments = <ThrowOnError extends boolean = false>(
     ListAmbPaymentsErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/amb/conversations/{conversation_id}/payments",
     ...options,
   });
@@ -11335,14 +9651,7 @@ export const createAmbPayment = <ThrowOnError extends boolean = false>(
     CreateAmbPaymentErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/amb/conversations/{conversation_id}/payments",
     ...options,
     headers: {
@@ -11374,14 +9683,7 @@ export const listAmbConversationMessages = <
     ListAmbConversationMessagesErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/amb/conversations/{conversation_id}/messages",
     ...options,
   });
@@ -11406,14 +9708,7 @@ export const createAmbConversationTyping = <
     CreateAmbConversationTypingErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/amb/conversations/{conversation_id}/typing",
     ...options,
     headers: {
@@ -11444,14 +9739,7 @@ export const listAmbSuppressions = <ThrowOnError extends boolean = false>(
     ListAmbSuppressionsErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/amb/suppressions",
     ...options,
   });
@@ -11476,14 +9764,7 @@ export const createAmbSuppression = <ThrowOnError extends boolean = false>(
     CreateAmbSuppressionErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/amb/suppressions",
     ...options,
     headers: {
@@ -11514,14 +9795,7 @@ export const deleteAmbSuppression = <ThrowOnError extends boolean = false>(
     DeleteAmbSuppressionErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/amb/suppressions/{suppression_id}",
     ...options,
   });
@@ -11546,14 +9820,7 @@ export const getAmbSuppression = <ThrowOnError extends boolean = false>(
     GetAmbSuppressionErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/amb/suppressions/{suppression_id}",
     ...options,
   });
@@ -11582,14 +9849,7 @@ export const getAmbStatsSummary = <ThrowOnError extends boolean = false>(
     GetAmbStatsSummaryErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/amb/stats/summary",
     ...options,
   });
@@ -11618,14 +9878,7 @@ export const getAmbStatsDaily = <ThrowOnError extends boolean = false>(
     GetAmbStatsDailyErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/amb/stats/daily",
     ...options,
   });
@@ -11654,14 +9907,7 @@ export const getAmbStatsHourly = <ThrowOnError extends boolean = false>(
     GetAmbStatsHourlyErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/amb/stats/hourly",
     ...options,
   });
@@ -11686,14 +9932,7 @@ export const getAmbStatsByBusiness = <ThrowOnError extends boolean = false>(
     GetAmbStatsByBusinessErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/amb/stats/businesses",
     ...options,
   });
@@ -11718,14 +9957,7 @@ export const getAmbStatsByMessageKind = <ThrowOnError extends boolean = false>(
     GetAmbStatsByMessageKindErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/amb/stats/message-kinds",
     ...options,
   });
@@ -11750,14 +9982,7 @@ export const getAmbStatsByIntent = <ThrowOnError extends boolean = false>(
     GetAmbStatsByIntentErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/amb/stats/intents",
     ...options,
   });
@@ -11782,14 +10007,7 @@ export const getAmbStatsByGroup = <ThrowOnError extends boolean = false>(
     GetAmbStatsByGroupErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/amb/stats/groups",
     ...options,
   });
@@ -11814,14 +10032,7 @@ export const getAmbStatsByCategory = <ThrowOnError extends boolean = false>(
     GetAmbStatsByCategoryErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/amb/stats/categories",
     ...options,
   });
@@ -11846,14 +10057,7 @@ export const getAmbStatsByTag = <ThrowOnError extends boolean = false>(
     GetAmbStatsByTagErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/amb/stats/tags",
     ...options,
   });
@@ -11878,14 +10082,7 @@ export const getAmbStatsByErrorCode = <ThrowOnError extends boolean = false>(
     GetAmbStatsByErrorCodeErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/amb/stats/error-codes",
     ...options,
   });
@@ -11914,14 +10111,7 @@ export const getAmbInboundStatsSummary = <ThrowOnError extends boolean = false>(
     GetAmbInboundStatsSummaryErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/amb/stats/inbound/summary",
     ...options,
   });
@@ -11948,14 +10138,7 @@ export const getAmbInboundStatsDaily = <ThrowOnError extends boolean = false>(
     GetAmbInboundStatsDailyErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/amb/stats/inbound/daily",
     ...options,
   });
@@ -11982,14 +10165,7 @@ export const getAmbInboundStatsHourly = <ThrowOnError extends boolean = false>(
     GetAmbInboundStatsHourlyErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/amb/stats/inbound/hourly",
     ...options,
   });
@@ -12016,14 +10192,7 @@ export const getAmbInboundStatsByBusiness = <
     GetAmbInboundStatsByBusinessErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/amb/stats/inbound/businesses",
     ...options,
   });
@@ -12050,14 +10219,7 @@ export const getAmbInboundStatsByIntent = <
     GetAmbInboundStatsByIntentErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/amb/stats/inbound/intents",
     ...options,
   });
@@ -12086,14 +10248,7 @@ export const getAmbConversationStatsSummary = <
     GetAmbConversationStatsSummaryErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/amb/stats/conversations/summary",
     ...options,
   });
@@ -12120,14 +10275,7 @@ export const getAmbConversationStatsDaily = <
     GetAmbConversationStatsDailyErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/amb/stats/conversations/daily",
     ...options,
   });
@@ -12154,14 +10302,7 @@ export const getAmbConversationStatsHourly = <
     GetAmbConversationStatsHourlyErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/amb/stats/conversations/hourly",
     ...options,
   });
@@ -12192,14 +10333,7 @@ export const listAmbTemplates = <ThrowOnError extends boolean = false>(
     ListAmbTemplatesErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/amb/templates",
     ...options,
   });
@@ -12218,14 +10352,7 @@ export const getAmbTemplate = <ThrowOnError extends boolean = false>(
     GetAmbTemplateErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/amb/templates/{template_ref}",
     ...options,
   });
@@ -12248,14 +10375,7 @@ export const listAmbTemplateVersions = <ThrowOnError extends boolean = false>(
     ListAmbTemplateVersionsErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/amb/templates/{template_ref}/versions",
     ...options,
   });
@@ -12278,14 +10398,7 @@ export const getAmbTemplateVersion = <ThrowOnError extends boolean = false>(
     GetAmbTemplateVersionErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/amb/templates/{template_ref}/versions/{version_id}",
     ...options,
   });
@@ -12310,14 +10423,7 @@ export const listAmbTemplateVersionLanguages = <
     ListAmbTemplateVersionLanguagesErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/amb/templates/{template_ref}/versions/{version_id}/languages",
     ...options,
   });
@@ -12325,7 +10431,7 @@ export const listAmbTemplateVersionLanguages = <
 /**
  * Get an Apple Messages template version's language
  *
- * Returns one language's full text, revision, content hash, and update time. The response echoes the language in its canonical BCP-47 form.
+ * Returns one language's full content, revision, content hash, and update time. The response echoes the language in its canonical BCP-47 form.
  *
  */
 export const getAmbTemplateVersionLanguage = <
@@ -12342,14 +10448,7 @@ export const getAmbTemplateVersionLanguage = <
     GetAmbTemplateVersionLanguageErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/amb/templates/{template_ref}/versions/{version_id}/languages/{language}",
     ...options,
   });
@@ -12387,14 +10486,7 @@ export const listWhatsAppBusinessAccounts = <
     ListWhatsAppBusinessAccountsErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/whatsapp/business-accounts",
     ...options,
   });
@@ -12438,14 +10530,7 @@ export const getWhatsAppBusinessAccount = <
     GetWhatsAppBusinessAccountErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/whatsapp/business-accounts/{business_account_ref}",
     ...options,
   });
@@ -12472,14 +10557,7 @@ export const listWhatsAppSuppressions = <ThrowOnError extends boolean = false>(
     ListWhatsAppSuppressionsErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/whatsapp/suppressions",
     ...options,
   });
@@ -12504,14 +10582,7 @@ export const createWhatsAppSuppression = <ThrowOnError extends boolean = false>(
     CreateWhatsAppSuppressionErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/whatsapp/suppressions",
     ...options,
     headers: {
@@ -12538,14 +10609,7 @@ export const deleteWhatsAppSuppression = <ThrowOnError extends boolean = false>(
     DeleteWhatsAppSuppressionErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/whatsapp/suppressions/{suppression_id}",
     ...options,
   });
@@ -12568,14 +10632,7 @@ export const getWhatsAppSuppression = <ThrowOnError extends boolean = false>(
     GetWhatsAppSuppressionErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/whatsapp/suppressions/{suppression_id}",
     ...options,
   });
@@ -12600,14 +10657,7 @@ export const listWhatsAppKeywordRules = <ThrowOnError extends boolean = false>(
     ListWhatsAppKeywordRulesErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/whatsapp/keyword-rules",
     ...options,
   });
@@ -12632,14 +10682,7 @@ export const createWhatsAppKeywordRule = <ThrowOnError extends boolean = false>(
     CreateWhatsAppKeywordRuleErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/whatsapp/keyword-rules",
     ...options,
     headers: {
@@ -12666,14 +10709,7 @@ export const deleteWhatsAppKeywordRule = <ThrowOnError extends boolean = false>(
     DeleteWhatsAppKeywordRuleErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/whatsapp/keyword-rules/{id}",
     ...options,
   });
@@ -12696,14 +10732,7 @@ export const getWhatsAppKeywordRule = <ThrowOnError extends boolean = false>(
     GetWhatsAppKeywordRuleErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/whatsapp/keyword-rules/{id}",
     ...options,
   });
@@ -12728,14 +10757,7 @@ export const updateWhatsAppKeywordRule = <ThrowOnError extends boolean = false>(
     UpdateWhatsAppKeywordRuleErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/whatsapp/keyword-rules/{id}",
     ...options,
     headers: {
@@ -12791,14 +10813,7 @@ export const getEmailInboxInsightsPlacement = <
     GetEmailInboxInsightsPlacementErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/inbox-insights/placement",
     ...options,
   });
@@ -12846,14 +10861,7 @@ export const getEmailInboxInsightsAuthentication = <
     GetEmailInboxInsightsAuthenticationErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/inbox-insights/authentication",
     ...options,
   });
@@ -12887,14 +10895,7 @@ export const getEmailInboxInsightsComplaints = <
     GetEmailInboxInsightsComplaintsErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/inbox-insights/complaints",
     ...options,
   });
@@ -12929,14 +10930,7 @@ export const getEmailInboxInsightsSpamTraps = <
     GetEmailInboxInsightsSpamTrapsErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/inbox-insights/spam-traps",
     ...options,
   });
@@ -12982,14 +10976,7 @@ export const getEmailInboxInsightsBlocklists = <
     GetEmailInboxInsightsBlocklistsErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/inbox-insights/blocklists",
     ...options,
   });
@@ -13029,14 +11016,7 @@ export const getEmailInboxInsightsIndustryBenchmark = <
     GetEmailInboxInsightsIndustryBenchmarkErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/inbox-insights/benchmarks/industry",
     ...options,
   });
@@ -13060,14 +11040,7 @@ export const getAutomaticSeedingSettings = <
     GetAutomaticSeedingSettingsErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/inbox-insights/automatic-seeding",
     ...options,
   });
@@ -13091,14 +11064,7 @@ export const updateAutomaticSeedingSettings = <
     UpdateAutomaticSeedingSettingsErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/inbox-insights/automatic-seeding",
     ...options,
     headers: {
@@ -13126,14 +11092,7 @@ export const rotateAutomaticSeedingAddress = <
     RotateAutomaticSeedingAddressErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/inbox-insights/automatic-seeding/rotate",
     ...options,
     headers: {
@@ -13159,14 +11118,7 @@ export const listAutomaticSeedingRuns = <ThrowOnError extends boolean = false>(
     ListAutomaticSeedingRunsErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/inbox-insights/automatic-seeding/runs",
     ...options,
   });
@@ -13188,14 +11140,7 @@ export const getAutomaticSeedingRun = <ThrowOnError extends boolean = false>(
     GetAutomaticSeedingRunErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/inbox-insights/automatic-seeding/runs/{run_id}",
     ...options,
   });
@@ -13217,14 +11162,7 @@ export const cancelAutomaticSeedingRun = <ThrowOnError extends boolean = false>(
     CancelAutomaticSeedingRunErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/inbox-insights/automatic-seeding/runs/{run_id}/stop",
     ...options,
   });
@@ -13248,14 +11186,7 @@ export const listAutomaticSeedingSources = <
     ListAutomaticSeedingSourcesErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/inbox-insights/automatic-seeding/sources",
     ...options,
   });
@@ -13319,14 +11250,7 @@ export const getEmailInboxInsightsSeedTests = <
     GetEmailInboxInsightsSeedTestsErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/inbox-insights/seed-tests",
     ...options,
   });
@@ -13379,14 +11303,7 @@ export const createEmailInboxInsightsSeedTest = <
     CreateEmailInboxInsightsSeedTestErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/inbox-insights/seed-tests",
     ...options,
     headers: {
@@ -13433,14 +11350,7 @@ export const getEmailInboxInsightsSeedTestConfiguration = <
     GetEmailInboxInsightsSeedTestConfigurationErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/inbox-insights/seed-tests/configuration",
     ...options,
   });
@@ -13480,15 +11390,57 @@ export const getEmailInboxInsightsSeedTestCoverage = <
     GetEmailInboxInsightsSeedTestCoverageErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/inbox-insights/seed-tests/coverage",
+    ...options,
+  });
+
+/**
+ * Get a seed test
+ *
+ * Each observed seed counts equally toward `inbox_rate_percent` for its
+ * send. Wait for both `tested_at` and the rate before comparing with
+ * placement for that UTC day. When `providers.status` is `ok`, check each
+ * row in `providers.items`. The included count is `total_seeds`. Add
+ * `inbox_seeds` and `spam_seeds` to see how many arrivals were observed.
+ *
+ * Returns one seed test with its full results: how each mailbox provider
+ * treated it, its authentication results and, when it was sent to both
+ * engaged and dormant seeds, how the two groups compared. Use it for any
+ * measured test in the history; the newest test's results also come with the
+ * history itself. A test still waiting for its send has no results yet and
+ * answers not-found.
+ *
+ * On the Gmail row, `gmail_category.share_percent` uses only messages with
+ * category data across inbox and spam. For example, 100% Promotions does
+ * not tell you how many inbox messages Gmail classified as Promotions.
+ * Use `inbox_rate_percent` on that row for Gmail inbox placement.
+ *
+ * Seed counts are small by nature, so a single seed moves a rate noticeably.
+ *
+ * In `engagement_split.items`, compare `engaged_seeds` and `dormant_seeds`
+ * alongside the inbox rates. For example, with one seed in each group, the
+ * gap is +100 percentage points if the engaged seed reaches the inbox and
+ * the dormant seed lands in spam.
+ * A null `gap_pts` means no comparison was available.
+ *
+ */
+export const getEmailInboxInsightsSeedTest = <
+  ThrowOnError extends boolean = false,
+>(
+  options: Options<GetEmailInboxInsightsSeedTestData, ThrowOnError>,
+): RequestResult<
+  GetEmailInboxInsightsSeedTestResponses,
+  GetEmailInboxInsightsSeedTestErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    GetEmailInboxInsightsSeedTestResponses,
+    GetEmailInboxInsightsSeedTestErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/v1/email/inbox-insights/seed-tests/{test_id}",
     ...options,
   });
 
@@ -13525,14 +11477,7 @@ export const getEmailInboxInsightsDomains = <
     GetEmailInboxInsightsDomainsErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/inbox-insights/domains",
     ...options,
   });
@@ -13573,14 +11518,7 @@ export const updateEmailInboxInsightsDomain = <
     UpdateEmailInboxInsightsDomainErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/inbox-insights/domains/{sending_domain}",
     ...options,
     headers: {
@@ -13628,14 +11566,7 @@ export const upsertEmailInboxInsightsDomainMonitoring = <
     UpsertEmailInboxInsightsDomainMonitoringErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/inbox-insights/domain-monitoring",
     ...options,
   });
@@ -13662,14 +11593,7 @@ export const getEmailStatsDaily = <ThrowOnError extends boolean = false>(
     GetEmailStatsDailyErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/stats/daily",
     ...options,
   });
@@ -13696,14 +11620,7 @@ export const getEmailStatsHourly = <ThrowOnError extends boolean = false>(
     GetEmailStatsHourlyErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/stats/hourly",
     ...options,
   });
@@ -13730,14 +11647,7 @@ export const getEmailStatsByTag = <ThrowOnError extends boolean = false>(
     GetEmailStatsByTagErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/stats/tags",
     ...options,
   });
@@ -13764,14 +11674,7 @@ export const getEmailStatsQuery = <ThrowOnError extends boolean = false>(
     GetEmailStatsQueryErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/stats/query",
     ...options,
     headers: {
@@ -13802,14 +11705,7 @@ export const getEmailStatsSummary = <ThrowOnError extends boolean = false>(
     GetEmailStatsSummaryErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/stats/summary",
     ...options,
   });
@@ -13836,14 +11732,7 @@ export const getEmailStatsBySendingIp = <ThrowOnError extends boolean = false>(
     GetEmailStatsBySendingIpErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/stats/sending-ips",
     ...options,
   });
@@ -13872,14 +11761,7 @@ export const getEmailStatsBySendingDomain = <
     GetEmailStatsBySendingDomainErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/stats/sending-domains",
     ...options,
   });
@@ -13906,14 +11788,7 @@ export const getEmailStatsByCategory = <ThrowOnError extends boolean = false>(
     GetEmailStatsByCategoryErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/stats/categories",
     ...options,
   });
@@ -13942,14 +11817,7 @@ export const getEmailStatsByMailboxProvider = <
     GetEmailStatsByMailboxProviderErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/stats/mailbox-providers",
     ...options,
   });
@@ -13978,14 +11846,7 @@ export const getEmailStatsByMailboxProviderRegion = <
     GetEmailStatsByMailboxProviderRegionErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/stats/mailbox-provider-regions",
     ...options,
   });
@@ -14014,14 +11875,7 @@ export const getEmailStatsByRecipientDomain = <
     GetEmailStatsByRecipientDomainErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/stats/recipient-domains",
     ...options,
   });
@@ -14048,14 +11902,7 @@ export const getEmailStatsByTemplate = <ThrowOnError extends boolean = false>(
     GetEmailStatsByTemplateErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/stats/templates",
     ...options,
   });
@@ -14082,14 +11929,7 @@ export const getEmailStatsByLocation = <ThrowOnError extends boolean = false>(
     GetEmailStatsByLocationErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/stats/locations",
     ...options,
   });
@@ -14116,14 +11956,7 @@ export const getEmailStatsByClient = <ThrowOnError extends boolean = false>(
     GetEmailStatsByClientErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/stats/clients",
     ...options,
   });
@@ -14150,14 +11983,7 @@ export const getEmailStatsByBounceCode = <ThrowOnError extends boolean = false>(
     GetEmailStatsByBounceCodeErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/stats/bounce-codes",
     ...options,
   });
@@ -14186,14 +12012,7 @@ export const getEmailStatsByComplaintType = <
     GetEmailStatsByComplaintTypeErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/stats/complaint-types",
     ...options,
   });
@@ -14220,14 +12039,7 @@ export const getEmailStatsByBroadcast = <ThrowOnError extends boolean = false>(
     GetEmailStatsByBroadcastErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/stats/broadcasts",
     ...options,
   });
@@ -14254,15 +12066,33 @@ export const getEmailStatsByBrand = <ThrowOnError extends boolean = false>(
     GetEmailStatsByBrandErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/stats/brands",
+    ...options,
+  });
+
+/**
+ * Get unsubscribes by scope
+ *
+ * Returns distinct recipients who unsubscribed in the requested period, broken down by scope: one row per email topic plus one row (`topic_id: null`) for all-marketing opt-outs.
+ *
+ * Rows overlap when a single recipient opts out of multiple scopes (for example a topic and then all marketing from the same email) and do not sum to the headline `unsubscribes` total. Covers up to the last 180 days starting on or after `2026-09-23T00:00:00Z`; requesting dates before the available history boundary returns `422` (`E04072`).
+ *
+ */
+export const getEmailStatsUnsubscribes = <ThrowOnError extends boolean = false>(
+  options?: Options<GetEmailStatsUnsubscribesData, ThrowOnError>,
+): RequestResult<
+  GetEmailStatsUnsubscribesResponses,
+  GetEmailStatsUnsubscribesErrors,
+  ThrowOnError
+> =>
+  (options?.client ?? client).get<
+    GetEmailStatsUnsubscribesResponses,
+    GetEmailStatsUnsubscribesErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/v1/email/stats/unsubscribes",
     ...options,
   });
 
@@ -14284,14 +12114,7 @@ export const getEmailHealth = <ThrowOnError extends boolean = false>(
     GetEmailHealthErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/health",
     ...options,
   });
@@ -14310,14 +12133,7 @@ export const listDomains = <ThrowOnError extends boolean = false>(
     ListDomainsErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/domains",
     ...options,
   });
@@ -14349,14 +12165,7 @@ export const createDomain = <ThrowOnError extends boolean = false>(
     CreateDomainErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/domains",
     ...options,
     headers: {
@@ -14379,14 +12188,7 @@ export const deleteDomain = <ThrowOnError extends boolean = false>(
     DeleteDomainErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/domains/{domain_id}",
     ...options,
   });
@@ -14405,14 +12207,7 @@ export const getDomain = <ThrowOnError extends boolean = false>(
     GetDomainErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/domains/{domain_id}",
     ...options,
   });
@@ -14445,14 +12240,7 @@ export const updateDomain = <ThrowOnError extends boolean = false>(
     UpdateDomainErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/domains/{domain_id}",
     ...options,
     headers: {
@@ -14485,14 +12273,7 @@ export const verifyDomain = <ThrowOnError extends boolean = false>(
     VerifyDomainErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/domains/{domain_id}/verify",
     ...options,
   });
@@ -14523,14 +12304,7 @@ export const listSuppressions = <ThrowOnError extends boolean = false>(
     ListSuppressionsErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/suppressions",
     ...options,
   });
@@ -14557,15 +12331,172 @@ export const createSuppression = <ThrowOnError extends boolean = false>(
     CreateSuppressionErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/suppressions",
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...options.headers,
+    },
+  });
+
+/**
+ * List email topics
+ *
+ * Returns the workspace's active email topics (up to 10, oldest first) by default. Pass `archived=true` to list archived email topics with cursor pagination, most recently archived first.
+ */
+export const listEmailTopics = <ThrowOnError extends boolean = false>(
+  options?: Options<ListEmailTopicsData, ThrowOnError>,
+): RequestResult<
+  ListEmailTopicsResponses,
+  ListEmailTopicsErrors,
+  ThrowOnError
+> =>
+  (options?.client ?? client).get<
+    ListEmailTopicsResponses,
+    ListEmailTopicsErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/v1/email/topics",
+    ...options,
+  });
+
+/**
+ * Create an email topic
+ *
+ * Creates an active email topic in this workspace. A workspace can have up to 10 active topics, each with a unique case-insensitive name. `default` is fixed at creation and `one_click` must be chosen explicitly. Requires the workspace's default Brand to be set up.
+ */
+export const createEmailTopic = <ThrowOnError extends boolean = false>(
+  options: Options<CreateEmailTopicData, ThrowOnError>,
+): RequestResult<
+  CreateEmailTopicResponses,
+  CreateEmailTopicErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    CreateEmailTopicResponses,
+    CreateEmailTopicErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/v1/email/topics",
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...options.headers,
+    },
+  });
+
+/**
+ * Get an email topic
+ *
+ * Returns an email topic in this workspace, whether active or archived, along with its current opt-out and opt-in counts.
+ */
+export const getEmailTopic = <ThrowOnError extends boolean = false>(
+  options: Options<GetEmailTopicData, ThrowOnError>,
+): RequestResult<GetEmailTopicResponses, GetEmailTopicErrors, ThrowOnError> =>
+  (options.client ?? client).get<
+    GetEmailTopicResponses,
+    GetEmailTopicErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/v1/email/topics/{topic_id}",
+    ...options,
+  });
+
+/**
+ * Update an email topic
+ *
+ * Updates an active email topic's name, description, one-click behavior, or recipient-page visibility. Omitted fields stay unchanged. Changing `one_click` applies only to emails sent afterward.
+ */
+export const updateEmailTopic = <ThrowOnError extends boolean = false>(
+  options: Options<UpdateEmailTopicData, ThrowOnError>,
+): RequestResult<
+  UpdateEmailTopicResponses,
+  UpdateEmailTopicErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).patch<
+    UpdateEmailTopicResponses,
+    UpdateEmailTopicErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/v1/email/topics/{topic_id}",
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...options.headers,
+    },
+  });
+
+/**
+ * Archive an email topic
+ *
+ * Archives an active email topic so it cannot be selected for new sends or opt-ins. Existing recipient preferences are preserved, scheduled broadcasts keep their topic rules, and recipients can still opt out from previously sent links. Returns `409` if the topic is already archived or is referenced by an SMTP configuration.
+ */
+export const archiveEmailTopic = <ThrowOnError extends boolean = false>(
+  options: Options<ArchiveEmailTopicData, ThrowOnError>,
+): RequestResult<
+  ArchiveEmailTopicResponses,
+  ArchiveEmailTopicErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    ArchiveEmailTopicResponses,
+    ArchiveEmailTopicErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/v1/email/topics/{topic_id}/archive",
+    ...options,
+  });
+
+/**
+ * Restore an email topic
+ *
+ * Restores an archived email topic to active status, preserving all previously recorded recipient preferences. Returns `409` if an active topic already uses the same name, and `422` if the workspace already has 10 active topics.
+ */
+export const restoreEmailTopic = <ThrowOnError extends boolean = false>(
+  options: Options<RestoreEmailTopicData, ThrowOnError>,
+): RequestResult<
+  RestoreEmailTopicResponses,
+  RestoreEmailTopicErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    RestoreEmailTopicResponses,
+    RestoreEmailTopicErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/v1/email/topics/{topic_id}/restore",
+    ...options,
+  });
+
+/**
+ * Validate recipient eligibility for an email topic
+ *
+ * Checks whether a recipient's preferences allow marketing email for this topic and Brand. It does not check delivery blocks such as hard bounces.
+ */
+export const validateEmailTopicRecipient = <
+  ThrowOnError extends boolean = false,
+>(
+  options: Options<ValidateEmailTopicRecipientData, ThrowOnError>,
+): RequestResult<
+  ValidateEmailTopicRecipientResponses,
+  ValidateEmailTopicRecipientErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    ValidateEmailTopicRecipientResponses,
+    ValidateEmailTopicRecipientErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/v1/email/topics/{topic_id}/recipient-check",
     ...options,
     headers: {
       "Content-Type": "application/json",
@@ -14597,14 +12528,7 @@ export const deleteSuppression = <ThrowOnError extends boolean = false>(
     DeleteSuppressionErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/suppressions/{suppression_id}",
     ...options,
   });
@@ -14630,14 +12554,7 @@ export const getSuppression = <ThrowOnError extends boolean = false>(
     GetSuppressionErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/suppressions/{suppression_id}",
     ...options,
   });
@@ -14698,14 +12615,7 @@ export const getEmailCompetitiveWatchlist = <
     GetEmailCompetitiveWatchlistErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/competitive/watchlist",
     ...options,
   });
@@ -14766,14 +12676,7 @@ export const getEmailCompetitiveNotableCampaigns = <
     GetEmailCompetitiveNotableCampaignsErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/competitive/watchlist/notable",
     ...options,
   });
@@ -14824,14 +12727,7 @@ export const createEmailCompetitiveWatchlistBrand = <
     CreateEmailCompetitiveWatchlistBrandErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/competitive/watchlist/brands",
     ...options,
     headers: {
@@ -14865,14 +12761,7 @@ export const deleteEmailCompetitiveWatchlistBrand = <
     DeleteEmailCompetitiveWatchlistBrandErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/competitive/watchlist/brands/{watchlist_brand_id}",
     ...options,
   });
@@ -14926,14 +12815,7 @@ export const getEmailCompetitiveBrand = <ThrowOnError extends boolean = false>(
     GetEmailCompetitiveBrandErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/competitive/watchlist/brands/{watchlist_brand_id}",
     ...options,
   });
@@ -14988,14 +12870,7 @@ export const getEmailCompetitiveBrandCampaigns = <
     GetEmailCompetitiveBrandCampaignsErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/competitive/watchlist/brands/{watchlist_brand_id}/campaigns",
     ...options,
   });
@@ -15048,14 +12923,7 @@ export const getEmailCompetitiveBrandCampaign = <
     GetEmailCompetitiveBrandCampaignErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/competitive/watchlist/brands/{watchlist_brand_id}/campaigns/{campaign_id}",
     ...options,
   });
@@ -15115,14 +12983,7 @@ export const getEmailCompetitiveBrandSendTime = <
     GetEmailCompetitiveBrandSendTimeErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/competitive/watchlist/brands/{watchlist_brand_id}/send-time",
     ...options,
   });
@@ -15158,14 +13019,7 @@ export const searchEmailCompetitiveBrands = <
     SearchEmailCompetitiveBrandsErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/competitive/brands/search",
     ...options,
   });
@@ -15225,14 +13079,7 @@ export const getEmailCompetitiveVolumeSeries = <
     querySerializer: {
       parameters: { brand_ids: { array: { explode: false } } },
     },
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/competitive/volume-series",
     ...options,
   });
@@ -15277,14 +13124,7 @@ export const getEmailCompetitivePricingEstimate = <
     querySerializer: {
       parameters: { watchlist_brand_ids: { array: { explode: false } } },
     },
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/competitive/pricing-estimate",
     ...options,
   });
@@ -15327,14 +13167,7 @@ export const getEmailCompetitiveDeclaration = <
     GetEmailCompetitiveDeclarationErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/competitive/declaration",
     ...options,
   });
@@ -15375,14 +13208,7 @@ export const updateEmailCompetitiveDeclaration = <
     UpdateEmailCompetitiveDeclarationErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/competitive/declaration",
     ...options,
     headers: {
@@ -15425,14 +13251,7 @@ export const getEmailCompetitiveDeclarationSuggestions = <
     GetEmailCompetitiveDeclarationSuggestionsErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/competitive/declaration/suggestions",
     ...options,
   });
@@ -15468,14 +13287,7 @@ export const searchEmailCompetitiveExploreEntities = <
     SearchEmailCompetitiveExploreEntitiesErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/competitive/explore/entities",
     ...options,
   });
@@ -15517,14 +13329,7 @@ export const getEmailCompetitiveExploreBrand = <
     GetEmailCompetitiveExploreBrandErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/competitive/explore/brands/{brand_id}",
     ...options,
   });
@@ -15561,14 +13366,7 @@ export const listEmailCompetitiveExploreCompanyBrands = <
     ListEmailCompetitiveExploreCompanyBrandsErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/competitive/explore/companies/{company_id}/brands",
     ...options,
   });
@@ -15606,14 +13404,7 @@ export const listEmailCompetitiveExploreIndustryBrands = <
     ListEmailCompetitiveExploreIndustryBrandsErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/competitive/explore/industries/{industry_id}/brands",
     ...options,
   });
@@ -15649,9 +13440,12 @@ export const listEmailCompetitiveExploreIndustryBrands = <
  * and is charged when it comes back whole. Price a request first with the Explore
  * estimate.
  *
- * Below the Scale plans, an organization can explore one registrable domain on at
- * most 3 UTC days per calendar month; a further day is refused with `E24012`. A
- * window starting before the plan's history limit is refused with `E24013`.
+ * In each region, your organization's workspaces share a default limit of
+ * 3 distinct UTC days per calendar month for each registrable domain.
+ * A new read on a day already counted can cost money without using another day.
+ * If a request would exceed your limit, the API returns `E24012`.
+ * If the window starts before your plan's
+ * history limit, the API returns `E24013`.
  *
  * The request is refused, and nothing charged, when the workspace has not declared
  * its company (`E24011`), the domain is the workspace's own (`E24014`), a watched
@@ -15675,14 +13469,7 @@ export const getEmailCompetitiveExploreDomainMeasures = <
     ThrowOnError
   >({
     querySerializer: { parameters: { metrics: { array: { explode: false } } } },
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/competitive/explore/domains/{domain}/measures",
     ...options,
   });
@@ -15721,14 +13508,18 @@ export const getEmailCompetitiveExploreDomainMeasures = <
  * returns the one this traversal started from; pass `refresh=true` to read the
  * panel again. Price a page first with the Explore estimate.
  *
- * Below the Scale plans, an organization can explore one registrable domain on at
- * most 3 UTC days per calendar month; a further day is refused with `E24012`. Later
- * pages count on the first page's day while that page's purchase is kept, 24 hours
- * from its payment, and at most until the end of the next UTC day, so a traversal
- * continued past midnight soon after usually needs no new one. After that a page
- * counts the current day, as a new request would: page one bought at 01:00 on
- * Monday and continued on Tuesday afternoon counts Tuesday. A window starting before the plan's history limit is refused
- * with `E24013`, including on a later page whose pinned window has since passed it.
+ * In each region, your organization's workspaces share a default limit of
+ * 3 distinct UTC days per calendar month for each registrable domain.
+ * A new read on a day already counted can cost money without using another day.
+ * If a request would exceed your limit, the API returns `E24012`.
+ * Later pages count on the first page's day while Bird retains that purchase.
+ * This lasts up to 24 hours from payment and ends no later than the end of
+ * the next UTC day. After that, the current day counts.
+ * For example, if you buy page one at 01:00 UTC on
+ * Monday and continue on Tuesday afternoon, Tuesday counts too.
+ * If the window starts before your plan's history limit, the API returns
+ * `E24013`. If this happens on a later page, restart without the cursor
+ * and choose a window within the limit.
  *
  * The request is refused, and nothing charged, when the workspace has not declared
  * its company (`E24011`), the domain is the workspace's own (`E24014`), a watched
@@ -15755,14 +13546,7 @@ export const listEmailCompetitiveExploreDomainCampaigns = <
     ListEmailCompetitiveExploreDomainCampaignsErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/competitive/explore/domains/{domain}/campaigns",
     ...options,
   });
@@ -15797,12 +13581,14 @@ export const listEmailCompetitiveExploreDomainCampaigns = <
  * cost; a null `cost` means the amount is unavailable. Use `fetched_at` to judge
  * the answer's age.
  *
- * Below the Scale plans, an organization can explore one registrable domain on at
- * most 3 UTC days per calendar month. Before the read, the subject and every named
- * domain must each have a day available, and the wallet and spend cap must cover a
- * unit for every named domain; otherwise the request is refused whole (`E24012`, or
- * HTTP 402). Only the subject and the named domains the panel answers for then count
- * a day, and only those named domains are charged.
+ * In each region, your organization's workspaces share a default limit of
+ * 3 distinct UTC days per calendar month for each registrable domain.
+ * A new read on a day already counted can cost money without using another day.
+ * If the subject or any named domain would exceed its day limit, the API
+ * refuses the entire comparison with `E24012`. The wallet and spend cap must
+ * cover a unit for every named domain or the API returns HTTP 402.
+ * Only the subject and the named domains with results count a day. You pay
+ * only for the named domains with results.
  *
  * The request is refused, and nothing charged, when the workspace has not declared
  * its company (`E24011`), the subject or a named domain is the workspace's own
@@ -15827,14 +13613,7 @@ export const getEmailCompetitiveExploreDomainOverlap = <
     ThrowOnError
   >({
     querySerializer: { parameters: { with: { array: { explode: false } } } },
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/competitive/explore/domains/{domain}/overlap",
     ...options,
   });
@@ -15868,8 +13647,11 @@ export const getEmailCompetitiveExploreDomainOverlap = <
  * cost; a null `cost` means the amount is unavailable. Use `fetched_at` to judge
  * the answer's age.
  *
- * Below the Scale plans, an organization can explore one registrable domain on at
- * most 3 UTC days per calendar month; a further day is refused with `E24012`.
+ * In each region, your organization's workspaces share a default limit of
+ * 3 distinct UTC days per calendar month for each registrable domain.
+ * A new read on a day already counted can cost money without using another day.
+ * If a request would exceed your limit, the API returns `E24012`.
+ *
  *
  * The request is refused, and nothing charged, when the workspace has not declared
  * its company (`E24011`), the domain is the workspace's own (`E24014`), a watched
@@ -15895,14 +13677,7 @@ export const getEmailCompetitiveExploreDomainCompetingAudiences = <
     GetEmailCompetitiveExploreDomainCompetingAudiencesErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/competitive/explore/domains/{domain}/competing-audiences",
     ...options,
   });
@@ -15964,14 +13739,7 @@ export const getEmailCompetitiveExploreResearch = <
     GetEmailCompetitiveExploreResearchErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/competitive/explore/domain-research",
     ...options,
     headers: {
@@ -16024,20 +13792,21 @@ export const getEmailCompetitiveExploreResearch = <
  * started from; pass `refresh=true` to read the panel again. Price a page first
  * with the Explore estimate.
  *
- * Below the Scale plans, an organization can explore one registrable domain on at
- * most 3 UTC days per calendar month. A search narrowed by `sending_domain`,
- * `from_address` or `brand_id` uses a day for each of their registrable domains; a
- * brand counts its top sending domain, the one watching it would track, read again
- * on every page. With both a brand and a domain filter, both targets are checked.
- * Returned rows do not add day targets: a search without a narrowing sender
- * filter counts no day, even when it returns a sender whose days are used or
- * a watched sender. Such pages are still charged. A further day is refused with `E24012`. Later pages count on the
- * first page's day while that page's purchase is kept, 24 hours from its payment,
- * and at most until the end of the next UTC day, so a traversal continued past
- * midnight soon after usually needs no new one, unless the brand's top domain has
- * changed. After that a page counts the current day, as a new request would. A
- * window starting before the plan's history limit is refused with `E24013`,
- * including on a later page whose pinned window has since passed it.
+ * In each region, your organization's workspaces share a default limit of
+ * 3 distinct UTC days per calendar month for each registrable domain.
+ * A new read on a day already counted can cost money without using another day.
+ * A search counts one day for each distinct registrable domain targeted by
+ * `sending_domain`, `from_address` or the top sending domain of `brand_id`. The
+ * panel checks the brand's top domain again on each page. If any target
+ * would exceed its day limit, the API returns `E24012`. Result rows never
+ * add targets. Without these filters, a page costs money but uses no days,
+ * even if it includes watched senders or senders at their limit.
+ * Later pages count on the first page's day while Bird retains that purchase
+ * and the same targets still apply. This lasts up to 24 hours from payment
+ * and ends no later than the end of the next UTC day.
+ * Otherwise the current day counts. If the window starts before your plan's
+ * history limit, the API returns `E24013`. If this happens on a later page,
+ * restart without the cursor and choose a window within the limit.
  *
  * The request is refused, and nothing charged, when the workspace has not declared
  * its company (`E24011`), a narrowing domain or the brand's top domain is the
@@ -16063,14 +13832,7 @@ export const searchEmailCompetitiveExploreCampaigns = <
     SearchEmailCompetitiveExploreCampaignsErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/competitive/explore/campaigns",
     ...options,
   });
@@ -16123,14 +13885,7 @@ export const getEmailCompetitiveExploreCampaign = <
     GetEmailCompetitiveExploreCampaignErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/competitive/explore/campaigns/{campaign_id}",
     ...options,
   });
@@ -16204,14 +13959,7 @@ export const getEmailCompetitiveExploreEstimate = <
         domains: { array: { explode: false } },
       },
     },
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/competitive/explore/estimate",
     ...options,
   });
@@ -16278,14 +14026,7 @@ export const getEmailCompetitiveExploreReadEstimate = <
     GetEmailCompetitiveExploreReadEstimateErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/competitive/explore/estimate",
     ...options,
     headers: {
@@ -16341,14 +14082,7 @@ export const getEmailCompetitiveExploreIp = <
     GetEmailCompetitiveExploreIpErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/competitive/explore/ips/{ip}",
     ...options,
   });
@@ -16398,14 +14132,7 @@ export const getEmailCompetitiveExploreIpRangeTotal = <
     GetEmailCompetitiveExploreIpRangeTotalErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/competitive/explore/ip-ranges/{start_ip}/total",
     ...options,
   });
@@ -16458,14 +14185,7 @@ export const listEmailCompetitiveExploreIpRangeIps = <
     ListEmailCompetitiveExploreIpRangeIpsErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/competitive/explore/ip-ranges/{start_ip}/ips",
     ...options,
   });
@@ -16487,14 +14207,7 @@ export const listEmailBlocks = <ThrowOnError extends boolean = false>(
     ListEmailBlocksErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/blocks",
     ...options,
   });
@@ -16519,14 +14232,7 @@ export const createEmailBlock = <ThrowOnError extends boolean = false>(
     CreateEmailBlockErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/blocks",
     ...options,
     headers: {
@@ -16554,14 +14260,7 @@ export const validateEmailBlockFragment = <
     ValidateEmailBlockFragmentErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/blocks/validate",
     ...options,
     headers: {
@@ -16583,14 +14282,7 @@ export const getEmailBlock = <ThrowOnError extends boolean = false>(
     GetEmailBlockErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/blocks/{block_id}",
     ...options,
   });
@@ -16615,14 +14307,7 @@ export const updateEmailBlock = <ThrowOnError extends boolean = false>(
     UpdateEmailBlockErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/blocks/{block_id}",
     ...options,
     headers: {
@@ -16648,14 +14333,7 @@ export const duplicateEmailBlock = <ThrowOnError extends boolean = false>(
     DuplicateEmailBlockErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/blocks/{block_id}/duplicate",
     ...options,
     headers: {
@@ -16688,14 +14366,7 @@ export const publishEmailBlock = <ThrowOnError extends boolean = false>(
     PublishEmailBlockErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/blocks/{block_id}/publish",
     ...options,
     headers: {
@@ -16721,14 +14392,7 @@ export const listEmailBlockLanguages = <ThrowOnError extends boolean = false>(
     ListEmailBlockLanguagesErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/blocks/{block_id}/languages",
     ...options,
   });
@@ -16750,14 +14414,7 @@ export const deleteEmailBlockLanguage = <ThrowOnError extends boolean = false>(
     DeleteEmailBlockLanguageErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/blocks/{block_id}/languages/{language}",
     ...options,
   });
@@ -16779,14 +14436,7 @@ export const getEmailBlockLanguage = <ThrowOnError extends boolean = false>(
     GetEmailBlockLanguageErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/blocks/{block_id}/languages/{language}",
     ...options,
   });
@@ -16811,14 +14461,7 @@ export const upsertEmailBlockLanguage = <ThrowOnError extends boolean = false>(
     UpsertEmailBlockLanguageErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/blocks/{block_id}/languages/{language}",
     ...options,
     headers: {
@@ -16844,14 +14487,7 @@ export const listEmailBlockRevisions = <ThrowOnError extends boolean = false>(
     ListEmailBlockRevisionsErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/blocks/{block_id}/languages/{language}/revisions",
     ...options,
   });
@@ -16873,14 +14509,7 @@ export const getEmailBlockRevision = <ThrowOnError extends boolean = false>(
     GetEmailBlockRevisionErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/blocks/{block_id}/languages/{language}/revisions/{revision_id}",
     ...options,
   });
@@ -16916,14 +14545,7 @@ export const listEmailTemplates = <ThrowOnError extends boolean = false>(
     ListEmailTemplatesErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/templates",
     ...options,
   });
@@ -16951,14 +14573,7 @@ export const createEmailTemplate = <ThrowOnError extends boolean = false>(
     CreateEmailTemplateErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/templates",
     ...options,
     headers: {
@@ -16993,14 +14608,7 @@ export const deleteEmailTemplate = <ThrowOnError extends boolean = false>(
     DeleteEmailTemplateErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/templates/{template_ref}",
     ...options,
   });
@@ -17025,14 +14633,7 @@ export const getEmailTemplate = <ThrowOnError extends boolean = false>(
     GetEmailTemplateErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/templates/{template_ref}",
     ...options,
   });
@@ -17059,14 +14660,7 @@ export const updateEmailTemplate = <ThrowOnError extends boolean = false>(
     UpdateEmailTemplateErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/templates/{template_ref}",
     ...options,
     headers: {
@@ -17105,14 +14699,7 @@ export const duplicateEmailTemplate = <ThrowOnError extends boolean = false>(
     DuplicateEmailTemplateErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/templates/{template_ref}/duplicate",
     ...options,
     headers: {
@@ -17140,14 +14727,7 @@ export const getEmailTemplateParameters = <
     GetEmailTemplateParametersErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/templates/{template_ref}/parameters",
     ...options,
   });
@@ -17176,14 +14756,7 @@ export const getEmailTemplatePreview = <ThrowOnError extends boolean = false>(
     GetEmailTemplatePreviewErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/templates/{template_ref}/preview",
     ...options,
     headers: {
@@ -17210,14 +14783,7 @@ export const listEmailTemplateVersions = <ThrowOnError extends boolean = false>(
     ListEmailTemplateVersionsErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/templates/{template_ref}/versions",
     ...options,
   });
@@ -17242,14 +14808,7 @@ export const listEmailTemplateBroadcasts = <
     ListEmailTemplateBroadcastsErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/templates/{template_ref}/broadcasts",
     ...options,
   });
@@ -17276,14 +14835,7 @@ export const deleteEmailTemplateVersion = <
     DeleteEmailTemplateVersionErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/templates/{template_ref}/versions/{version_id}",
     ...options,
   });
@@ -17314,14 +14866,7 @@ export const getEmailTemplateVersion = <ThrowOnError extends boolean = false>(
     GetEmailTemplateVersionErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/templates/{template_ref}/versions/{version_id}",
     ...options,
   });
@@ -17348,14 +14893,7 @@ export const listEmailTemplateVersionLanguages = <
     ListEmailTemplateVersionLanguagesErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/templates/{template_ref}/versions/{version_id}/languages",
     ...options,
   });
@@ -17382,14 +14920,7 @@ export const deleteEmailTemplateLanguage = <
     DeleteEmailTemplateLanguageErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/templates/{template_ref}/versions/{version_id}/languages/{language}",
     ...options,
   });
@@ -17416,14 +14947,7 @@ export const getEmailTemplateLanguage = <ThrowOnError extends boolean = false>(
     GetEmailTemplateLanguageErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/templates/{template_ref}/versions/{version_id}/languages/{language}",
     ...options,
   });
@@ -17454,14 +14978,7 @@ export const updateEmailTemplateLanguage = <
     UpdateEmailTemplateLanguageErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/templates/{template_ref}/versions/{version_id}/languages/{language}",
     ...options,
     headers: {
@@ -17496,14 +15013,7 @@ export const upsertEmailTemplateLanguage = <
     UpsertEmailTemplateLanguageErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/templates/{template_ref}/versions/{version_id}/languages/{language}",
     ...options,
     headers: {
@@ -17530,14 +15040,7 @@ export const rollbackEmailTemplate = <ThrowOnError extends boolean = false>(
     RollbackEmailTemplateErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/templates/{template_ref}/versions/{version_id}/rollback",
     ...options,
     headers: {
@@ -17578,14 +15081,7 @@ export const submitEmailTemplateVersion = <
     SubmitEmailTemplateVersionErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/templates/{template_ref}/versions/{version_id}/submit",
     ...options,
     headers: {
@@ -17608,14 +15104,7 @@ export const listMailboxes = <ThrowOnError extends boolean = false>(
     ListMailboxesErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/mailboxes",
     ...options,
   });
@@ -17634,14 +15123,7 @@ export const createMailbox = <ThrowOnError extends boolean = false>(
     CreateMailboxErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/mailboxes",
     ...options,
     headers: {
@@ -17664,14 +15146,7 @@ export const deleteMailbox = <ThrowOnError extends boolean = false>(
     DeleteMailboxErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/mailboxes/{mailbox_id}",
     ...options,
   });
@@ -17690,14 +15165,7 @@ export const getMailbox = <ThrowOnError extends boolean = false>(
     GetMailboxErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/mailboxes/{mailbox_id}",
     ...options,
   });
@@ -17716,14 +15184,7 @@ export const updateMailbox = <ThrowOnError extends boolean = false>(
     UpdateMailboxErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/mailboxes/{mailbox_id}",
     ...options,
     headers: {
@@ -17746,14 +15207,7 @@ export const restoreMailbox = <ThrowOnError extends boolean = false>(
     RestoreMailboxErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/mailboxes/{mailbox_id}/restore",
     ...options,
   });
@@ -17794,14 +15248,7 @@ export const createMailboxForwardingAddress = <
     CreateMailboxForwardingAddressErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/mailboxes/{mailbox_id}/forwarding-address",
     ...options,
   });
@@ -17828,14 +15275,7 @@ export const getMailboxStats = <ThrowOnError extends boolean = false>(
     GetMailboxStatsErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/mailboxes/{mailbox_id}/stats",
     ...options,
   });
@@ -17854,14 +15294,7 @@ export const resumeMailbox = <ThrowOnError extends boolean = false>(
     ResumeMailboxErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/mailboxes/{mailbox_id}/resume",
     ...options,
   });
@@ -17884,14 +15317,7 @@ export const listMailboxReceiveRules = <ThrowOnError extends boolean = false>(
     ListMailboxReceiveRulesErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/mailboxes/{mailbox_id}/receive-rules",
     ...options,
   });
@@ -17914,14 +15340,7 @@ export const createMailboxReceiveRule = <ThrowOnError extends boolean = false>(
     CreateMailboxReceiveRuleErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/mailboxes/{mailbox_id}/receive-rules",
     ...options,
     headers: {
@@ -17948,14 +15367,7 @@ export const deleteMailboxReceiveRule = <ThrowOnError extends boolean = false>(
     DeleteMailboxReceiveRuleErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/mailboxes/{mailbox_id}/receive-rules/{rule_id}",
     ...options,
   });
@@ -17983,14 +15395,7 @@ export const listEmailThreads = <ThrowOnError extends boolean = false>(
     ListEmailThreadsErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/threads",
     ...options,
   });
@@ -18013,14 +15418,7 @@ export const deleteEmailThread = <ThrowOnError extends boolean = false>(
     DeleteEmailThreadErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/threads/{thread_id}",
     ...options,
   });
@@ -18039,14 +15437,7 @@ export const getEmailThread = <ThrowOnError extends boolean = false>(
     GetEmailThreadErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/threads/{thread_id}",
     ...options,
   });
@@ -18069,14 +15460,7 @@ export const updateEmailThread = <ThrowOnError extends boolean = false>(
     UpdateEmailThreadErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/threads/{thread_id}",
     ...options,
     headers: {
@@ -18102,14 +15486,7 @@ export const restoreEmailThread = <ThrowOnError extends boolean = false>(
     RestoreEmailThreadErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/threads/{thread_id}/restore",
     ...options,
   });
@@ -18136,14 +15513,7 @@ export const listEmailThreadMessages = <ThrowOnError extends boolean = false>(
     ListEmailThreadMessagesErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/threads/{thread_id}/messages",
     ...options,
   });
@@ -18166,14 +15536,7 @@ export const getEmailThreadMessage = <ThrowOnError extends boolean = false>(
     GetEmailThreadMessageErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/threads/{thread_id}/messages/{message_id}",
     ...options,
   });
@@ -18196,14 +15559,7 @@ export const getEmailThreadMessageBody = <ThrowOnError extends boolean = false>(
     GetEmailThreadMessageBodyErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/threads/{thread_id}/messages/{message_id}/body",
     ...options,
   });
@@ -18228,14 +15584,7 @@ export const listEmailThreadMessageAttachments = <
     ListEmailThreadMessageAttachmentsErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/threads/{thread_id}/messages/{message_id}/attachments",
     ...options,
   });
@@ -18258,14 +15607,7 @@ export const replyEmailThreadMessage = <ThrowOnError extends boolean = false>(
     ReplyEmailThreadMessageErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/threads/{thread_id}/messages/{message_id}/reply",
     ...options,
     headers: {
@@ -18293,14 +15635,7 @@ export const listMailboxScheduledMessages = <
     ListMailboxScheduledMessagesErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/mailboxes/{mailbox_id}/scheduled-messages",
     ...options,
   });
@@ -18324,14 +15659,7 @@ export const getMailboxScheduledMessage = <
     GetMailboxScheduledMessageErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/mailboxes/{mailbox_id}/scheduled-messages/{scheduled_message_id}",
     ...options,
   });
@@ -18355,14 +15683,7 @@ export const cancelMailboxScheduledMessage = <
     CancelMailboxScheduledMessageErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/mailboxes/{mailbox_id}/scheduled-messages/{scheduled_message_id}/cancel",
     ...options,
   });
@@ -18385,14 +15706,7 @@ export const createMailboxMessage = <ThrowOnError extends boolean = false>(
     CreateMailboxMessageErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/email/mailboxes/{mailbox_id}/messages",
     ...options,
     headers: {
@@ -18415,14 +15729,7 @@ export const listWebhooks = <ThrowOnError extends boolean = false>(
     ListWebhooksErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/webhooks",
     ...options,
   });
@@ -18447,14 +15754,7 @@ export const createWebhook = <ThrowOnError extends boolean = false>(
     CreateWebhookErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/webhooks",
     ...options,
     headers: {
@@ -18477,14 +15777,7 @@ export const deleteWebhook = <ThrowOnError extends boolean = false>(
     DeleteWebhookErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/webhooks/{webhook_id}",
     ...options,
   });
@@ -18503,14 +15796,7 @@ export const getWebhook = <ThrowOnError extends boolean = false>(
     GetWebhookErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/webhooks/{webhook_id}",
     ...options,
   });
@@ -18535,14 +15821,7 @@ export const updateWebhook = <ThrowOnError extends boolean = false>(
     UpdateWebhookErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/webhooks/{webhook_id}",
     ...options,
     headers: {
@@ -18576,14 +15855,7 @@ export const rotateWebhookSecret = <ThrowOnError extends boolean = false>(
     RotateWebhookSecretErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/webhooks/{webhook_id}/rotate-secret",
     ...options,
   });
@@ -18610,14 +15882,7 @@ export const testWebhook = <ThrowOnError extends boolean = false>(
     TestWebhookErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/webhooks/{webhook_id}/test",
     ...options,
     headers: {
@@ -18665,14 +15930,7 @@ export const createWebhookReplay = <ThrowOnError extends boolean = false>(
     CreateWebhookReplayErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/webhooks/{webhook_id}/replay",
     ...options,
     headers: {
@@ -18707,14 +15965,7 @@ export const listWebhookAttempts = <ThrowOnError extends boolean = false>(
     ListWebhookAttemptsErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/webhooks/{webhook_id}/attempts",
     ...options,
   });
@@ -18738,14 +15989,7 @@ export const listWebhookCallbackOAuthHosts = <
     ListWebhookCallbackOAuthHostsErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/webhook-callbacks/oauth-hosts",
     ...options,
   });
@@ -18769,14 +16013,7 @@ export const upsertWebhookCallbackOAuthHost = <
     UpsertWebhookCallbackOAuthHostErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/webhook-callbacks/oauth-hosts",
     ...options,
     headers: {
@@ -18804,14 +16041,7 @@ export const deleteWebhookCallbackOAuthHost = <
     DeleteWebhookCallbackOAuthHostErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/webhook-callbacks/oauth-hosts/{host}",
     ...options,
   });
@@ -18833,14 +16063,7 @@ export const listWebhookOAuthProfiles = <ThrowOnError extends boolean = false>(
     ListWebhookOAuthProfilesErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/webhook-oauth-profiles",
     ...options,
   });
@@ -18862,14 +16085,7 @@ export const createWebhookOAuthProfile = <ThrowOnError extends boolean = false>(
     CreateWebhookOAuthProfileErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/webhook-oauth-profiles",
     ...options,
     headers: {
@@ -18895,14 +16111,7 @@ export const deleteWebhookOAuthProfile = <ThrowOnError extends boolean = false>(
     DeleteWebhookOAuthProfileErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/webhook-oauth-profiles/{oauth_profile_id}",
     ...options,
   });
@@ -18924,14 +16133,7 @@ export const getWebhookOAuthProfile = <ThrowOnError extends boolean = false>(
     GetWebhookOAuthProfileErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/webhook-oauth-profiles/{oauth_profile_id}",
     ...options,
   });
@@ -18953,14 +16155,7 @@ export const updateWebhookOAuthProfile = <ThrowOnError extends boolean = false>(
     UpdateWebhookOAuthProfileErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/webhook-oauth-profiles/{oauth_profile_id}",
     ...options,
     headers: {
@@ -18986,14 +16181,7 @@ export const testWebhookOAuthProfile = <ThrowOnError extends boolean = false>(
     TestWebhookOAuthProfileErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/webhook-oauth-profiles/{oauth_profile_id}/test",
     ...options,
   });
@@ -19015,14 +16203,7 @@ export const listWorkspaceNumbers = <ThrowOnError extends boolean = false>(
     ListWorkspaceNumbersErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/numbers",
     ...options,
   });
@@ -19047,14 +16228,7 @@ export const listAvailableNumbers = <ThrowOnError extends boolean = false>(
     ListAvailableNumbersErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/numbers/available",
     ...options,
   });
@@ -19076,14 +16250,7 @@ export const getAvailableNumber = <ThrowOnError extends boolean = false>(
     GetAvailableNumberErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/numbers/available/{number}",
     ...options,
   });
@@ -19105,14 +16272,7 @@ export const listNumbersOrders = <ThrowOnError extends boolean = false>(
     ListNumbersOrdersErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/numbers/orders",
     ...options,
   });
@@ -19159,14 +16319,7 @@ export const createNumbersOrder = <ThrowOnError extends boolean = false>(
     CreateNumbersOrderErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/numbers/orders",
     ...options,
     headers: {
@@ -19192,14 +16345,7 @@ export const getNumbersOrder = <ThrowOnError extends boolean = false>(
     GetNumbersOrderErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/numbers/orders/{order_id}",
     ...options,
   });
@@ -19221,14 +16367,7 @@ export const cancelWorkspaceNumberBulk = <ThrowOnError extends boolean = false>(
     CancelWorkspaceNumberBulkErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/numbers/bulk-cancel",
     ...options,
     headers: {
@@ -19254,14 +16393,7 @@ export const cancelWorkspaceNumber = <ThrowOnError extends boolean = false>(
     CancelWorkspaceNumberErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/numbers/{number_id}",
     ...options,
   });
@@ -19283,14 +16415,7 @@ export const getWorkspaceNumber = <ThrowOnError extends boolean = false>(
     GetWorkspaceNumberErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/numbers/{number_id}",
     ...options,
   });
@@ -19312,14 +16437,7 @@ export const updateWorkspaceNumber = <ThrowOnError extends boolean = false>(
     UpdateWorkspaceNumberErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/numbers/{number_id}",
     ...options,
     headers: {
@@ -19345,14 +16463,7 @@ export const releaseWorkspaceNumber = <ThrowOnError extends boolean = false>(
     ReleaseWorkspaceNumberErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/numbers/{number_id}/release",
     ...options,
   });
@@ -19375,14 +16486,7 @@ export const listBillingAmbRates = <ThrowOnError extends boolean = false>(
     ListBillingAmbRatesErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/billing/rates/amb",
     ...options,
   });
@@ -19405,14 +16509,7 @@ export const listBillingEmailRates = <ThrowOnError extends boolean = false>(
     ListBillingEmailRatesErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/billing/rates/email",
     ...options,
   });
@@ -19437,14 +16534,7 @@ export const listBillingLookupEmailRates = <
     ListBillingLookupEmailRatesErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/billing/rates/lookup-email",
     ...options,
   });
@@ -19469,14 +16559,7 @@ export const listBillingLookupPhoneNumberRates = <
     ListBillingLookupPhoneNumberRatesErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/billing/rates/lookup-phone-number",
     ...options,
   });
@@ -19501,14 +16584,7 @@ export const listBillingMmsInboundRates = <
     ListBillingMmsInboundRatesErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/billing/rates/mms-inbound",
     ...options,
   });
@@ -19533,14 +16609,7 @@ export const listBillingMmsOutboundRates = <
     ListBillingMmsOutboundRatesErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/billing/rates/mms-outbound",
     ...options,
   });
@@ -19563,14 +16632,7 @@ export const listBillingNumberRates = <ThrowOnError extends boolean = false>(
     ListBillingNumberRatesErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/billing/rates/numbers",
     ...options,
   });
@@ -19593,14 +16655,7 @@ export const listBillingSms10DlcRates = <ThrowOnError extends boolean = false>(
     ListBillingSms10DlcRatesErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/billing/rates/sms-10dlc",
     ...options,
   });
@@ -19625,14 +16680,7 @@ export const listBillingSmsInboundRates = <
     ListBillingSmsInboundRatesErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/billing/rates/sms-inbound",
     ...options,
   });
@@ -19657,14 +16705,7 @@ export const listBillingSmsOutboundRates = <
     ListBillingSmsOutboundRatesErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/billing/rates/sms-outbound",
     ...options,
   });
@@ -19687,14 +16728,7 @@ export const listBillingSmsSenderRates = <ThrowOnError extends boolean = false>(
     ListBillingSmsSenderRatesErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/billing/rates/sms-senders",
     ...options,
   });
@@ -19719,14 +16753,7 @@ export const listBillingVoiceFeatureRates = <
     ListBillingVoiceFeatureRatesErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/billing/rates/voice-features",
     ...options,
   });
@@ -19751,14 +16778,7 @@ export const listBillingVoiceInboundRates = <
     ListBillingVoiceInboundRatesErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/billing/rates/voice-inbound",
     ...options,
   });
@@ -19783,14 +16803,7 @@ export const listBillingVoiceOutboundRates = <
     ListBillingVoiceOutboundRatesErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/billing/rates/voice-outbound",
     ...options,
   });
@@ -19815,14 +16828,7 @@ export const listBillingWhatsAppOutboundRates = <
     ListBillingWhatsAppOutboundRatesErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/billing/rates/whatsapp-outbound",
     ...options,
   });
@@ -19847,14 +16853,7 @@ export const listBillingWhatsAppCallingOutboundRates = <
     ListBillingWhatsAppCallingOutboundRatesErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/billing/rates/whatsapp-calling-outbound",
     ...options,
   });
@@ -19879,14 +16878,7 @@ export const listBillingWhatsAppCallingInboundRates = <
     ListBillingWhatsAppCallingInboundRatesErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/billing/rates/whatsapp-calling-inbound",
     ...options,
   });
@@ -19911,14 +16903,7 @@ export const listBillingOperatorNetworks = <
     ListBillingOperatorNetworksErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/billing/operator-networks",
     ...options,
   });
@@ -19941,14 +16926,7 @@ export const listBillingWallets = <ThrowOnError extends boolean = false>(
     ListBillingWalletsErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/organization/billing/wallets",
     ...options,
   });
@@ -19971,14 +16949,7 @@ export const listVoiceTrunks = <ThrowOnError extends boolean = false>(
     ListVoiceTrunksErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/voice/trunks",
     ...options,
   });
@@ -20001,14 +16972,7 @@ export const createVoiceTrunk = <ThrowOnError extends boolean = false>(
     CreateVoiceTrunkErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/voice/trunks",
     ...options,
     headers: {
@@ -20035,14 +16999,7 @@ export const deleteVoiceTrunk = <ThrowOnError extends boolean = false>(
     DeleteVoiceTrunkErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/voice/trunks/{trunk_id}",
     ...options,
   });
@@ -20061,14 +17018,7 @@ export const getVoiceTrunk = <ThrowOnError extends boolean = false>(
     GetVoiceTrunkErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/voice/trunks/{trunk_id}",
     ...options,
   });
@@ -20091,14 +17041,7 @@ export const updateVoiceTrunk = <ThrowOnError extends boolean = false>(
     UpdateVoiceTrunkErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/voice/trunks/{trunk_id}",
     ...options,
     headers: {
@@ -20129,14 +17072,7 @@ export const createVoiceSessionCredential = <
     CreateVoiceSessionCredentialErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/voice/session-credentials",
     ...options,
   });
@@ -20161,14 +17097,7 @@ export const listVoiceTrunkGateways = <ThrowOnError extends boolean = false>(
     ListVoiceTrunkGatewaysErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/voice/trunks/{trunk_id}/gateways",
     ...options,
   });
@@ -20210,14 +17139,7 @@ export const createVoiceTrunkGateway = <ThrowOnError extends boolean = false>(
     CreateVoiceTrunkGatewayErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/voice/trunks/{trunk_id}/gateways",
     ...options,
     headers: {
@@ -20244,14 +17166,7 @@ export const deleteVoiceTrunkGateway = <ThrowOnError extends boolean = false>(
     DeleteVoiceTrunkGatewayErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/voice/trunks/{trunk_id}/gateways/{gateway_id}",
     ...options,
   });
@@ -20274,14 +17189,7 @@ export const getVoiceTrunkGateway = <ThrowOnError extends boolean = false>(
     GetVoiceTrunkGatewayErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/voice/trunks/{trunk_id}/gateways/{gateway_id}",
     ...options,
   });
@@ -20312,14 +17220,7 @@ export const updateVoiceTrunkGateway = <ThrowOnError extends boolean = false>(
     UpdateVoiceTrunkGatewayErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/voice/trunks/{trunk_id}/gateways/{gateway_id}",
     ...options,
     headers: {
@@ -20354,14 +17255,7 @@ export const listVoiceNumbers = <ThrowOnError extends boolean = false>(
     ListVoiceNumbersErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/voice/numbers",
     ...options,
   });
@@ -20384,14 +17278,7 @@ export const getVoiceNumber = <ThrowOnError extends boolean = false>(
     GetVoiceNumberErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/voice/numbers/{number_id}",
     ...options,
   });
@@ -20444,14 +17331,7 @@ export const updateVoiceNumber = <ThrowOnError extends boolean = false>(
     UpdateVoiceNumberErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/voice/numbers/{number_id}",
     ...options,
     headers: {
@@ -20485,14 +17365,7 @@ export const getVoiceSettings = <ThrowOnError extends boolean = false>(
     GetVoiceSettingsErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/voice/settings",
     ...options,
   });
@@ -20534,14 +17407,7 @@ export const updateVoiceSettings = <ThrowOnError extends boolean = false>(
     UpdateVoiceSettingsErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/voice/settings",
     ...options,
     headers: {
@@ -20567,14 +17433,7 @@ export const listVoiceVerifiedNumbers = <ThrowOnError extends boolean = false>(
     ListVoiceVerifiedNumbersErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/voice/verified-numbers",
     ...options,
   });
@@ -20612,14 +17471,7 @@ export const createVoiceVerifiedNumber = <ThrowOnError extends boolean = false>(
     CreateVoiceVerifiedNumberErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/voice/verified-numbers",
     ...options,
     headers: {
@@ -20646,14 +17498,7 @@ export const deleteVoiceVerifiedNumber = <ThrowOnError extends boolean = false>(
     DeleteVoiceVerifiedNumberErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/voice/verified-numbers/{verified_number_id}",
     ...options,
   });
@@ -20675,14 +17520,7 @@ export const getVoiceVerifiedNumber = <ThrowOnError extends boolean = false>(
     GetVoiceVerifiedNumberErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/voice/verified-numbers/{verified_number_id}",
     ...options,
   });
@@ -20705,14 +17543,7 @@ export const updateVoiceVerifiedNumber = <ThrowOnError extends boolean = false>(
     UpdateVoiceVerifiedNumberErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/voice/verified-numbers/{verified_number_id}",
     ...options,
     headers: {
@@ -20765,14 +17596,7 @@ export const verifyVoiceVerifiedNumber = <ThrowOnError extends boolean = false>(
     VerifyVoiceVerifiedNumberErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/voice/verified-numbers/{verified_number_id}/verify",
     ...options,
     headers: {
@@ -20801,14 +17625,7 @@ export const listVoiceRingGroups = <ThrowOnError extends boolean = false>(
     ListVoiceRingGroupsErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/voice/ring-groups",
     ...options,
   });
@@ -20835,14 +17652,7 @@ export const createVoiceRingGroup = <ThrowOnError extends boolean = false>(
     CreateVoiceRingGroupErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/voice/ring-groups",
     ...options,
     headers: {
@@ -20874,14 +17684,7 @@ export const deleteVoiceRingGroup = <ThrowOnError extends boolean = false>(
     DeleteVoiceRingGroupErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/voice/ring-groups/{ring_group_id}",
     ...options,
   });
@@ -20905,14 +17708,7 @@ export const getVoiceRingGroup = <ThrowOnError extends boolean = false>(
     GetVoiceRingGroupErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/voice/ring-groups/{ring_group_id}",
     ...options,
   });
@@ -20936,14 +17732,7 @@ export const updateVoiceRingGroup = <ThrowOnError extends boolean = false>(
     UpdateVoiceRingGroupErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/voice/ring-groups/{ring_group_id}",
     ...options,
     headers: {
@@ -20971,14 +17760,7 @@ export const listVoiceRingGroupMembers = <ThrowOnError extends boolean = false>(
     ListVoiceRingGroupMembersErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/voice/ring-groups/{ring_group_id}/members",
     ...options,
   });
@@ -21008,14 +17790,7 @@ export const createVoiceRingGroupMember = <
     CreateVoiceRingGroupMemberErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/voice/ring-groups/{ring_group_id}/members",
     ...options,
     headers: {
@@ -21046,14 +17821,7 @@ export const deleteVoiceRingGroupMember = <
     DeleteVoiceRingGroupMemberErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/voice/ring-groups/{ring_group_id}/members/{member_id}",
     ...options,
   });
@@ -21089,14 +17857,7 @@ export const listVoiceRegistrations = <ThrowOnError extends boolean = false>(
     ListVoiceRegistrationsErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/voice/registrations",
     ...options,
   });
@@ -21121,14 +17882,7 @@ export const getVoiceRegistration = <ThrowOnError extends boolean = false>(
     GetVoiceRegistrationErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/voice/registrations/{registration_id}",
     ...options,
   });
@@ -21165,14 +17919,7 @@ export const updateVoiceRegistration = <ThrowOnError extends boolean = false>(
     UpdateVoiceRegistrationErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/voice/registrations/{registration_id}",
     ...options,
     headers: {
@@ -21203,14 +17950,7 @@ export const listVoiceSipUsers = <ThrowOnError extends boolean = false>(
     ListVoiceSipUsersErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/voice/sip-users",
     ...options,
   });
@@ -21244,14 +17984,7 @@ export const createVoiceSipUser = <ThrowOnError extends boolean = false>(
     CreateVoiceSipUserErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/voice/sip-users",
     ...options,
     headers: {
@@ -21285,14 +18018,7 @@ export const deleteVoiceSipUser = <ThrowOnError extends boolean = false>(
     DeleteVoiceSipUserErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/voice/sip-users/{sip_user_id}",
     ...options,
   });
@@ -21315,14 +18041,7 @@ export const getVoiceSipUser = <ThrowOnError extends boolean = false>(
     GetVoiceSipUserErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/voice/sip-users/{sip_user_id}",
     ...options,
   });
@@ -21348,14 +18067,7 @@ export const updateVoiceSipUser = <ThrowOnError extends boolean = false>(
     UpdateVoiceSipUserErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/voice/sip-users/{sip_user_id}",
     ...options,
     headers: {
@@ -21403,14 +18115,7 @@ export const revokeVoiceSipUserCredentials = <
     RevokeVoiceSipUserCredentialsErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/voice/sip-users/{sip_user_id}/revoke-credentials",
     ...options,
   });
@@ -21476,14 +18181,7 @@ export const issueVoiceSipUserCredential = <
     IssueVoiceSipUserCredentialErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/voice/sip-users/{sip_user_id}/issue-credential",
     ...options,
     headers: {
@@ -21518,14 +18216,7 @@ export const listVoiceLegs = <ThrowOnError extends boolean = false>(
     ThrowOnError
   >({
     querySerializer: { parameters: { status: { array: { explode: false } } } },
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/voice/legs",
     ...options,
   });
@@ -21544,14 +18235,7 @@ export const getVoiceLeg = <ThrowOnError extends boolean = false>(
     GetVoiceLegErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/voice/legs/{leg_id}",
     ...options,
   });
@@ -21598,14 +18282,7 @@ export const getVoiceLegRecordingAudio = <ThrowOnError extends boolean = false>(
     GetVoiceLegRecordingAudioErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/voice/legs/{leg_id}/recordings/{recording_id}/audio",
     ...options,
   });
@@ -21673,14 +18350,7 @@ export const createVoiceCall = <ThrowOnError extends boolean = false>(
     CreateVoiceCallErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/voice/calls",
     ...options,
     headers: {
@@ -21723,14 +18393,7 @@ export const listVoiceCallRecordings = <ThrowOnError extends boolean = false>(
     ListVoiceCallRecordingsErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/voice/calls/{call_id}/recordings",
     ...options,
   });
@@ -21770,14 +18433,7 @@ export const getVoiceCallTranscript = <ThrowOnError extends boolean = false>(
     GetVoiceCallTranscriptErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/voice/calls/{call_id}/transcript",
     ...options,
   });
@@ -21800,14 +18456,7 @@ export const listVoiceDestinations = <ThrowOnError extends boolean = false>(
     ListVoiceDestinationsErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/voice/destinations",
     ...options,
   });
@@ -21830,14 +18479,7 @@ export const updateVoiceDestinations = <ThrowOnError extends boolean = false>(
     UpdateVoiceDestinationsErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/voice/destinations",
     ...options,
     headers: {
@@ -21860,14 +18502,7 @@ export const listEsimZones = <ThrowOnError extends boolean = false>(
     ListEsimZonesErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/esim/zones",
     ...options,
   });
@@ -21885,14 +18520,7 @@ export const getEsimZone = <ThrowOnError extends boolean = false>(
     GetEsimZoneErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/esim/zones/{zone_id}",
     ...options,
   });
@@ -21911,14 +18539,7 @@ export const listEsimOffers = <ThrowOnError extends boolean = false>(
     ListEsimOffersErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/esim/offers",
     ...options,
   });
@@ -21936,14 +18557,7 @@ export const getEsimOffer = <ThrowOnError extends boolean = false>(
     GetEsimOfferErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/esim/offers/{offer_id}",
     ...options,
   });
@@ -21968,14 +18582,7 @@ export const getEsimOfferRequirements = <ThrowOnError extends boolean = false>(
     GetEsimOfferRequirementsErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/esim/offers/{offer_id}/requirements",
     ...options,
   });
@@ -22002,14 +18609,7 @@ export const createEsimOrderBatch = <ThrowOnError extends boolean = false>(
     CreateEsimOrderBatchErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/esim/order-batches",
     ...options,
     headers: {
@@ -22035,14 +18635,7 @@ export const getEsimOrderBatch = <ThrowOnError extends boolean = false>(
     GetEsimOrderBatchErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/esim/order-batches/{batch_id}",
     ...options,
   });
@@ -22061,14 +18654,7 @@ export const listEsimOrders = <ThrowOnError extends boolean = false>(
     ListEsimOrdersErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/esim/orders",
     ...options,
   });
@@ -22095,14 +18681,7 @@ export const createEsimOrder = <ThrowOnError extends boolean = false>(
     CreateEsimOrderErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/esim/orders",
     ...options,
     headers: {
@@ -22125,14 +18704,7 @@ export const getEsimOrder = <ThrowOnError extends boolean = false>(
     GetEsimOrderErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/esim/orders/{order_id}",
     ...options,
   });
@@ -22159,14 +18731,7 @@ export const cancelEsimOrder = <ThrowOnError extends boolean = false>(
     CancelEsimOrderErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/esim/orders/{order_id}/cancel",
     ...options,
   });
@@ -22190,14 +18755,7 @@ export const getEsimOfferCheckoutOptions = <
     GetEsimOfferCheckoutOptionsErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/esim/offers/{offer_id}/checkout",
     ...options,
   });
@@ -22219,14 +18777,7 @@ export const getEsimOfferRecurrence = <ThrowOnError extends boolean = false>(
     GetEsimOfferRecurrenceErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/esim/offers/{offer_id}/recurrence",
     ...options,
   });
@@ -22250,14 +18801,7 @@ export const listEsimRecurringSubscriptions = <
     ListEsimRecurringSubscriptionsErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/esim/subscriptions",
     ...options,
   });
@@ -22284,14 +18828,7 @@ export const createEsimRecurringSubscription = <
     CreateEsimRecurringSubscriptionErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/esim/subscriptions",
     ...options,
     headers: {
@@ -22319,14 +18856,7 @@ export const getEsimRecurringSubscription = <
     GetEsimRecurringSubscriptionErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/esim/subscriptions/{subscription_id}",
     ...options,
   });
@@ -22348,14 +18878,7 @@ export const listEsimRecurringPeriods = <ThrowOnError extends boolean = false>(
     ListEsimRecurringPeriodsErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/esim/subscriptions/{subscription_id}/periods",
     ...options,
   });
@@ -22379,14 +18902,7 @@ export const cancelEsimRecurringSubscription = <
     CancelEsimRecurringSubscriptionErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/esim/subscriptions/{subscription_id}/cancel",
     ...options,
   });
@@ -22408,14 +18924,7 @@ export const listEsimSubscribers = <ThrowOnError extends boolean = false>(
     ListEsimSubscribersErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/esim/subscribers",
     ...options,
   });
@@ -22440,14 +18949,7 @@ export const createEsimSubscriber = <ThrowOnError extends boolean = false>(
     CreateEsimSubscriberErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/esim/subscribers",
     ...options,
     headers: {
@@ -22473,14 +18975,7 @@ export const getEsimSubscriber = <ThrowOnError extends boolean = false>(
     GetEsimSubscriberErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/esim/subscribers/{subscriber_id}",
     ...options,
   });
@@ -22502,14 +18997,7 @@ export const getEsimAssignment = <ThrowOnError extends boolean = false>(
     GetEsimAssignmentErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/esim/sims/{esim_id}/assignment",
     ...options,
   });
@@ -22531,14 +19019,7 @@ export const createEsimAssignment = <ThrowOnError extends boolean = false>(
     CreateEsimAssignmentErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/esim/sims/{esim_id}/assignment",
     ...options,
     headers: {
@@ -22572,14 +19053,7 @@ export const listEsims = <ThrowOnError extends boolean = false>(
     ListEsimsErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/esim/sims",
     ...options,
   });
@@ -22594,7 +19068,8 @@ export const listEsims = <ThrowOnError extends boolean = false>(
  * [Suspend an eSIM](/docs/api/reference/suspend-esim) instead.
  *
  * Release completes asynchronously: the `202` response returns the eSIM in
- * `releasing`, and the `esim.released` webhook event confirms completion.
+ * `releasing`; use [Get an eSIM](/docs/api/reference/get-esim) to confirm it
+ * reaches `released`.
  * An eSIM with an order still in flight cannot be released: wait for the
  * order to reach a terminal status first. When unexpired balance remains,
  * the request fails with a conflict unless `acknowledge_balance_forfeit=true`.
@@ -22608,14 +19083,7 @@ export const releaseEsim = <ThrowOnError extends boolean = false>(
     ReleaseEsimErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/esim/sims/{esim_id}",
     ...options,
   });
@@ -22631,14 +19099,7 @@ export const getEsim = <ThrowOnError extends boolean = false>(
 ): RequestResult<GetEsimResponses, GetEsimErrors, ThrowOnError> =>
   (options.client ?? client).get<GetEsimResponses, GetEsimErrors, ThrowOnError>(
     {
-      security: [
-        { scheme: "bearer", type: "http" },
-        {
-          in: "cookie",
-          name: "bird_session",
-          type: "apiKey",
-        },
-      ],
+      security: [{ scheme: "bearer", type: "http" }],
       url: "/v1/esim/sims/{esim_id}",
       ...options,
     },
@@ -22657,14 +19118,7 @@ export const updateEsim = <ThrowOnError extends boolean = false>(
     UpdateEsimErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/esim/sims/{esim_id}",
     ...options,
     headers: {
@@ -22693,14 +19147,7 @@ export const getEsimCredentials = <ThrowOnError extends boolean = false>(
     GetEsimCredentialsErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/esim/sims/{esim_id}/credentials",
     ...options,
   });
@@ -22727,14 +19174,7 @@ export const deliverEsimCredentials = <ThrowOnError extends boolean = false>(
     DeliverEsimCredentialsErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/esim/sims/{esim_id}/credentials/deliver",
     ...options,
     headers: {
@@ -22746,7 +19186,7 @@ export const deliverEsimCredentials = <ThrowOnError extends boolean = false>(
 /**
  * List an eSIM's credential deliveries
  *
- * Returns the credential deliveries sent for this eSIM, newest first (the most recent 50), each with its outcome. A delivery settles to `delivered` or `failed` and is also reported by the `esim.credentials.delivered` and `esim.credentials.delivery_failed` events carrying the same delivery id.
+ * Returns the credential deliveries sent for this eSIM, newest first (the most recent 50), each with its outcome (`delivered` or `failed`) and any failure code.
  *
  */
 export const listEsimDeliveries = <ThrowOnError extends boolean = false>(
@@ -22761,14 +19201,7 @@ export const listEsimDeliveries = <ThrowOnError extends boolean = false>(
     ListEsimDeliveriesErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/esim/sims/{esim_id}/deliveries",
     ...options,
   });
@@ -22795,14 +19228,7 @@ export const createEsimInstallLink = <ThrowOnError extends boolean = false>(
     CreateEsimInstallLinkErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/esim/sims/{esim_id}/install-links",
     ...options,
   });
@@ -22827,14 +19253,7 @@ export const deleteEsimInstallLink = <ThrowOnError extends boolean = false>(
     DeleteEsimInstallLinkErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/esim/sims/{esim_id}/install-links/{install_link_id}",
     ...options,
   });
@@ -22857,14 +19276,7 @@ export const listEsimPackages = <ThrowOnError extends boolean = false>(
     ListEsimPackagesErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/esim/sims/{esim_id}/packages",
     ...options,
   });
@@ -22889,14 +19301,7 @@ export const deleteEsimPackage = <ThrowOnError extends boolean = false>(
     DeleteEsimPackageErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/esim/sims/{esim_id}/packages/{package_id}",
     ...options,
   });
@@ -22914,14 +19319,7 @@ export const getEsimPackage = <ThrowOnError extends boolean = false>(
     GetEsimPackageErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/esim/sims/{esim_id}/packages/{package_id}",
     ...options,
   });
@@ -22943,14 +19341,7 @@ export const listEsimCompatibleOffers = <ThrowOnError extends boolean = false>(
     ListEsimCompatibleOffersErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/esim/sims/{esim_id}/compatible-offers",
     ...options,
   });
@@ -22958,7 +19349,7 @@ export const listEsimCompatibleOffers = <ThrowOnError extends boolean = false>(
 /**
  * Suspend an eSIM
  *
- * Suspends the eSIM's data service, for example during a payment dispute or a suspected-fraud hold. Suspension is reversible: use [Resume an eSIM](/docs/api/reference/resume-esim) to restore service. The suspension does not pause validity: package expiry and the eSIM's service period keep running while suspended. Completes asynchronously; the `esim.suspended` webhook event confirms it.
+ * Suspends the eSIM's data service, for example during a payment dispute or a suspected-fraud hold. Suspension is reversible: use [Resume an eSIM](/docs/api/reference/resume-esim) to restore service. The suspension does not pause validity: package expiry and the eSIM's service period keep running while suspended. Completes asynchronously; use [Get an eSIM](/docs/api/reference/get-esim) to confirm it reaches `suspended`.
  *
  */
 export const suspendEsim = <ThrowOnError extends boolean = false>(
@@ -22969,14 +19360,7 @@ export const suspendEsim = <ThrowOnError extends boolean = false>(
     SuspendEsimErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/esim/sims/{esim_id}/suspend",
     ...options,
   });
@@ -22984,7 +19368,7 @@ export const suspendEsim = <ThrowOnError extends boolean = false>(
 /**
  * Resume an eSIM
  *
- * Resumes a suspended eSIM so it can use data again. Completes asynchronously; the `esim.resumed` webhook event confirms it. Resuming an eSIM that is not suspended returns a conflict.
+ * Resumes a suspended eSIM so it can use data again. Completes asynchronously; use [Get an eSIM](/docs/api/reference/get-esim) to confirm it settles to `active` (or `ready` if not yet activated), or returns to `suspended` if rejected. Resuming an eSIM that is not suspended returns a conflict.
  *
  */
 export const resumeEsim = <ThrowOnError extends boolean = false>(
@@ -22995,14 +19379,7 @@ export const resumeEsim = <ThrowOnError extends boolean = false>(
     ResumeEsimErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/esim/sims/{esim_id}/resume",
     ...options,
   });
@@ -23024,14 +19401,7 @@ export const getEsimSettings = <ThrowOnError extends boolean = false>(
     GetEsimSettingsErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/esim/settings",
     ...options,
   });
@@ -23054,14 +19424,7 @@ export const updateEsimSettings = <ThrowOnError extends boolean = false>(
     UpdateEsimSettingsErrors,
     ThrowOnError
   >({
-    security: [
-      { scheme: "bearer", type: "http" },
-      {
-        in: "cookie",
-        name: "bird_session",
-        type: "apiKey",
-      },
-    ],
+    security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/esim/settings",
     ...options,
     headers: {

@@ -1556,7 +1556,7 @@ export const WorkspaceQuotaUsageSchema = {
       format: "int64",
       minimum: 0,
       description:
-        "The organization limit requests were checked against when usage was read. The value `9223372036854775807` represents no limit.",
+        "The organization limit requests were checked against when usage was read. The value `9223372036854775807` represents no limit and rounds in IEEE-754 double-precision numbers (such as JavaScript `number`).",
     },
     organization_used: {
       type: ["integer", "null"],
@@ -1576,7 +1576,7 @@ export const WorkspaceQuotaUsageSchema = {
       format: "int64",
       minimum: 0,
       description:
-        "How much more the whole organization can add, shared by all its workspaces. `null` on the current-workspace endpoint or when usage is unavailable.",
+        "How much more the whole organization can add, shared by all its workspaces. `null` on the current-workspace endpoint or when usage is unavailable. When the organization has no limit, this value approaches `9223372036854775807` and rounds in IEEE-754 double-precision numbers (such as JavaScript `number`).",
     },
     workspace_remaining: {
       type: ["integer", "null"],
@@ -1590,7 +1590,7 @@ export const WorkspaceQuotaUsageSchema = {
       format: "int64",
       minimum: 0,
       description:
-        "How much more this workspace can add now, the lower of `organization_remaining` and any `workspace_remaining`. `null` on the current-workspace endpoint or when usage is unavailable.",
+        "How much more this workspace can add now, the lower of `organization_remaining` and any `workspace_remaining`. `null` on the current-workspace endpoint or when usage is unavailable. When neither limit caps usage, `remaining` is `null` if organization usage is zero. Otherwise, the value can approach `9223372036854775807` and lose precision in IEEE-754 double-precision numbers (such as JavaScript `number`).",
     },
   },
 } as const;
@@ -1665,7 +1665,11 @@ export const WorkspaceQuotaSchema = {
       format: "int64",
       minimum: 0,
       description:
-        "The organization's limit, shared by all its workspaces. The value `9223372036854775807` represents no limit.",
+        "The organization's limit, shared by all its workspaces. The value `9223372036854775807` represents no limit and rounds in IEEE-754 double-precision numbers (such as JavaScript `number`). Check `organization_unlimited` to detect an unlimited quota.",
+    },
+    organization_unlimited: {
+      type: "boolean",
+      description: "Whether the organization has no limit for this quota.",
     },
     organization_source: {
       $ref: "#/components/schemas/QuotaSource",
@@ -1687,7 +1691,11 @@ export const WorkspaceQuotaSchema = {
       format: "int64",
       minimum: 0,
       description:
-        "The lower of the organization limit currently applied to requests and the workspace's active limit or automatic share. The applied organization limit can briefly differ from the configured `organization_limit` after a change. A request can still be refused below this value when other workspaces use the shared organization limit. The value `9223372036854775807` represents no limit.",
+        "The lower of the organization limit currently applied to requests and the workspace's active limit or automatic share. The applied organization limit can briefly differ from the configured `organization_limit` after a change. A request can still be refused below this value when other workspaces use the shared organization limit. The value `9223372036854775807` represents no limit and rounds in IEEE-754 double-precision numbers (such as JavaScript `number`). Check `unlimited` to detect an unlimited quota.",
+    },
+    unlimited: {
+      type: "boolean",
+      description: "Whether this workspace's effective limit has no cap.",
     },
     limit_source: {
       $ref: "#/components/schemas/WorkspaceQuotaLimitSource",
@@ -6953,6 +6961,13 @@ export const WhatsAppNumberSchema = {
         "Whether Bird keeps a conversation for every contact or group this number messages. While it is on, each thread appears in the conversation list with its unread count, labels and most recent message. Turning it off stops new conversations from being kept and stops existing ones from being updated; it deletes nothing. Existing conversations and their labels stay as they are, and only their messages expire.\n",
       example: false,
     },
+    calling_enabled: {
+      type: "boolean",
+      readOnly: true,
+      description:
+        "Whether people can call this number. Read and change the calling settings with `/v1/whatsapp/numbers/{number_id}/calling`.",
+      example: false,
+    },
     waba: {
       type: "string",
       minLength: 1,
@@ -11422,7 +11437,7 @@ export const LabelDescriptionSchema = {
 export const LabelSchema = {
   readOnly: true,
   description:
-    "A label in the workspace catalogue. Its `id` is accepted by every operation that takes a `label_id` and stays the same when the label is renamed.",
+    "A label in the workspace catalogue. Its `id` identifies the catalogue entry on `/v1/labels/{label_id}` and stays the same when the label is renamed. Conversation and thread endpoints take the label `name` string.",
   unevaluatedProperties: false,
   allOf: [
     {
@@ -11439,7 +11454,7 @@ export const LabelSchema = {
         id: {
           $ref: "#/components/schemas/LabelID",
           description:
-            "ID of the label, accepted by every operation that takes a `label_id`. It stays the same when the label is renamed.",
+            "ID of the label used on `/v1/labels/{label_id}`. It stays the same when the label is renamed.",
         },
         name: {
           $ref: "#/components/schemas/LabelName",
@@ -14286,7 +14301,7 @@ export const SMSTemplateListSchema = {
 } as const;
 
 export const SMSTemplateTextSchema = {
-  type: ["string"],
+  type: "string",
   minLength: 0,
   description:
     "SMS template text, limited to 16 KiB of UTF-8 source. Blank text can be saved in a draft but cannot be published. Workspace templates support scalar variables, conditional text, and bounded filters. Loops, assignments, captures, partials, collections, and string-expanding filters are rejected.\n",
@@ -14521,7 +14536,7 @@ export const TemplateVariableSchema = {
       minLength: 1,
       readOnly: true,
       description:
-        "The key this slot is filled by. When `system` is true it is the reserved `bird` key or a dotted path beneath it, such as `bird.contact.first_name`, and naming it in a send is rejected. Otherwise, on email and SMS it is the key you set in the send's `parameters` object, and on WhatsApp the key in the send's `template.parameters`, or the `name` on the matching parameter inside `components`. A WhatsApp template whose placeholders are positional uses the position itself as `1`, `2` and so on, and values with no placeholder use fixed keys: `header_url`, `header_filename`, `header_location` and `code`, plus `button_url` (or `button_url_1`, `button_url_2` for a carousel card) for a url button whose suffix is numbered.\n",
+        "The key this slot is filled by. When `system` is true it is the reserved `bird` key or a dotted path beneath it, such as `bird.contact.first_name`, and naming it in a send is rejected. Otherwise, on email and SMS it is the key you set in the send's `parameters` object, and on WhatsApp the key in the send's `template.parameters`, or the `name` on the matching parameter inside `components`. A WhatsApp template whose placeholders are positional uses the position itself as `1`, `2` and so on, and values with no placeholder use fixed keys: `header_url`, `header_filename`, `header_location` and `code`, plus `button_url` (or `button_url_1`, `button_url_2` for a carousel card) for a url button whose suffix is numbered, and `button_payload` for your own reference on a call button.\n",
     },
     type: {
       type: "string",
@@ -21052,7 +21067,7 @@ export const WhatsAppCallingPermissionSchema = {
             },
           ],
           description:
-            "Your most recent call permission request that the contact accepted. Null when WhatsApp granted the permission because the contact called you.\n",
+            "Your most recent call permission request that the contact accepted. Null when WhatsApp granted the permission because the contact called you, or when Bird could not match the contact's reply to your request.\n",
         },
         reply_message_id: {
           $ref: "#/components/schemas/WhatsAppMessageID",
@@ -21195,9 +21210,10 @@ export const WhatsAppTemplateButtonSchema = {
         "otp",
         "copy_code",
         "request_contact_info",
+        "voice_call",
       ],
       description:
-        "The button's behavior.\n\n- `url`: opens a link.\n- `quick_reply`: sends its own label back to you as an inbound message.\n- `phone_number`: dials the number it carries.\n- `otp`: delivers a one-time passcode, in the way its `otp_type` names.\n  It belongs only on an authentication template, and that template\n  takes no other button type. Once the language is submitted, WhatsApp\n  returns this button as a `url` button whose address names the\n  delivery type, so a submitted language reads back with `url`. It\n  also adds a `quick_reply` button labeled `I didn't request a code`,\n  which the preview shows too.\n- `copy_code`: copies a coupon code to the recipient's clipboard. It\n  belongs only on a marketing template, which takes at most one.\n- `request_contact_info`: asks the recipient to share the phone number\n  their WhatsApp account carries. It belongs only on a utility or\n  marketing template, as that template's only button.\n\nThis is an open enum. Accept unrecognized values.\n",
+        "The button's behavior.\n\n- `url`: opens a link.\n- `quick_reply`: sends its own label back to you as an inbound message.\n- `phone_number`: dials the number it carries.\n- `otp`: delivers a one-time passcode, in the way its `otp_type` names.\n  It belongs only on an authentication template, and that template\n  takes no other button type. Once the language is submitted, WhatsApp\n  returns this button as a `url` button whose address names the\n  delivery type, so a submitted language reads back with `url`. It\n  also adds a `quick_reply` button labeled `I didn't request a code`,\n  which the preview shows too.\n- `copy_code`: copies a coupon code to the recipient's clipboard. It\n  belongs only on a marketing template, which takes at most one.\n- `request_contact_info`: asks the recipient to share the phone number\n  their WhatsApp account carries. It belongs only on a utility or\n  marketing template, as that template's only button.\n- `voice_call`: starts a WhatsApp call to the number that sent the\n  message.\n\nThis is an open enum. Accept unrecognized values.\n",
       example: "url",
     },
     otp_type: {
@@ -21248,6 +21264,13 @@ export const WhatsAppTemplateButtonSchema = {
       description:
         "The address the button opens, with any variable placeholder shown inline. Present on link buttons.",
       example: "https://www.example.com/orders/{{1}}",
+    },
+    ttl_minutes: {
+      type: "integer",
+      readOnly: true,
+      description:
+        "How long a `voice_call` button stays active, in minutes. Absent when the button left it to WhatsApp.\n",
+      example: 1440,
     },
     phone_number: {
       type: "string",
@@ -21346,8 +21369,16 @@ export const WhatsAppTemplateComponentSchema = {
       type: "string",
       minLength: 1,
       readOnly: true,
-      "x-extensible-enum": ["header", "body", "footer", "buttons", "carousel"],
-      description: "The content block's type within the template.",
+      "x-extensible-enum": [
+        "header",
+        "body",
+        "footer",
+        "buttons",
+        "carousel",
+        "call_permission_request",
+      ],
+      description:
+        "The content block's type within the template. A `call_permission_request` block carries only its `type`, because WhatsApp writes its content.\n",
       example: "body",
     },
     format: {
@@ -21739,7 +21770,7 @@ export const WhatsAppMessageTemplateSchema = {
       type: "array",
       readOnly: true,
       description:
-        "The values that filled the template's placeholders. Empty for an authentication template, whose content is never returned.\n",
+        "The values that filled the template's placeholders. Empty for an authentication template, whose content is never returned. If you sent `button_payload` in `template.parameters`, the call button's parameter reads back with the type `payload` and your reference in `text`.\n",
       items: {
         $ref: "#/components/schemas/WhatsAppMessageTemplateComponent",
       },
@@ -22191,9 +22222,11 @@ export const WhatsAppInteractiveTypeSchema = {
     "carousel",
     "location_request_message",
     "request_contact_info",
+    "call_permission_request",
+    "voice_call",
   ],
   description:
-    "Which kind of interactive message this is.\n\n- `button`: up to three tappable buttons, each sending its own identifier\n  back as an inbound message. Carried in `buttons`.\n- `list`: a single button that opens a menu of rows to choose one from.\n- `cta_url`: a single button that opens a link.\n- `carousel`: 2 to 10 media cards the recipient scrolls through sideways,\n  each with its own buttons. Carried in `cards`.\n- `location_request_message`: a single button that asks the recipient to\n  share where they are. A tap arrives as an inbound `location` message.\n- `request_contact_info`: a single button that asks the recipient to share\n  their phone number. A tap arrives as an inbound message carrying the number\n  on `contact_cards`, with `origin` set to `contact_request`.\n\nThe last two name no field of their own: the ask is the whole message, and\n`body_text` is all they carry.\n\nOpen enum: WhatsApp adds interactive kinds over time, so treat an\nunrecognized value as a future kind rather than an error.\n",
+    "Which kind of interactive message this is.\n\n- `button`: up to three tappable buttons, each sending its own identifier\n  back as an inbound message. Carried in `buttons`.\n- `list`: a single button that opens a menu of rows to choose one from.\n- `cta_url`: a single button that opens a link.\n- `carousel`: 2 to 10 media cards the recipient scrolls through sideways,\n  each with its own buttons. Carried in `cards`.\n- `location_request_message`: a single button that asks the recipient to\n  share where they are. A tap arrives as an inbound `location` message.\n- `request_contact_info`: a single button that asks the recipient to share\n  their phone number. A tap arrives as an inbound message carrying the number\n  on `contact_cards`, with `origin` set to `contact_request`.\n- `call_permission_request`: asks the recipient to let your business call\n  them on WhatsApp.\n- `voice_call`: a single button that starts a WhatsApp call to your number.\n  Carried in `voice_call` when the send customized the button.\n\n`location_request_message`, `request_contact_info` and\n`call_permission_request` name no field of their own: the ask is the whole\nmessage, and `body_text` is all they carry.\n\nOpen enum: WhatsApp adds interactive kinds over time, so treat an\nunrecognized value as a future kind rather than an error.\n",
   example: "button",
 } as const;
 
@@ -22428,11 +22461,38 @@ export const WhatsAppInteractiveCardSchema = {
   },
 } as const;
 
+export const WhatsAppInteractiveVoiceCallSchema = {
+  type: "object",
+  additionalProperties: false,
+  description:
+    "The call button the message offered, as the send supplied it. A field the send left out is absent, and WhatsApp applied its own default.\n",
+  properties: {
+    text: {
+      type: "string",
+      minLength: 1,
+      description: "The button's label.",
+      example: "Call us",
+    },
+    ttl_minutes: {
+      type: "integer",
+      description: "How long the button stays active, in minutes.",
+      example: 1440,
+    },
+    payload: {
+      type: "string",
+      minLength: 1,
+      description:
+        "Your own reference for this button, as the send supplied it.",
+      example: "order-A-4192",
+    },
+  },
+} as const;
+
 export const WhatsAppInteractiveSchema = {
   type: "object",
   additionalProperties: false,
   description:
-    "Interactive content of a WhatsApp message: body text plus something the recipient can tap. The field named by `type` is the one that is present, except on `location_request_message` and `request_contact_info`, which name no field: each is a single button asking the recipient for something, so `body_text` is the whole message. Outbound only, and so an echo of what the send asked for: a contact cannot send interactive content, and a tap on it reads as `interactive_reply`, or on a location or contact request as the message the recipient shared in answer. Unlike the send schema, this one does not pin each `type` to its field. The vocabulary in `type` is open, so dispatch on it and treat an unrecognized value as a kind added since. Only the discriminator is open: this schema declares no additional properties, so a new kind's own payload field arrives here in the same change that introduces the kind, which is additive.\n",
+    "Interactive content of a WhatsApp message: body text plus something the recipient can tap. The field named by `type` is the one that is present, except on `location_request_message`, `request_contact_info` and `call_permission_request`, which name no field: each asks the recipient for something, so `body_text` is the whole message. A `voice_call` message whose send left the button at its defaults omits `voice_call` too. Outbound only, and so an echo of what the send asked for: a contact cannot send interactive content, and a tap on it reads as `interactive_reply`, or on a location or contact request as the message the recipient shared in answer. Unlike the send schema, this one does not pin each `type` to its field. The vocabulary in `type` is open, so dispatch on it and treat an unrecognized value as a kind added since. Only the discriminator is open: this schema declares no additional properties, so a new kind's own payload field arrives here in the same change that introduces the kind, which is additive.\n",
   required: ["type", "body_text"],
   properties: {
     type: {
@@ -22495,6 +22555,15 @@ export const WhatsAppInteractiveSchema = {
       items: {
         $ref: "#/components/schemas/WhatsAppInteractiveCard",
       },
+    },
+    voice_call: {
+      allOf: [
+        {
+          $ref: "#/components/schemas/WhatsAppInteractiveVoiceCall",
+        },
+      ],
+      description:
+        "The call button of a `voice_call` message. A `call_permission_request` message carries no field of its own: WhatsApp renders the request itself.\n",
     },
   },
 } as const;
@@ -22612,17 +22681,65 @@ export const WhatsAppReferralSchema = {
 export const WhatsAppInteractiveReplyTypeSchema = {
   type: "string",
   minLength: 1,
-  "x-extensible-enum": ["button", "list"],
+  "x-extensible-enum": ["button", "list", "call_permission"],
   description:
-    "Which kind of tap the reply came from.\n\n- `button`: a reply button on an interactive message, or a quick-reply\n  button on a template. Both carry an identifier and a label, so they read\n  the same way.\n- `list`: a row chosen from a list's menu. Only this kind carries a\n  `description`.\n\nOpen enum: WhatsApp adds interactive kinds over time, so treat an\nunrecognized value as a future kind rather than an error.\n",
+    "Which kind of reply this is.\n\n- `button`: a reply button on an interactive message, or a quick-reply\n  button on a template. Both carry an identifier and a label, so they read\n  the same way.\n- `list`: a row chosen from a list's menu. Only this kind carries a\n  `description`.\n- `call_permission`: the contact allowed or declined calls from your\n  business, or WhatsApp changed that permission itself.\n\nOpen enum: WhatsApp adds interactive kinds over time, so treat an\nunrecognized value as a future kind rather than an error.\n",
   example: "button",
+} as const;
+
+export const WhatsAppCallPermissionResponseSchema = {
+  type: "string",
+  minLength: 1,
+  "x-extensible-enum": ["accept", "reject"],
+  description:
+    "`accept` grants permission to call the contact on WhatsApp. `reject` withholds it, or withdraws a permission granted earlier. Open enum: Bird passes WhatsApp's answer through, so treat an unrecognized value as a future answer.\n",
+  example: "accept",
+} as const;
+
+export const WhatsAppCallPermissionReplySchema = {
+  type: "object",
+  additionalProperties: false,
+  required: ["response", "source"],
+  description:
+    "Whether you may call the contact on WhatsApp, and for how long.",
+  properties: {
+    response: {
+      allOf: [
+        {
+          $ref: "#/components/schemas/WhatsAppCallPermissionResponse",
+        },
+      ],
+      description: "The contact's answer.",
+    },
+    is_permanent: {
+      type: "boolean",
+      description:
+        "Whether the permission never expires. Present only on `accept`; a temporary permission ends at `expires_at`.\n",
+      example: false,
+    },
+    expires_at: {
+      type: "string",
+      format: "date-time",
+      description:
+        "When a temporary permission ends. Absent when the permission is permanent or the answer is `reject`.\n",
+      example: "2026-11-18T17:01:27Z",
+    },
+    source: {
+      type: "string",
+      minLength: 1,
+      "x-extensible-enum": ["user_action", "automatic"],
+      description:
+        "Who made the change. `user_action` is the contact's own choice. `automatic` is WhatsApp's: it grants a temporary permission after the contact calls you, and withdraws it after four unanswered calls in a row. Open enum: treat an unrecognized value as a future source.\n",
+      example: "user_action",
+    },
+  },
 } as const;
 
 export const WhatsAppInteractiveReplySchema = {
   type: "object",
   additionalProperties: false,
   description:
-    "What the contact tapped, on an inbound message answering an interactive message or a template's quick-reply button. `type` names the kind and the field it names carries it, as everywhere else in this arm. Inbound only: a message that offers something to tap reads as `interactive` instead, and the two never appear together.\n",
+    "What the contact answered, on an inbound message responding to an interactive message, a template's quick-reply button or a request for permission to call. `type` names the kind and the field it names carries it, as everywhere else in this arm. Inbound only: a message that offers something to tap reads as `interactive` instead, and the two never appear together.\n",
   required: ["type"],
   properties: {
     type: {
@@ -22631,8 +22748,7 @@ export const WhatsAppInteractiveReplySchema = {
           $ref: "#/components/schemas/WhatsAppInteractiveReplyType",
         },
       ],
-      description:
-        "Which kind of tap this reply came from, and which field carries it.",
+      description: "Which kind of reply this is, and which field carries it.",
     },
     button: {
       allOf: [
@@ -22652,15 +22768,35 @@ export const WhatsAppInteractiveReplySchema = {
       description:
         "The row the contact chose, as you declared it. `description` is present only when the row carried one.\n",
     },
-  },
-  example: {
-    type: "list",
-    list: {
-      slug: "priority_express",
-      text: "Priority Mail Express",
-      description: "Next day to 2 days",
+    call_permission: {
+      allOf: [
+        {
+          $ref: "#/components/schemas/WhatsAppCallPermissionReply",
+        },
+      ],
+      description:
+        "The contact's answer to a `call_permission_request` message or template, or WhatsApp's own change to that permission. Each answer is its own message.\n",
     },
   },
+  examples: [
+    {
+      type: "list",
+      list: {
+        slug: "priority_express",
+        text: "Priority Mail Express",
+        description: "Next day to 2 days",
+      },
+    },
+    {
+      type: "call_permission",
+      call_permission: {
+        response: "accept",
+        is_permanent: false,
+        expires_at: "2026-11-18T17:01:27Z",
+        source: "user_action",
+      },
+    },
+  ],
 } as const;
 
 export const WhatsAppUnsupportedSchema = {
@@ -22931,7 +23067,7 @@ export const WhatsAppMessageSchema = {
         },
       ],
       description:
-        "Interactive content the message carried. Outbound only: a contact cannot send one. A tap on a reply button or a list row reads back as `interactive_reply` on the contact's inbound message; a `cta_url` link sends nothing back, and the two request kinds are answered by an inbound `location` or `contact_cards` message.\n",
+        "Interactive content the message carried. Outbound only: a contact cannot send one. A tap on a reply button or a list row, or an answer to a call permission request, reads back as `interactive_reply` on the contact's inbound message; a `cta_url` link sends nothing back, and the location and contact requests are answered by an inbound `location` or `contact_cards` message. To check whether a call permission is still active, use [List WhatsApp calling permissions](/docs/api/reference/list-whatsapp-calling-permissions).\n",
     },
     in_reply_to_message_id: {
       readOnly: true,
@@ -22961,7 +23097,7 @@ export const WhatsAppMessageSchema = {
         },
       ],
       description:
-        "What the contact tapped, on a message answering an interactive message or a template's quick-reply button. Inbound only.\n",
+        "What the contact answered, on a message responding to an interactive message, a template's quick-reply button or a request for permission to call. Inbound only.\n",
     },
     unsupported: {
       readOnly: true,
@@ -23156,7 +23292,7 @@ export const WhatsAppTemplateSendSchema = {
       type: "object",
       additionalProperties: true,
       description:
-        "The template's inputs as one map, instead of `components`. Each key is a name in the version's `variables`: a placeholder's own name, or its number (`1`, `2`) for a numbered placeholder, `header_url` (or `header_url_1`, `header_url_2` for a carousel card), `header_filename`, `header_location` and `code` for values with no placeholder, `button_url` (or `button_url_1`, `button_url_2` for a carousel card) for a numbered URL suffix, or an input a parameter binding reads. A media header left out, or whose value is empty, sends the template's approved sample; a template without one, such as one imported from WhatsApp, needs its media URL. To send a file uploaded with `POST /v1/whatsapp/files` as the header instead, give its ID as `header_file_id` (or `header_file_id_1`, `header_file_id_2`) in place of the matching `header_url`, unless the template derives `header_url` through a parameter binding or reads it elsewhere, which then takes `header_url`. A value is a string, number or boolean, except `header_location`, an object with `latitude` and `longitude`, and optionally `name` and `address`. Keys the language does not use are ignored, and `bird` is reserved. At most 16 KB. Send `parameters` or `components`, not both. A template with parameter bindings, or with named variables in a card or a button URL, takes only `parameters`.\n",
+        "The template's inputs as one map, instead of `components`. Each key is a name in the version's `variables`: a placeholder's own name, or its number (`1`, `2`) for a numbered placeholder, `header_url` (or `header_url_1`, `header_url_2` for a carousel card), `header_filename`, `header_location` and `code` for values with no placeholder, `button_url` (or `button_url_1`, `button_url_2` for a carousel card) for a numbered URL suffix, `button_payload` for your own reference on a `voice_call` button (at most 512 characters), or an input a parameter binding reads. A media header left out, or whose value is empty, sends the template's approved sample; a template without one, such as one imported from WhatsApp, needs its media URL. To send a file uploaded with `POST /v1/whatsapp/files` as the header instead, give its ID as `header_file_id` (or `header_file_id_1`, `header_file_id_2`) in place of the matching `header_url`, unless the template derives `header_url` through a parameter binding or reads it elsewhere, which then takes `header_url`. A value is a string, number or boolean, except `header_location`, an object with `latitude` and `longitude`, and optionally `name` and `address`. Keys the language does not use are ignored, and `bird` is reserved. At most 16 KB. Send `parameters` or `components`, not both. A template with parameter bindings, or with named variables in a card or a button URL, takes only `parameters`.\n",
       example: {
         order_id: "A-4192",
         first_name: "Ava",
@@ -23461,6 +23597,8 @@ export const WhatsAppInteractiveTypeWriteSchema = {
     "carousel",
     "location_request_message",
     "request_contact_info",
+    "call_permission_request",
+    "voice_call",
   ],
   "x-enum-varnames": [
     "WhatsAppInteractiveTypeWriteButton",
@@ -23469,9 +23607,11 @@ export const WhatsAppInteractiveTypeWriteSchema = {
     "WhatsAppInteractiveTypeWriteCarousel",
     "WhatsAppInteractiveTypeWriteLocationRequestMessage",
     "WhatsAppInteractiveTypeWriteRequestContactInfo",
+    "WhatsAppInteractiveTypeWriteCallPermissionRequest",
+    "WhatsAppInteractiveTypeWriteVoiceCall",
   ],
   description:
-    "Which kind of interactive message to send.\n\n- `button`: up to three tappable buttons, each sending its own identifier\n  back as an inbound message. Carried in `buttons`.\n- `list`: a single button that opens a menu of rows to choose one from.\n- `cta_url`: a single button that opens a link, so the address stays out of\n  the message body.\n- `carousel`: 2 to 10 media cards the recipient scrolls through sideways,\n  each with its own buttons. Carried in `cards`.\n- `location_request_message`: a single button that asks the recipient to\n  share where they are. A tap arrives as an inbound `location` message.\n- `request_contact_info`: a single button that asks the recipient to share\n  their phone number. A tap arrives as an inbound message carrying the number\n  on `contact_cards`, with `origin` set to `contact_request`.\n",
+    "Which kind of interactive message to send.\n\n- `button`: up to three tappable buttons, each sending its own identifier\n  back as an inbound message. Carried in `buttons`.\n- `list`: a single button that opens a menu of rows to choose one from.\n- `cta_url`: a single button that opens a link, so the address stays out of\n  the message body.\n- `carousel`: 2 to 10 media cards the recipient scrolls through sideways,\n  each with its own buttons. Carried in `cards`.\n- `location_request_message`: a single button that asks the recipient to\n  share where they are. A tap arrives as an inbound `location` message.\n- `request_contact_info`: a single button that asks the recipient to share\n  their phone number. A tap arrives as an inbound message carrying the number\n  on `contact_cards`, with `origin` set to `contact_request`.\n- `call_permission_request`: asks the recipient to let your business call\n  them on WhatsApp. Check for a live grant with\n  [List WhatsApp calling permissions](/docs/api/reference/list-whatsapp-calling-permissions).\n- `voice_call`: a single button that starts a WhatsApp call to your number.\n  Customize it in `voice_call`.\n",
   example: "button",
 } as const;
 
@@ -23923,12 +24063,49 @@ export const WhatsAppInteractiveCardSendSchema = {
   },
 } as const;
 
+export const WhatsAppInteractiveVoiceCallSendSchema = {
+  type: "object",
+  additionalProperties: false,
+  description:
+    "Button that starts a WhatsApp voice call to your number. Every field is optional.",
+  properties: {
+    text: {
+      type: "string",
+      minLength: 1,
+      maxLength: 20,
+      description: "The button's label. Defaults to WhatsApp's own `Call Now`.",
+      example: "Call us",
+    },
+    ttl_minutes: {
+      type: "integer",
+      minimum: 1,
+      maximum: 43200,
+      description:
+        "How long the button stays active, in minutes, up to 30 days. Defaults to 10,080 (7 days).",
+      example: 1440,
+    },
+    payload: {
+      type: "string",
+      minLength: 1,
+      maxLength: 512,
+      description:
+        "Your own reference for this button, such as an order number. Returned when you read the message, not on the calls it starts. The recipient never sees it.",
+      example: "order-A-4192",
+    },
+  },
+  example: {
+    text: "Call us",
+    ttl_minutes: 1440,
+    payload: "order-A-4192",
+  },
+} as const;
+
 export const WhatsAppInteractiveSendSchema = {
   type: "object",
   additionalProperties: false,
   required: ["type", "body_text"],
   description:
-    "Set `type` and its matching field: `buttons`, `list`, `cta_url`, or `cards`. `location_request_message` and `request_contact_info` take only `body_text`.",
+    "Set `type` and its matching field: `buttons`, `list`, `cta_url`, or `cards`. `location_request_message`, `request_contact_info` and `call_permission_request` take only `body_text`. `voice_call` takes an optional `voice_call` field.",
   oneOf: [
     {
       properties: {
@@ -23954,6 +24131,9 @@ export const WhatsAppInteractiveSendSchema = {
           not: {},
         },
         cards: {
+          not: {},
+        },
+        voice_call: {
           not: {},
         },
       },
@@ -23983,6 +24163,9 @@ export const WhatsAppInteractiveSendSchema = {
         cards: {
           not: {},
         },
+        voice_call: {
+          not: {},
+        },
       },
       required: ["type", "list"],
     },
@@ -24001,6 +24184,9 @@ export const WhatsAppInteractiveSendSchema = {
           not: {},
         },
         cards: {
+          not: {},
+        },
+        voice_call: {
           not: {},
         },
       },
@@ -24027,6 +24213,9 @@ export const WhatsAppInteractiveSendSchema = {
           not: {},
         },
         cta_url: {
+          not: {},
+        },
+        voice_call: {
           not: {},
         },
       },
@@ -24058,6 +24247,9 @@ export const WhatsAppInteractiveSendSchema = {
         cards: {
           not: {},
         },
+        voice_call: {
+          not: {},
+        },
       },
       required: ["type"],
     },
@@ -24071,6 +24263,67 @@ export const WhatsAppInteractiveSendSchema = {
         },
         header: {
           not: {},
+        },
+        footer_text: {
+          not: {},
+        },
+        buttons: {
+          not: {},
+        },
+        list: {
+          not: {},
+        },
+        cta_url: {
+          not: {},
+        },
+        cards: {
+          not: {},
+        },
+        voice_call: {
+          not: {},
+        },
+      },
+      required: ["type"],
+    },
+    {
+      properties: {
+        type: {
+          const: "call_permission_request",
+        },
+        body_text: {
+          maxLength: 1024,
+        },
+        header: {
+          not: {},
+        },
+        footer_text: {
+          not: {},
+        },
+        buttons: {
+          not: {},
+        },
+        list: {
+          not: {},
+        },
+        cta_url: {
+          not: {},
+        },
+        cards: {
+          not: {},
+        },
+        voice_call: {
+          not: {},
+        },
+      },
+      required: ["type"],
+    },
+    {
+      properties: {
+        type: {
+          const: "voice_call",
+        },
+        body_text: {
+          maxLength: 1024,
         },
         footer_text: {
           not: {},
@@ -24107,7 +24360,7 @@ export const WhatsAppInteractiveSendSchema = {
         },
       ],
       description:
-        "For `list`: text only. For `button` and `cta_url`: text, image, video, or document. Unsupported for carousel and request kinds.",
+        "For `list`: text only. For `button`, `cta_url` and `voice_call`: text, image, video, or document. Unsupported for carousel and request kinds.",
     },
     body_text: {
       type: "string",
@@ -24122,7 +24375,7 @@ export const WhatsAppInteractiveSendSchema = {
       minLength: 1,
       maxLength: 60,
       description:
-        "Small print below the body. Unsupported for carousel and request kinds.",
+        "Small print below the body. Unsupported for `voice_call`, carousel and request kinds.",
       example: "Dates are subject to change.",
     },
     buttons: {
@@ -24160,6 +24413,15 @@ export const WhatsAppInteractiveSendSchema = {
       items: {
         $ref: "#/components/schemas/WhatsAppInteractiveCardSend",
       },
+    },
+    voice_call: {
+      allOf: [
+        {
+          $ref: "#/components/schemas/WhatsAppInteractiveVoiceCallSend",
+        },
+      ],
+      description:
+        "The call button of a `voice_call` message. Optional; without it WhatsApp shows its own label and keeps the button active for 7 days.",
     },
   },
   examples: [
@@ -24280,6 +24542,20 @@ export const WhatsAppInteractiveSendSchema = {
       type: "request_contact_info",
       body_text:
         "To confirm your booking we need a number to reach you on. Tap below to share yours.",
+    },
+    {
+      type: "call_permission_request",
+      body_text:
+        "May we call you on WhatsApp to go over your delivery options?",
+    },
+    {
+      type: "voice_call",
+      body_text: "Questions about your order? Call us on WhatsApp.",
+      voice_call: {
+        text: "Call us",
+        ttl_minutes: 1440,
+        payload: "order-A-4192",
+      },
     },
   ],
 } as const;
@@ -24631,7 +24907,7 @@ export const WhatsAppMessageSendRequestSchema = {
         },
       ],
       description:
-        "Reply buttons, a list, a link button, media cards, or a location/contact request. Requires an open customer service window; unsupported for groups.",
+        "Reply buttons, a list, a link button, media cards, a location/contact/call-permission request, or a call button. Requires an open customer service window; unsupported for groups.",
     },
     contact_cards: {
       type: "array",
@@ -26718,16 +26994,24 @@ export const WhatsAppTemplateOptimizationSpecWriteSchema = {
 export const WhatsAppTemplateComponentTypeWriteSchema = {
   type: "string",
   minLength: 1,
-  enum: ["header", "body", "footer", "buttons", "carousel"],
+  enum: [
+    "header",
+    "body",
+    "footer",
+    "buttons",
+    "carousel",
+    "call_permission_request",
+  ],
   "x-enum-varnames": [
     "WhatsAppTemplateComponentTypeWriteHeader",
     "WhatsAppTemplateComponentTypeWriteBody",
     "WhatsAppTemplateComponentTypeWriteFooter",
     "WhatsAppTemplateComponentTypeWriteButtons",
     "WhatsAppTemplateComponentTypeWriteCarousel",
+    "WhatsAppTemplateComponentTypeWriteCallPermissionRequest",
   ],
   description:
-    "A content block's type. A `body` block is required on every language; `header`, `footer`, `buttons` and `carousel` are optional and appear at most once each. A `carousel` holds the cards a marketing template scrolls through, and is the one block type that nests: its cards carry blocks of their own. Any other value is rejected.\n",
+    "A content block's type. A `body` block is required on every language; `header`, `footer`, `buttons`, `carousel` and `call_permission_request` are optional and appear at most once each. A `carousel` holds the cards a marketing template scrolls through, and is the one block type that nests: its cards carry blocks of their own. A `call_permission_request` asks the recipient to let your business call them. Send only its `type`, on a utility or marketing template without `buttons` or a `carousel`. Any other value is rejected.\n",
   example: "body",
 } as const;
 
@@ -26799,6 +27083,7 @@ export const WhatsAppTemplateButtonTypeWriteSchema = {
     "otp",
     "copy_code",
     "request_contact_info",
+    "voice_call",
   ],
   "x-enum-varnames": [
     "WhatsAppTemplateButtonTypeWriteUrl",
@@ -26807,9 +27092,10 @@ export const WhatsAppTemplateButtonTypeWriteSchema = {
     "WhatsAppTemplateButtonTypeWriteOtp",
     "WhatsAppTemplateButtonTypeWriteCopyCode",
     "WhatsAppTemplateButtonTypeWriteRequestContactInfo",
+    "WhatsAppTemplateButtonTypeWriteVoiceCall",
   ],
   description:
-    "A button's behavior.\n\n- `url`: opens a link.\n- `quick_reply`: sends its own label back to you as an inbound message.\n- `phone_number`: dials the number it carries.\n- `otp`: copies a one-time passcode. It belongs only on an authentication\n  template, and that template takes no other button type.\n- `copy_code`: copies a coupon code to the recipient's clipboard. It belongs\n  only on a marketing template, which takes at most one.\n- `request_contact_info`: asks the recipient to share the phone number their\n  WhatsApp account carries. It belongs only on a utility or marketing\n  template, as that template's only button.\n\nAny other value is rejected.\n",
+    "A button's behavior.\n\n- `url`: opens a link.\n- `quick_reply`: sends its own label back to you as an inbound message.\n- `phone_number`: dials the number it carries.\n- `otp`: copies a one-time passcode. It belongs only on an authentication\n  template, and that template takes no other button type.\n- `copy_code`: copies a coupon code to the recipient's clipboard. It belongs\n  only on a marketing template, which takes at most one.\n- `request_contact_info`: asks the recipient to share the phone number their\n  WhatsApp account carries. It belongs only on a utility or marketing\n  template, as that template's only button.\n- `voice_call`: starts a WhatsApp call to the number that sent the message.\n  It belongs only on a utility or marketing template, which takes at most\n  one, and never on a carousel card. Calling must be turned on for that\n  number.\n\nAny other value is rejected.\n",
   example: "url",
 } as const;
 
@@ -26867,7 +27153,7 @@ export const WhatsAppTemplateButtonWriteSchema = {
       type: "string",
       maxLength: 25,
       description:
-        "The button's label, which each button type treats differently.\n\n- `url`, `quick_reply`, `phone_number`: your own label. Required.\n- `otp`: omit it, whatever the `otp_type`. WhatsApp writes and\n  translates this label itself. The template preview shows it before\n  you submit.\n- `copy_code`: omit it. WhatsApp fixes this label and does not let you\n  change it.\n- `request_contact_info`: omit it. WhatsApp fixes this label too and\n  writes `Share Contact Info`, which is also what a submitted button\n  reads back as, so a read button can be written back unchanged.\n\nA draft takes any label, so this may be empty on a draft and is required\nonly before submission. A label a fixed-label button may not carry is\nrefused rather than silently replaced: the submit comes back as\n`valid: false` with an `errors` entry naming this field, in every\nlanguage.\n",
+        "The button's label, which each button type treats differently.\n\n- `url`, `quick_reply`, `phone_number`: your own label. Required.\n- `otp`: omit it, whatever the `otp_type`. WhatsApp writes and\n  translates this label itself. The template preview shows it before\n  you submit.\n- `copy_code`: omit it. WhatsApp fixes this label and does not let you\n  change it.\n- `request_contact_info`: omit it. WhatsApp fixes this label too and\n  writes `Share Contact Info`, which is also what a submitted button\n  reads back as, so a read button can be written back unchanged.\n- `voice_call`: optional, up to 20 characters. WhatsApp shows\n  `Call Now` when you omit it.\n\nA draft takes any label, so this may be empty on a draft and is required\nonly before submission. A label a fixed-label button may not carry is\nrefused rather than silently replaced: the submit comes back as\n`valid: false` with an `errors` entry naming this field, in every\nlanguage.\n",
       example: "Track order",
     },
     url: {
@@ -26883,6 +27169,14 @@ export const WhatsAppTemplateButtonWriteSchema = {
       description:
         "The number a `phone_number` button dials, in international format. Some countries publish numbers with a leading zero after the country calling code; WhatsApp strips that zero, so give a number that dials without it. May be empty on a draft; required before submission.\n",
       example: "+14155550100",
+    },
+    ttl_minutes: {
+      type: "integer",
+      minimum: 1440,
+      maximum: 43200,
+      description:
+        "How long a `voice_call` button stays active, in minutes: 1,440 (1 day) to 43,200 (30 days). Send it only on a `voice_call` button; omit it to leave the duration to WhatsApp.\n",
+      example: 1440,
     },
     supported_apps: {
       type: "array",
@@ -26974,7 +27268,7 @@ export const WhatsAppTemplateCardComponentWriteSchema = {
       type: "array",
       maxItems: 2,
       description:
-        "The buttons this card carries, at most two. Send it only on a card's `buttons` block. Every card must carry the same buttons in the same order. A card takes a `quick_reply`, `phone_number` or `url` button; a `copy_code` or `request_contact_info` button belongs on the template itself.\n",
+        "The buttons this card carries, at most two. Send it only on a card's `buttons` block. Every card must carry the same buttons in the same order. A card takes a `quick_reply`, `phone_number` or `url` button; a `copy_code`, `request_contact_info` or `voice_call` button belongs on the template itself.\n",
       items: {
         $ref: "#/components/schemas/WhatsAppTemplateButtonWrite",
       },
@@ -27020,7 +27314,7 @@ export const WhatsAppTemplateComponentWriteSchema = {
     text: {
       type: "string",
       description:
-        "The block's text, with each variable written as a placeholder. Send it on a `body`, a `footer`, and a `text` header. Four blocks refuse it. A `buttons` block carries text on the buttons themselves. A media or `location` header shows a file or map and has nowhere to put copy. A `carousel` carries text on its cards. For an authentication template's body and footer, WhatsApp writes the copy from the two settings below. May be empty on a draft; required before submission.\n",
+        "The block's text, with each variable written as a placeholder. Send it on a `body`, a `footer`, and a `text` header. Five blocks refuse it. A `buttons` block carries text on the buttons themselves. A media or `location` header shows a file or map and has nowhere to put copy. A `carousel` carries text on its cards. WhatsApp writes a `call_permission_request` block itself. For an authentication template's body and footer, WhatsApp writes the copy from the two settings below. May be empty on a draft; required before submission.\n",
       example: "Your order {{order_id}} has shipped.",
     },
     add_security_recommendation: {
@@ -28925,6 +29219,7 @@ export const WhatsAppNumberEventSchema = {
         "whatsapp_number.quality_rating_updated",
         "whatsapp_number.status_changed",
         "whatsapp_number.conversations_updated",
+        "whatsapp_number.calling_updated",
       ],
       example: "whatsapp_number.quality_rating_updated",
     },
@@ -28968,6 +29263,375 @@ export const WhatsAppNumberEventListSchema = {
       $ref: "#/components/schemas/_ListEnvelope",
     },
   ],
+} as const;
+
+export const WhatsAppNumberCallButtonSchema = {
+  type: "object",
+  additionalProperties: false,
+  required: ["enabled", "countries"],
+  description:
+    "The call button WhatsApp shows in the chat with this number and on its business profile.",
+  properties: {
+    enabled: {
+      type: "boolean",
+      description: "Whether WhatsApp shows the call button.",
+      example: true,
+    },
+    countries: {
+      type: ["array", "null"],
+      minItems: 1,
+      maxItems: 250,
+      uniqueItems: true,
+      description:
+        "Show the button only to contacts whose phone number is from one of these countries. `null` shows it to every contact.",
+      items: {
+        $ref: "#/components/schemas/CountryCode",
+      },
+      example: null,
+    },
+  },
+} as const;
+
+export const WhatsAppNumberCallTimeSchema = {
+  type: "string",
+  minLength: 5,
+  maxLength: 5,
+  pattern: "^([01][0-9]|2[0-3]):[0-5][0-9]$",
+  description:
+    "A time of day in 24-hour `HH:MM` local time. The latest is `23:59`.",
+  example: "09:00",
+} as const;
+
+export const WhatsAppNumberCallHoursRangeSchema = {
+  type: "object",
+  additionalProperties: false,
+  required: ["open", "close"],
+  description:
+    "A span of one day when calls are taken, in 24-hour `HH:MM` local time. `open` is before `close`, so a span cannot run past midnight, and a day's spans do not overlap.",
+  properties: {
+    open: {
+      allOf: [
+        {
+          $ref: "#/components/schemas/WhatsAppNumberCallTime",
+        },
+      ],
+      description: "When calls start being taken.",
+      example: "09:00",
+    },
+    close: {
+      allOf: [
+        {
+          $ref: "#/components/schemas/WhatsAppNumberCallTime",
+        },
+      ],
+      description: "When calls stop being taken.",
+      example: "17:00",
+    },
+  },
+} as const;
+
+export const WhatsAppNumberCallHoursDaySchema = {
+  type: "array",
+  maxItems: 2,
+  description:
+    "The spans calls are taken in on one day. An empty list closes the day.",
+  items: {
+    $ref: "#/components/schemas/WhatsAppNumberCallHoursRange",
+  },
+} as const;
+
+export const WhatsAppNumberCallHoursWeeklySchema = {
+  type: "object",
+  additionalProperties: false,
+  required: [
+    "monday",
+    "tuesday",
+    "wednesday",
+    "thursday",
+    "friday",
+    "saturday",
+    "sunday",
+  ],
+  description:
+    "The hours calls are taken on each day of the week, at most two spans a day. An empty list closes that day. At least one day has hours.",
+  properties: {
+    monday: {
+      $ref: "#/components/schemas/WhatsAppNumberCallHoursDay",
+    },
+    tuesday: {
+      $ref: "#/components/schemas/WhatsAppNumberCallHoursDay",
+    },
+    wednesday: {
+      $ref: "#/components/schemas/WhatsAppNumberCallHoursDay",
+    },
+    thursday: {
+      $ref: "#/components/schemas/WhatsAppNumberCallHoursDay",
+    },
+    friday: {
+      $ref: "#/components/schemas/WhatsAppNumberCallHoursDay",
+    },
+    saturday: {
+      $ref: "#/components/schemas/WhatsAppNumberCallHoursDay",
+    },
+    sunday: {
+      $ref: "#/components/schemas/WhatsAppNumberCallHoursDay",
+    },
+  },
+} as const;
+
+export const WhatsAppNumberCallHolidaySchema = {
+  type: "object",
+  additionalProperties: false,
+  required: ["date", "start", "end"],
+  description:
+    "A window on one date when calls are not taken, such as a public holiday. It applies on top of the weekly hours, and one date can hold several windows.",
+  properties: {
+    date: {
+      type: "string",
+      format: "date",
+      minLength: 10,
+      maxLength: 10,
+      description:
+        "The date, in the timezone of the call hours. WhatsApp refuses a date in the past.",
+      example: "2027-11-25",
+    },
+    start: {
+      allOf: [
+        {
+          $ref: "#/components/schemas/WhatsAppNumberCallTime",
+        },
+      ],
+      description: "When calls stop being taken.",
+      example: "00:00",
+    },
+    end: {
+      allOf: [
+        {
+          $ref: "#/components/schemas/WhatsAppNumberCallTime",
+        },
+      ],
+      description:
+        "When calls are taken again, after `start`. Use `23:59` for the rest of the day.",
+      example: "23:59",
+    },
+  },
+} as const;
+
+export const WhatsAppNumberCallHoursSchema = {
+  type: "object",
+  additionalProperties: false,
+  required: ["timezone", "weekly", "holidays"],
+  description:
+    "The hours contacts can call this number: a weekly schedule, and times on given dates when calls are not taken.",
+  properties: {
+    timezone: {
+      allOf: [
+        {
+          $ref: "#/components/schemas/Timezone",
+        },
+      ],
+      description: "The IANA timezone the hours are in.",
+      example: "America/Los_Angeles",
+    },
+    weekly: {
+      $ref: "#/components/schemas/WhatsAppNumberCallHoursWeekly",
+    },
+    holidays: {
+      type: "array",
+      maxItems: 20,
+      description:
+        "Windows on given dates when calls are not taken, such as public holidays.",
+      items: {
+        $ref: "#/components/schemas/WhatsAppNumberCallHoliday",
+      },
+    },
+  },
+} as const;
+
+export const WhatsAppNumberCallDirectionSchema = {
+  type: "string",
+  minLength: 1,
+  enum: ["inbound", "outbound"],
+  description:
+    "Which calls are meant: `inbound` calls from contacts to your number, or `outbound` calls from your number to contacts.",
+  example: "outbound",
+} as const;
+
+export const WhatsAppNumberCallingRestrictionSchema = {
+  type: "object",
+  additionalProperties: false,
+  required: ["direction", "description", "expires_at"],
+  description: "A limit WhatsApp places on calls in one direction.",
+  properties: {
+    direction: {
+      $ref: "#/components/schemas/WhatsAppNumberCallDirection",
+    },
+    description: {
+      type: "string",
+      minLength: 0,
+      description:
+        "Why WhatsApp placed the limit, in its own words. Empty when WhatsApp gave no reason.",
+      example:
+        "WhatsApp does not allow calls placed from United States business numbers.",
+    },
+    expires_at: {
+      type: ["string", "null"],
+      format: "date-time",
+      description: "When WhatsApp lifts the limit. `null` when it gave no end.",
+      example: null,
+    },
+  },
+} as const;
+
+export const WhatsAppNumberCallingPermissionModeSchema = {
+  type: "string",
+  minLength: 1,
+  enum: ["allow_approved_permission_only", "allow_unless_permission_revoked"],
+  description:
+    "Which contacts the number can call, as WhatsApp's own token, lower-cased. `allow_approved_permission_only` calls only contacts who gave permission. `allow_unless_permission_revoked` also calls contacts who have not been asked, unless they declined or later revoked permission. WhatsApp limits how many of those calls the number can place each day (`call_limit`), and offers `allow_unless_permission_revoked` only on some numbers.",
+  example: "allow_approved_permission_only",
+} as const;
+
+export const WhatsAppNumberCallingSchema = {
+  type: "object",
+  readOnly: true,
+  additionalProperties: false,
+  required: [
+    "enabled",
+    "call_button",
+    "callback_permission_prompt",
+    "call_hours",
+    "voice_number_id",
+    "restrictions",
+    "permission_mode",
+    "call_quality_rating",
+    "call_limit",
+  ],
+  description:
+    "Whether people can call this WhatsApp number, and how WhatsApp offers the call. Every number has these settings; a number that has never had calling turned on reads `enabled: false`.",
+  properties: {
+    enabled: {
+      type: "boolean",
+      description:
+        "Whether calling is on. While it is off, contacts cannot call the number and calls cannot be placed from it.",
+      example: true,
+    },
+    call_button: {
+      $ref: "#/components/schemas/WhatsAppNumberCallButton",
+    },
+    callback_permission_prompt: {
+      type: "boolean",
+      description:
+        "Whether WhatsApp asks a contact who called you to let you call them back.",
+      example: false,
+    },
+    call_hours: {
+      description:
+        "When contacts can call. Outside these hours WhatsApp shows the contact your next open time and does not place the call. `null` means calls are taken at any time.",
+      oneOf: [
+        {
+          $ref: "#/components/schemas/WhatsAppNumberCallHours",
+        },
+        {
+          type: "null",
+        },
+      ],
+    },
+    voice_number_id: {
+      description:
+        "The voice number that answers and places this number's calls. Set the first time calling is turned on, and kept when it is turned off. Change where incoming calls go on that voice number in the dashboard; the voice number endpoints do not return it. `null` until Bird has set it up, which can be while `enabled` is `true`: after a `503` to a request that turned calling on, WhatsApp can have calling on with no voice number to take the calls. Send that same request again to finish the setup.",
+      oneOf: [
+        {
+          $ref: "#/components/schemas/VoiceNumberID",
+        },
+        {
+          type: "null",
+        },
+      ],
+    },
+    restrictions: {
+      type: "array",
+      description:
+        "Limits WhatsApp currently places on calling from or to this number. Empty when calls work in both directions.",
+      items: {
+        $ref: "#/components/schemas/WhatsAppNumberCallingRestriction",
+      },
+    },
+    permission_mode: {
+      $ref: "#/components/schemas/WhatsAppNumberCallingPermissionMode",
+    },
+    call_quality_rating: {
+      type: ["string", "null"],
+      "x-extensible-enum": ["green", "yellow", "red"],
+      description:
+        "WhatsApp's rating of the calls this number places, from how contacts respond to them over the last 7 days. This is separate from the number's messaging `quality_rating`. `null` until we receive a rating from WhatsApp, which rates a number only once it has placed enough calls. Accept unrecognized values.",
+      example: "green",
+    },
+    call_limit: {
+      type: ["string", "null"],
+      "x-extensible-enum": [
+        "tier_no_access",
+        "tier_1k",
+        "tier_15k",
+        "tier_unlimited",
+      ],
+      description:
+        "How many calls the number can place in a rolling 24 hours to contacts who have not given permission, as WhatsApp's tier token, lower-cased. Every attempt counts, including repeat calls to one contact. `tier_no_access` means none. Applies only while `permission_mode` is `allow_unless_permission_revoked`. WhatsApp starts a number at `tier_1k` and raises it over time. `null` until we receive one from WhatsApp. Accept unrecognized values.",
+      example: "tier_1k",
+    },
+  },
+} as const;
+
+export const WhatsAppNumberCallingUpdateSchema = {
+  type: "object",
+  additionalProperties: false,
+  minProperties: 1,
+  description:
+    "The calling settings to change. Every field is optional and an omitted one is left as it is.",
+  properties: {
+    enabled: {
+      type: "boolean",
+      description:
+        "Turn calling on or off. Turning it off keeps the voice number and every setting, so turning it back on is immediate. Every `true` points the number's calls at Bird and replaces any other call destination, even when calling is already on. Omit to leave it as it is.",
+      example: true,
+    },
+    call_button: {
+      allOf: [
+        {
+          $ref: "#/components/schemas/WhatsAppNumberCallButton",
+        },
+      ],
+      description:
+        "Whether WhatsApp shows a call button, and in which countries. Replaces the whole setting. Omit to leave it as it is.",
+    },
+    callback_permission_prompt: {
+      type: "boolean",
+      description:
+        "Whether WhatsApp asks a contact who called you to let you call them back. Omit to leave it as it is.",
+      example: false,
+    },
+    call_hours: {
+      description:
+        "When contacts can call. Replaces the whole schedule, so send every day and holiday you are keeping. Send `null` to take calls at any time. Omit to leave it as it is.",
+      oneOf: [
+        {
+          $ref: "#/components/schemas/WhatsAppNumberCallHours",
+        },
+        {
+          type: "null",
+        },
+      ],
+    },
+    permission_mode: {
+      allOf: [
+        {
+          $ref: "#/components/schemas/WhatsAppNumberCallingPermissionMode",
+        },
+      ],
+      description:
+        "Which contacts the number can call. WhatsApp refuses `allow_unless_permission_revoked` with `422` and its reason on a number it does not offer it to. Omit to leave it as it is. When calling is first turned on without it, WhatsApp can choose `allow_unless_permission_revoked` itself on a number it offers that mode to.",
+    },
+  },
 } as const;
 
 export const WhatsAppDisplayNameStatusSchema = {
@@ -40757,6 +41421,48 @@ export const EmailInboxInsightsSeedTestCoverageSchema = {
   },
 } as const;
 
+export const EmailInboxInsightsSeedTestSchema = {
+  description: "One seed test with its full results.",
+  unevaluatedProperties: false,
+  allOf: [
+    {
+      $ref: "#/components/schemas/EmailInboxInsightsSeedTestDetail",
+    },
+    {
+      type: "object",
+      required: ["domain", "regions"],
+      properties: {
+        domain: {
+          type: "string",
+          minLength: 1,
+          readOnly: true,
+          description: "The sending domain the test was run for.",
+          example: "mail.acme.com",
+        },
+        regions: {
+          type: ["array", "null"],
+          readOnly: true,
+          description:
+            "The regions the test placed seeds in, as the seed-test options name them. Null on a test that predates registration, whose regions were never recorded.\n",
+          items: {
+            type: "string",
+            minLength: 1,
+          },
+          example: ["Primary Webmail", "Europe - UK"],
+        },
+        cached_at: {
+          type: "string",
+          format: "date-time",
+          readOnly: true,
+          description:
+            "Present when the response was served from a short-lived copy rather than fetched for this request: when that copy was fetched.\n",
+          example: "2026-08-18T09:40:02Z",
+        },
+      },
+    },
+  ],
+} as const;
+
 export const EmailInboxInsightsDomainSortSchema = {
   type: "string",
   minLength: 1,
@@ -44048,6 +44754,13 @@ export const SuppressionCreateSchema = {
       example: "user@example.com",
     },
   },
+} as const;
+
+export const EmailTopicSortFieldSchema = {
+  type: "string",
+  description:
+    "Field used to order email topics. Active lists default to `created_at`; archived lists default to `archived_at`.",
+  enum: ["created_at", "archived_at"],
 } as const;
 
 export const EmailTopicDefaultSchema = {
@@ -58982,12 +59695,18 @@ export const VoiceSessionIDSchema = {
 export const EventVoiceBaseSchema = {
   type: "object",
   description:
-    "Identity fields shared by every voice call lifecycle event payload.",
+    "Identity fields shared by voice call lifecycle event payloads. `leg_id` and `call_id` both hold the call-leg ID. `session_id` holds the call ID accepted by call-level endpoints such as `GET /v1/voice/calls/{call_id}/recordings` and `GET /v1/voice/legs?call_id={call_id}`, and emitted as `call_id` on `voice_call.transcript_completed`. Events emitted before `leg_id` was added omit `leg_id` on retry or replay.",
   required: ["call_id", "workspace_id", "direction", "from", "to"],
   properties: {
     call_id: {
       $ref: "#/components/schemas/VoiceCallID",
-      description: "ID of the call record.",
+      description:
+        "ID of this call leg, the same value as `leg_id`. Call-level endpoints (`GET /v1/voice/calls/{call_id}/recordings`, `GET /v1/voice/calls/{call_id}/transcript`, `GET /v1/voice/legs?call_id={call_id}`) and `voice_call.transcript_completed` identify the call by the `session_id` value.",
+    },
+    leg_id: {
+      $ref: "#/components/schemas/VoiceCallID",
+      description:
+        "ID of this call leg, accepted by `GET /v1/voice/legs/{leg_id}`. Absent on retries or replays of events emitted before this field was added.",
     },
     session_id: {
       oneOf: [
@@ -58999,7 +59718,7 @@ export const EventVoiceBaseSchema = {
         },
       ],
       description:
-        "Session identifier shared across all legs of a multi-party or transferred call. Use this to correlate related call records. Null when session correlation is not available for the call.",
+        "Call identifier shared across legs of a multi-party or transferred call. Pass this as `{call_id}` to `GET /v1/voice/calls/{call_id}/recordings`, `GET /v1/voice/calls/{call_id}/transcript`, and `GET /v1/voice/legs?call_id={call_id}`. `null` when session correlation is unavailable for the leg.",
     },
     workspace_id: {
       $ref: "#/components/schemas/WorkspaceID",
@@ -59027,7 +59746,8 @@ export const EventVoiceBaseSchema = {
 
 export const EventVoiceCallAnsweredDataSchema = {
   type: "object",
-  description: "Payload of the voice_call.answered event.",
+  description:
+    "Payload of the voice_call.answered event. `leg_id` and `call_id` identify the leg; `session_id` identifies the call. Events emitted before `leg_id` was added omit `leg_id` on retry or replay.",
   allOf: [
     {
       $ref: "#/components/schemas/EventVoiceBase",
@@ -59063,7 +59783,8 @@ export const EventVoiceCallAnsweredSchema = {
 
 export const EventVoiceCallEndedDataSchema = {
   type: "object",
-  description: "Payload of the voice_call.ended event.",
+  description:
+    "Payload of the voice_call.ended event. `leg_id` and `call_id` identify the leg; `session_id` identifies the call. Events emitted before `leg_id` was added omit `leg_id` on retry or replay.",
   allOf: [
     {
       $ref: "#/components/schemas/EventVoiceBase",
@@ -59130,7 +59851,8 @@ export const EventVoiceCallEndedSchema = {
 
 export const EventVoiceCallInitiatedDataSchema = {
   type: "object",
-  description: "Payload of the voice_call.initiated event.",
+  description:
+    "Payload of the voice_call.initiated event. `leg_id` and `call_id` identify the leg; `session_id` identifies the call. Events emitted before `leg_id` was added omit `leg_id` on retry or replay.",
   allOf: [
     {
       $ref: "#/components/schemas/EventVoiceBase",
@@ -59879,7 +60601,7 @@ export const EventWhatsAppReceivedDataSchema = {
             },
           ],
           description:
-            "What the contact tapped, when the message answers an interactive message or a template's quick-reply button.\n",
+            "What the contact answered, when the message responds to an interactive message, a template's quick-reply button or a request for permission to call.\n",
         },
         unsupported: {
           allOf: [
@@ -62431,6 +63153,9 @@ export const BillingItemizedExportDownloadResponseSchema = {
       type: "string",
       minLength: 1,
     },
+    currency: {
+      $ref: "#/components/schemas/CurrencyCode",
+    },
     voice_coverage: {
       oneOf: [
         {
@@ -63408,6 +64133,13 @@ export const BillingAMBRateListSchema = {
   unevaluatedProperties: false,
 } as const;
 
+export const BillingRateUnitSortFieldSchema = {
+  type: "string",
+  description: "Field that orders a rate card listed by unit.",
+  enum: ["unit"],
+  default: "unit",
+} as const;
+
 export const BillingEmailRateItemSchema = {
   type: "string",
   minLength: 1,
@@ -63493,13 +64225,6 @@ export const BillingEmailRateListSchema = {
     },
   ],
   unevaluatedProperties: false,
-} as const;
-
-export const BillingRateUnitSortFieldSchema = {
-  type: "string",
-  description: "Field that orders a rate card listed by unit.",
-  enum: ["unit"],
-  default: "unit",
 } as const;
 
 export const BillingLookupEmailRateUnitSchema = {
@@ -72331,7 +73056,7 @@ export const WorkspaceQuotaUsageWritableSchema = {
       format: "int64",
       minimum: 0,
       description:
-        "The organization limit requests were checked against when usage was read. The value `9223372036854775807` represents no limit.",
+        "The organization limit requests were checked against when usage was read. The value `9223372036854775807` represents no limit and rounds in IEEE-754 double-precision numbers (such as JavaScript `number`).",
     },
     organization_used: {
       type: ["integer", "null"],
@@ -72351,7 +73076,7 @@ export const WorkspaceQuotaUsageWritableSchema = {
       format: "int64",
       minimum: 0,
       description:
-        "How much more the whole organization can add, shared by all its workspaces. `null` on the current-workspace endpoint or when usage is unavailable.",
+        "How much more the whole organization can add, shared by all its workspaces. `null` on the current-workspace endpoint or when usage is unavailable. When the organization has no limit, this value approaches `9223372036854775807` and rounds in IEEE-754 double-precision numbers (such as JavaScript `number`).",
     },
     workspace_remaining: {
       type: ["integer", "null"],
@@ -72365,7 +73090,7 @@ export const WorkspaceQuotaUsageWritableSchema = {
       format: "int64",
       minimum: 0,
       description:
-        "How much more this workspace can add now, the lower of `organization_remaining` and any `workspace_remaining`. `null` on the current-workspace endpoint or when usage is unavailable.",
+        "How much more this workspace can add now, the lower of `organization_remaining` and any `workspace_remaining`. `null` on the current-workspace endpoint or when usage is unavailable. When neither limit caps usage, `remaining` is `null` if organization usage is zero. Otherwise, the value can approach `9223372036854775807` and lose precision in IEEE-754 double-precision numbers (such as JavaScript `number`).",
     },
   },
 } as const;
@@ -72440,7 +73165,11 @@ export const WorkspaceQuotaWritableSchema = {
       format: "int64",
       minimum: 0,
       description:
-        "The organization's limit, shared by all its workspaces. The value `9223372036854775807` represents no limit.",
+        "The organization's limit, shared by all its workspaces. The value `9223372036854775807` represents no limit and rounds in IEEE-754 double-precision numbers (such as JavaScript `number`). Check `organization_unlimited` to detect an unlimited quota.",
+    },
+    organization_unlimited: {
+      type: "boolean",
+      description: "Whether the organization has no limit for this quota.",
     },
     organization_source: {
       $ref: "#/components/schemas/QuotaSource",
@@ -72462,7 +73191,11 @@ export const WorkspaceQuotaWritableSchema = {
       format: "int64",
       minimum: 0,
       description:
-        "The lower of the organization limit currently applied to requests and the workspace's active limit or automatic share. The applied organization limit can briefly differ from the configured `organization_limit` after a change. A request can still be refused below this value when other workspaces use the shared organization limit. The value `9223372036854775807` represents no limit.",
+        "The lower of the organization limit currently applied to requests and the workspace's active limit or automatic share. The applied organization limit can briefly differ from the configured `organization_limit` after a change. A request can still be refused below this value when other workspaces use the shared organization limit. The value `9223372036854775807` represents no limit and rounds in IEEE-754 double-precision numbers (such as JavaScript `number`). Check `unlimited` to detect an unlimited quota.",
+    },
+    unlimited: {
+      type: "boolean",
+      description: "Whether this workspace's effective limit has no cap.",
     },
     limit_source: {
       $ref: "#/components/schemas/WorkspaceQuotaLimitSource",
@@ -74090,7 +74823,7 @@ export const EmailBroadcastTestResultWritableSchema = {
 export const LabelWritableSchema = {
   readOnly: true,
   description:
-    "A label in the workspace catalogue. Its `id` is accepted by every operation that takes a `label_id` and stays the same when the label is renamed.",
+    "A label in the workspace catalogue. Its `id` identifies the catalogue entry on `/v1/labels/{label_id}` and stays the same when the label is renamed. Conversation and thread endpoints take the label `name` string.",
   unevaluatedProperties: false,
   allOf: [
     {
@@ -74107,7 +74840,7 @@ export const LabelWritableSchema = {
         id: {
           $ref: "#/components/schemas/LabelID",
           description:
-            "ID of the label, accepted by every operation that takes a `label_id`. It stays the same when the label is renamed.",
+            "ID of the label used on `/v1/labels/{label_id}`. It stays the same when the label is renamed.",
         },
         name: {
           $ref: "#/components/schemas/LabelName",
@@ -75748,7 +76481,7 @@ export const WhatsAppCallingPermissionWritableSchema = {
             },
           ],
           description:
-            "Your most recent call permission request that the contact accepted. Null when WhatsApp granted the permission because the contact called you.\n",
+            "Your most recent call permission request that the contact accepted. Null when WhatsApp granted the permission because the contact called you, or when Bird could not match the contact's reply to your request.\n",
         },
         reply_message_id: {
           $ref: "#/components/schemas/WhatsAppMessageID",
@@ -77275,6 +78008,7 @@ export const WhatsAppNumberEventWritableSchema = {
         "whatsapp_number.quality_rating_updated",
         "whatsapp_number.status_changed",
         "whatsapp_number.conversations_updated",
+        "whatsapp_number.calling_updated",
       ],
       example: "whatsapp_number.quality_rating_updated",
     },
@@ -77318,6 +78052,96 @@ export const WhatsAppNumberEventListWritableSchema = {
       $ref: "#/components/schemas/_ListEnvelope",
     },
   ],
+} as const;
+
+export const WhatsAppNumberCallingWritableSchema = {
+  type: "object",
+  readOnly: true,
+  additionalProperties: false,
+  required: [
+    "enabled",
+    "call_button",
+    "callback_permission_prompt",
+    "call_hours",
+    "voice_number_id",
+    "restrictions",
+    "permission_mode",
+    "call_quality_rating",
+    "call_limit",
+  ],
+  description:
+    "Whether people can call this WhatsApp number, and how WhatsApp offers the call. Every number has these settings; a number that has never had calling turned on reads `enabled: false`.",
+  properties: {
+    enabled: {
+      type: "boolean",
+      description:
+        "Whether calling is on. While it is off, contacts cannot call the number and calls cannot be placed from it.",
+      example: true,
+    },
+    call_button: {
+      $ref: "#/components/schemas/WhatsAppNumberCallButton",
+    },
+    callback_permission_prompt: {
+      type: "boolean",
+      description:
+        "Whether WhatsApp asks a contact who called you to let you call them back.",
+      example: false,
+    },
+    call_hours: {
+      description:
+        "When contacts can call. Outside these hours WhatsApp shows the contact your next open time and does not place the call. `null` means calls are taken at any time.",
+      oneOf: [
+        {
+          $ref: "#/components/schemas/WhatsAppNumberCallHours",
+        },
+        {
+          type: "null",
+        },
+      ],
+    },
+    voice_number_id: {
+      description:
+        "The voice number that answers and places this number's calls. Set the first time calling is turned on, and kept when it is turned off. Change where incoming calls go on that voice number in the dashboard; the voice number endpoints do not return it. `null` until Bird has set it up, which can be while `enabled` is `true`: after a `503` to a request that turned calling on, WhatsApp can have calling on with no voice number to take the calls. Send that same request again to finish the setup.",
+      oneOf: [
+        {
+          $ref: "#/components/schemas/VoiceNumberID",
+        },
+        {
+          type: "null",
+        },
+      ],
+    },
+    restrictions: {
+      type: "array",
+      description:
+        "Limits WhatsApp currently places on calling from or to this number. Empty when calls work in both directions.",
+      items: {
+        $ref: "#/components/schemas/WhatsAppNumberCallingRestriction",
+      },
+    },
+    permission_mode: {
+      $ref: "#/components/schemas/WhatsAppNumberCallingPermissionMode",
+    },
+    call_quality_rating: {
+      type: ["string", "null"],
+      "x-extensible-enum": ["green", "yellow", "red"],
+      description:
+        "WhatsApp's rating of the calls this number places, from how contacts respond to them over the last 7 days. This is separate from the number's messaging `quality_rating`. `null` until we receive a rating from WhatsApp, which rates a number only once it has placed enough calls. Accept unrecognized values.",
+      example: "green",
+    },
+    call_limit: {
+      type: ["string", "null"],
+      "x-extensible-enum": [
+        "tier_no_access",
+        "tier_1k",
+        "tier_15k",
+        "tier_unlimited",
+      ],
+      description:
+        "How many calls the number can place in a rolling 24 hours to contacts who have not given permission, as WhatsApp's tier token, lower-cased. Every attempt counts, including repeat calls to one contact. `tier_no_access` means none. Applies only while `permission_mode` is `allow_unless_permission_revoked`. WhatsApp starts a number at `tier_1k` and raises it over time. `null` until we receive one from WhatsApp. Accept unrecognized values.",
+      example: "tier_1k",
+    },
+  },
 } as const;
 
 export const WhatsAppNumberProfileWritableSchema = {
@@ -79570,6 +80394,16 @@ export const EmailInboxInsightsSeedTestCoverageWritableSchema = {
       ],
     },
   },
+} as const;
+
+export const EmailInboxInsightsSeedTestWritableSchema = {
+  description: "One seed test with its full results.",
+  unevaluatedProperties: false,
+  allOf: [
+    {
+      $ref: "#/components/schemas/EmailInboxInsightsSeedTestDetailWritable",
+    },
+  ],
 } as const;
 
 export const EmailInboxInsightsDomainsWritableSchema = {
@@ -85712,7 +86546,7 @@ export const EventWhatsAppReceivedDataWritableSchema = {
             },
           ],
           description:
-            "What the contact tapped, when the message answers an interactive message or a template's quick-reply button.\n",
+            "What the contact answered, when the message responds to an interactive message, a template's quick-reply button or a request for permission to call.\n",
         },
         unsupported: {
           allOf: [

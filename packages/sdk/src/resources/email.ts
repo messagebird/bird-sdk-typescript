@@ -26,6 +26,7 @@ import type {
   EmailSendBatch,
 } from "./emailDefaults.js";
 import { EmailStatsResource } from "./emailStats.gen.js";
+import { EmailTopicsResource } from "./emailTopics.gen.js";
 import { EmailMailboxesResource } from "./emailMailboxes.js";
 import { EmailThreadsResource } from "./emailThreads.js";
 import { EmailTemplatesResource } from "./emailTemplates.js";
@@ -65,6 +66,9 @@ export class EmailResource<
   /** Email statistics — `bird.email.stats.summary(...)`, `.daily(...)`, `.byTag(...)`, … */
   readonly stats: EmailStatsResource;
 
+  /** Marketing email topics — `bird.email.topics.list(...)`, `.create(...)`, `.archive(...)`, … */
+  readonly topics: EmailTopicsResource;
+
   /** Durable agent mailboxes — `bird.email.mailboxes.list(...)`, `.create(...)`, … */
   readonly mailboxes: EmailMailboxesResource;
 
@@ -88,6 +92,7 @@ export class EmailResource<
     this.inboxInsights = new EmailInboxInsightsResource(core, client);
     this.seeding = new EmailSeedingResource(core, client);
     this.stats = new EmailStatsResource(core, client);
+    this.topics = new EmailTopicsResource(core, client);
     this.mailboxes = new EmailMailboxesResource(core, client, defaults);
     this.threads = new EmailThreadsResource(core, client);
     this.templates = new EmailTemplatesResource(core, client);
