@@ -8049,7 +8049,7 @@ export const getWhatsAppTemplateVersionLanguage = <
 /**
  * Upsert a language's content
  *
- * Writes one language of the template's draft, creating it when absent (`201`) and replacing it when present (`200`). A full replacement, so send the language's complete content every time. `optimization_spec` and `message_send_ttl_seconds` are the exceptions: omitting either keeps its current value, and a language created without them uses Meta's standard rate and Meta's default time-to-live. Only the draft is writable: submitted versions are immutable, and a language under active review at Meta refuses the write until that review finishes. Pass `revision` to make the write a compare-and-set against the copy you read. Tags are canonicalised, and the response echoes the canonical form: use it in later calls for this language.
+ * Writes one language of the template's draft, creating it when absent (`201`) and replacing it when present (`200`). A full replacement, so send the language's complete content every time. `optimization_spec` and `message_send_ttl_seconds` are the exceptions: omitting either keeps its current value, and a language created without them uses Meta's standard rate and Meta's default time-to-live. Only the draft is writable: submitted versions are immutable, and a language under active review at Meta refuses the write until that review finishes. Pass `revision` to make the write a compare-and-set against the copy you read. Tags are canonicalised, and the response echoes the canonical form: use it in later calls for this language. If the language contains a Flow button, edit it in the Bird Dashboard. The API refuses to replace it, even if you omit the button.
  *
  */
 export const upsertWhatsAppTemplateLanguage = <

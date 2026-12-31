@@ -734,7 +734,7 @@ export type WorkspaceNotificationEmails = {
   operational?: Array<string>;
 };
 
-export type Workspace = {
+export type WorkspaceBase = {
   readonly id: WorkspaceId;
   organization_id: OrganizationId;
   name: string;
@@ -748,7 +748,9 @@ export type Workspace = {
    *
    */
   readonly suspended_at?: string | null;
-} & Timestamps;
+};
+
+export type Workspace = WorkspaceBase & Timestamps;
 
 /**
  * Whether the workspace limit applies.
@@ -5417,6 +5419,12 @@ export type EmailBroadcastTemplate = {
 };
 
 /**
+ * Email category determines which suppressions apply. A `marketing` broadcast is held back from suppressed addresses. A `transactional` broadcast still delivers to addresses suppressed for a complaint or an unsubscribe, because those suppressions apply to marketing mail.
+ *
+ */
+export type EmailBroadcastCategory = "marketing" | "transactional";
+
+/**
  * Why sending stopped for funds or a sending limit.
  *
  * - `automatic_top_up`: Sending stopped while automatic top-up was active. Sending can continue automatically when a funding check succeeds before `wait_until`.
@@ -5530,6 +5538,38 @@ export type EmailBroadcastFundingHold = {
    */
   resolution?: EmailBroadcastFundingHoldResolution;
 };
+
+/**
+ * Why the broadcast failed. Set when `status` is `failed`, and `null` otherwise. A failed broadcast cannot be sent again. Once the cause is fixed, create a new broadcast.
+ *
+ * - `empty_audience`: There was nobody to send to. Either the audience has no members, or all addresses in it are suppressed.
+ * - `audience_unavailable`: The audience no longer exists, so there was nothing to resolve.
+ * - `content_invalid`: The broadcast could not be set up to send. `failure_detail` explains what went wrong. Common causes include the following:
+ *   - The broadcast has no template, or the template it uses no longer exists. Choose an existing template for the new broadcast.
+ *   - The template has no published version, or its published version has no subject and no body. Publish the template, or add content and publish it.
+ *   - The template uses a loop or reads a value that a broadcast cannot provide. Remove it, or use a contact property instead, then publish the template again.
+ *   - The template requires a language, but the broadcast has not selected one. Set `template.language` on the new broadcast to one of the template's languages.
+ *   - The selected language is not available on the published template version. Choose one of that version's languages, or publish a version that includes the selected language.
+ *   - The sending domain is no longer verified. Verify the domain again.
+ *   - The configured IP pool has no usable IP address.
+ *   - We could not hand the prepared message to the delivery system. This is a problem on our side.
+ * - `insufficient_funds`: There was not enough in the workspace balance to pay for the send.
+ * - `quota_exceeded`: The send would have gone past your organization's daily or monthly email allowance, whichever runs out first. This can happen when the broadcast is being prepared, or partway through sending if the remaining recipients no longer fit. `failure_detail` gives you the count and the limit.
+ * - `internal_error`: Something went wrong on our side. If the recipient data could not be read, some recipients may already have received the email. Contact Bird support before sending again to avoid duplicates. For other errors, open a support ticket if the problem persists.
+ * - `workspace_suspended`: The workspace is suspended, so the broadcast stopped sending. Recipients not yet sent to are not sent to, even after reactivation. Contact Bird support to reactivate the workspace.
+ * - `pause_expired`: The broadcast stayed paused for 35 days and was not resumed. Recipients not yet sent to were not sent to.
+ *
+ */
+export type EmailBroadcastFailureReason =
+  | "empty_audience"
+  | "audience_unavailable"
+  | "content_invalid"
+  | "insufficient_funds"
+  | "quota_exceeded"
+  | "internal_error"
+  | "workspace_suspended"
+  | "pause_expired"
+  | null;
 
 /**
  * What a broadcast input diagnostic found.
@@ -5723,10 +5763,7 @@ export type EmailBroadcast = {
    *
    */
   readonly text_bytes?: number;
-  /**
-   * What kind of email this is, which decides how suppressions apply to it. A `marketing` broadcast is held back from every suppressed address. A `transactional` one still goes to addresses suppressed for a complaint or an unsubscribe, because those suppressions are about marketing mail.
-   */
-  category: "marketing" | "transactional";
+  category: EmailBroadcastCategory;
   /**
    * The IP pool this broadcast sends from, or `ipp_shared` when it sends through the shared pool. Absent when it sends on your organization's default pool.
    */
@@ -5754,37 +5791,7 @@ export type EmailBroadcast = {
    *
    */
   readonly next?: Array<NextAction>;
-  /**
-   * Why the broadcast failed. Set when `status` is `failed`, and `null` the rest of the time. A failed broadcast cannot be sent again; once the cause is fixed, create a new broadcast.
-   *
-   * - `empty_audience`: There was nobody to send to. Either the audience has no members, or every address in it is suppressed.
-   * - `audience_unavailable`: The audience no longer exists, so there was nothing to resolve.
-   * - `content_invalid`: The broadcast could not be set up to send. `failure_detail` explains what went wrong. It is one of these:
-   *   - The broadcast has no template, or the template it uses no longer exists. Choose an existing template for the new broadcast.
-   *   - The template has no published version, or its published version has no subject and no body. Publish the template, or add content and publish it.
-   *   - The template uses a loop or reads a value that a broadcast cannot provide. Remove it, or use a contact property instead, then publish the template again.
-   *   - The template requires a language, but the broadcast has not selected one. Set `template.language` on the new broadcast to one of the template's languages.
-   *   - The selected language is not available on the published template version. Choose one of that version's languages, or publish a version that includes the selected language.
-   *   - The sending domain is no longer verified. Verify the domain again.
-   *   - The configured IP pool has no usable IP address.
-   *   - We could not hand the prepared message to the delivery system. This is a problem on our side.
-   * - `insufficient_funds`: There was not enough in the workspace balance to pay for the send.
-   * - `quota_exceeded`: The send would have gone past your organization's daily or monthly email allowance, whichever runs out first. This can happen when the broadcast is being prepared, or partway through sending if the remaining recipients no longer fit. `failure_detail` gives you the count and the limit.
-   * - `internal_error`: Something went wrong on our side. If the recipient data could not be read, some recipients may already have received the email. Contact Bird support before sending again to avoid duplicates. For other errors, open a support ticket if the problem persists.
-   * - `workspace_suspended`: The workspace is suspended, so the broadcast stopped sending. Recipients not yet sent to are not sent to, even after reactivation. Contact Bird support to reactivate the workspace.
-   * - `pause_expired`: The broadcast stayed paused for 35 days and was not resumed. Recipients not yet sent to were not sent to.
-   *
-   */
-  readonly failure_reason?:
-    | "empty_audience"
-    | "audience_unavailable"
-    | "content_invalid"
-    | "insufficient_funds"
-    | "quota_exceeded"
-    | "internal_error"
-    | "workspace_suspended"
-    | "pause_expired"
-    | null;
+  readonly failure_reason?: EmailBroadcastFailureReason;
   /**
    * A sentence explaining the failure in more detail than `failure_reason` does, and `null` when the broadcast has not failed. Show it to the person using your app. Do not write code that reads it, because the wording can change. Branch on `failure_reason` instead.
    */
@@ -14535,7 +14542,7 @@ export type WhatsAppGroupJoinRequestDecisionResult = {
  * Language review and health status:
  *
  * - `approved`: Passed review and can be sent.
- * - `pending`: Awaiting Meta's verdict, with no estimate. This includes a submission Meta has not yet confirmed receiving. Bird cannot speed it up.
+ * - `pending`: Waiting for Meta's decision. A full day in review is normal. Bird updates the status automatically.
  * - `rejected`: Failed review.
  * - `paused` or `disabled`: Sending is suspended.
  * - `in_appeal`: A decision is being appealed.
@@ -14662,6 +14669,11 @@ export type WhatsAppTemplateLanguageState = {
    *
    */
   readonly editable_at?: string | null;
+  /**
+   * Opens this language in WhatsApp Manager if you have access to the business portfolio. The link can stay the same across edits. It is null when no link is available, including for deleted languages and built-in templates.
+   *
+   */
+  readonly whatsapp_manager_url?: string | null;
   /**
    * Why Meta refused this content, present when `status` is `rejected`. Absent otherwise.
    *
@@ -15727,7 +15739,7 @@ export type WhatsAppTemplateLanguage = {
    */
   readonly approved_at?: string | null;
   /**
-   * Opens this language in Meta's WhatsApp Manager, for people with access to the business portfolio. Null until WhatsApp holds the language, which can take a minute after submitting, and null again once WhatsApp has deleted it. Always null for a built-in template's language.
+   * Opens this language in WhatsApp Manager if you have access to the business portfolio. The link can stay the same across edits. It is null when no link is available, including for deleted languages and built-in templates.
    *
    */
   readonly whatsapp_manager_url?: string | null;
@@ -23706,6 +23718,21 @@ export type EmailHealth = {
 };
 
 /**
+ * The DNS provider hosting this domain's nameservers, so you know which provider's dashboard to manage the required DNS records in. Returns `other` when the provider has not been detected or is not recognized.
+ *
+ */
+export type DomainVendor =
+  | "other"
+  | "cloudflare"
+  | "route53"
+  | "godaddy"
+  | "namecheap"
+  | "google"
+  | "azure"
+  | "digitalocean"
+  | "squarespace";
+
+/**
  * Per-domain behavior toggles. Changes apply immediately to new sends.
  *
  */
@@ -23952,20 +23979,7 @@ export type Domain = {
    * The sending domain name. Set at creation and immutable.
    */
   readonly domain: string;
-  /**
-   * The DNS provider hosting this domain's nameservers, so you know which provider's dashboard to manage the required DNS records in. Returns `other` when the provider has not been detected or is not recognized.
-   *
-   */
-  readonly vendor:
-    | "other"
-    | "cloudflare"
-    | "route53"
-    | "godaddy"
-    | "namecheap"
-    | "google"
-    | "azure"
-    | "digitalocean"
-    | "squarespace";
+  readonly vendor: DomainVendor;
   /**
    * Domain ownership verification, proven by the DKIM record. Readiness to
    * send or track is reported separately per capability under
@@ -29124,10 +29138,7 @@ export type EmailThread = {
    * Whether every retained received message is read, including trash, spam and blocked messages. Outbound messages do not affect this state.
    */
   read: boolean;
-  /**
-   * Custom labels applied to this conversation. Folder and read state are separate fields.
-   */
-  labels: Array<string>;
+  labels: ConversationLabels;
   /**
    * When the thread was created.
    */
@@ -29516,6 +29527,10 @@ export type EmailThreadMessageReplyRequest = {
   };
   category?: EmailMessageCategory;
   /**
+   * Selects a marketing email topic for this send. Only allowed when `category` is `marketing`. Must reference an active topic in this workspace and requires an active Brand. The selected topic stays fixed for scheduled sends and retries.
+   */
+  topic_id?: EmailTopicId | null;
+  /**
    * File attachments to include with the reply. The send is rejected when the estimated generated message size exceeds 20 MB (bodies plus all attachments after base64 encoding). Keep total raw attachment content at or below 15 MB for reliable headroom. Attachment metadata stays on the message's `attachment_manifest`, and the bytes are downloadable for the mailbox's retention tier.
    *
    */
@@ -29649,10 +29664,19 @@ export type EmailMailboxComposeRequest = {
   };
   category?: EmailMessageCategory;
   /**
+   * Selects a marketing email topic for this send. Only allowed when `category` is `marketing`. Must reference an active topic in this workspace and requires an active Brand. The selected topic stays fixed for scheduled sends and retries.
+   */
+  topic_id?: EmailTopicId | null;
+  /**
    * When scheduled_at is set, cancel if an inbound message arrives in the conversation before dispatch is claimed. Defaults to false: the frozen parent, recipients and content are sent unchanged even if new mail arrives.
    */
   cancel_on_reply?: boolean;
 };
+
+/**
+ * Field used to order SMTP configs.
+ */
+export type EmailSmtpConfigSortField = "created_at";
 
 export type EmailSmtpConfig = {
   /**
@@ -29673,7 +29697,7 @@ export type EmailSmtpConfig = {
    * - `transactional`: Allows delivery through complaint and unsubscribe suppressions.
    *
    */
-  category: "marketing" | "transactional";
+  category: EmailMessageCategory;
   /**
    * Structured `{name, value}` labels applied to every message submitted over SMTP with this key, the same tags used by the email sending API. Use tags to filter and break down your email statistics.
    *
@@ -39389,11 +39413,13 @@ export type WebhookEventWritable =
       type: "whatsapp_suppression.created";
     } & EventWhatsAppSuppressionCreated);
 
-export type WorkspaceWritable = {
+export type WorkspaceBaseWritable = {
   organization_id: OrganizationId;
   name: string;
   notification_emails: WorkspaceNotificationEmails;
 };
+
+export type WorkspaceWritable = WorkspaceBaseWritable;
 
 /**
  * A workspace's own limit for a policy. It is not reserved capacity; the organization limit still applies.
@@ -40582,10 +40608,7 @@ export type EmailBroadcastWritable = {
    * The template this broadcast sends, and the language it sends in. A broadcast sends the template's published version, and the exact version is fixed when the broadcast is prepared for sending, so publishing a new version afterwards does not change what this broadcast sends. Null on a draft that has not chosen a template yet.
    */
   template?: EmailBroadcastTemplateWritable | null;
-  /**
-   * What kind of email this is, which decides how suppressions apply to it. A `marketing` broadcast is held back from every suppressed address. A `transactional` one still goes to addresses suppressed for a complaint or an unsubscribe, because those suppressions are about marketing mail.
-   */
-  category: "marketing" | "transactional";
+  category: EmailBroadcastCategory;
   /**
    * The IP pool this broadcast sends from, or `ipp_shared` when it sends through the shared pool. Absent when it sends on your organization's default pool.
    */
@@ -45176,10 +45199,7 @@ export type EmailThreadWritable = {
    * Whether every retained received message is read, including trash, spam and blocked messages. Outbound messages do not affect this state.
    */
   read: boolean;
-  /**
-   * Custom labels applied to this conversation. Folder and read state are separate fields.
-   */
-  labels: Array<string>;
+  labels: ConversationLabels;
   /**
    * When the thread was created.
    */
@@ -45315,7 +45335,7 @@ export type EmailSmtpConfigWritable = {
    * - `transactional`: Allows delivery through complaint and unsubscribe suppressions.
    *
    */
-  category: "marketing" | "transactional";
+  category: EmailMessageCategory;
   /**
    * Structured `{name, value}` labels applied to every message submitted over SMTP with this key, the same tags used by the email sending API. Use tags to filter and break down your email statistics.
    *
@@ -55000,6 +55020,10 @@ export type CreateSmsMessageErrors = {
    */
   404: Error;
   /**
+   * Resource conflict
+   */
+  409: Error;
+  /**
    * The request has invalid field values, violates a business rule, or carries a query parameter the endpoint does not declare. Field validation errors use `type: validation_error` and include the affected fields in `details`. Business-rule errors identify the failed rule in `type`.
    *
    */
@@ -55094,6 +55118,10 @@ export type CreateSmsMessageBatchErrors = {
    * Resource not found
    */
   404: Error;
+  /**
+   * Resource conflict
+   */
+  409: Error;
   /**
    * The request has invalid field values, violates a business rule, or carries a query parameter the endpoint does not declare. Field validation errors use `type: validation_error` and include the affected fields in `details`. Business-rule errors identify the failed rule in `type`.
    *
@@ -71456,6 +71484,10 @@ export type CreateAmbMessageErrors = {
    */
   401: Error;
   /**
+   * The organization cannot pay for the request: insufficient balance, or a billing setup that cannot be charged yet.
+   */
+  402: Error;
+  /**
    * Insufficient permissions
    */
   403: Error;
@@ -71803,6 +71835,10 @@ export type CreateAmbInvitationErrors = {
    * Authentication required
    */
   401: Error;
+  /**
+   * The organization cannot pay for the request: insufficient balance, or a billing setup that cannot be charged yet.
+   */
+  402: Error;
   /**
    * Insufficient permissions
    */

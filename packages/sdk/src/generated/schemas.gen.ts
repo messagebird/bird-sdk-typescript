@@ -1147,50 +1147,48 @@ export const WorkspaceNotificationEmailsSchema = {
   },
 } as const;
 
+export const WorkspaceBaseSchema = {
+  type: "object",
+  required: ["id", "organization_id", "name", "notification_emails"],
+  properties: {
+    id: {
+      readOnly: true,
+      $ref: "#/components/schemas/WorkspaceID",
+    },
+    organization_id: {
+      $ref: "#/components/schemas/OrganizationID",
+    },
+    name: {
+      type: "string",
+      minLength: 1,
+      example: "Production",
+    },
+    notification_emails: {
+      $ref: "#/components/schemas/WorkspaceNotificationEmails",
+    },
+    logo_url: {
+      type: ["string", "null"],
+      format: "uri",
+      readOnly: true,
+      description:
+        "HTTPS URL to the current workspace logo. `null` when unset.",
+    },
+    suspended_at: {
+      type: ["string", "null"],
+      format: "date-time",
+      readOnly: true,
+      description:
+        "When Bird suspended the workspace. `null` while the workspace is active. A suspended workspace cannot send messages, place calls other than emergency calls, or buy numbers or eSIMs. Its members can still sign in, read it and change its configuration.\n",
+      example: null,
+    },
+  },
+} as const;
+
 export const WorkspaceSchema = {
+  unevaluatedProperties: false,
   allOf: [
     {
-      type: "object",
-      required: [
-        "id",
-        "organization_id",
-        "name",
-        "notification_emails",
-        "created_at",
-        "updated_at",
-      ],
-      properties: {
-        id: {
-          readOnly: true,
-          $ref: "#/components/schemas/WorkspaceID",
-        },
-        organization_id: {
-          $ref: "#/components/schemas/OrganizationID",
-        },
-        name: {
-          type: "string",
-          minLength: 1,
-          example: "Production",
-        },
-        notification_emails: {
-          $ref: "#/components/schemas/WorkspaceNotificationEmails",
-        },
-        logo_url: {
-          type: ["string", "null"],
-          format: "uri",
-          readOnly: true,
-          description:
-            "HTTPS URL to the current workspace logo. `null` when unset.",
-        },
-        suspended_at: {
-          type: ["string", "null"],
-          format: "date-time",
-          readOnly: true,
-          description:
-            "When Bird suspended the workspace. `null` while the workspace is active. A suspended workspace cannot send messages, place calls other than emergency calls, or buy numbers or eSIMs. Its members can still sign in, read it and change its configuration.\n",
-          example: null,
-        },
-      },
+      $ref: "#/components/schemas/WorkspaceBase",
     },
     {
       $ref: "#/components/schemas/Timestamps",
@@ -9552,6 +9550,14 @@ export const EmailBroadcastTemplateSchema = {
   },
 } as const;
 
+export const EmailBroadcastCategorySchema = {
+  type: "string",
+  minLength: 1,
+  enum: ["marketing", "transactional"],
+  description:
+    "Email category determines which suppressions apply. A `marketing` broadcast is held back from suppressed addresses. A `transactional` broadcast still delivers to addresses suppressed for a complaint or an unsubscribe, because those suppressions apply to marketing mail.\n",
+} as const;
+
 export const EmailBroadcastFundingHoldReasonSchema = {
   type: "string",
   minLength: 1,
@@ -9705,6 +9711,25 @@ export const EmailBroadcastFundingHoldSchema = {
       $ref: "#/components/schemas/EmailBroadcastFundingHoldResolution",
     },
   },
+} as const;
+
+export const EmailBroadcastFailureReasonSchema = {
+  type: ["string", "null"],
+  minLength: 1,
+  readOnly: true,
+  enum: [
+    "empty_audience",
+    "audience_unavailable",
+    "content_invalid",
+    "insufficient_funds",
+    "quota_exceeded",
+    "internal_error",
+    "workspace_suspended",
+    "pause_expired",
+    null,
+  ],
+  description:
+    "Why the broadcast failed. Set when `status` is `failed`, and `null` otherwise. A failed broadcast cannot be sent again. Once the cause is fixed, create a new broadcast.\n\n- `empty_audience`: There was nobody to send to. Either the audience has no members, or all addresses in it are suppressed.\n- `audience_unavailable`: The audience no longer exists, so there was nothing to resolve.\n- `content_invalid`: The broadcast could not be set up to send. `failure_detail` explains what went wrong. Common causes include the following:\n  - The broadcast has no template, or the template it uses no longer exists. Choose an existing template for the new broadcast.\n  - The template has no published version, or its published version has no subject and no body. Publish the template, or add content and publish it.\n  - The template uses a loop or reads a value that a broadcast cannot provide. Remove it, or use a contact property instead, then publish the template again.\n  - The template requires a language, but the broadcast has not selected one. Set `template.language` on the new broadcast to one of the template's languages.\n  - The selected language is not available on the published template version. Choose one of that version's languages, or publish a version that includes the selected language.\n  - The sending domain is no longer verified. Verify the domain again.\n  - The configured IP pool has no usable IP address.\n  - We could not hand the prepared message to the delivery system. This is a problem on our side.\n- `insufficient_funds`: There was not enough in the workspace balance to pay for the send.\n- `quota_exceeded`: The send would have gone past your organization's daily or monthly email allowance, whichever runs out first. This can happen when the broadcast is being prepared, or partway through sending if the remaining recipients no longer fit. `failure_detail` gives you the count and the limit.\n- `internal_error`: Something went wrong on our side. If the recipient data could not be read, some recipients may already have received the email. Contact Bird support before sending again to avoid duplicates. For other errors, open a support ticket if the problem persists.\n- `workspace_suspended`: The workspace is suspended, so the broadcast stopped sending. Recipients not yet sent to are not sent to, even after reactivation. Contact Bird support to reactivate the workspace.\n- `pause_expired`: The broadcast stayed paused for 35 days and was not resumed. Recipients not yet sent to were not sent to.\n",
 } as const;
 
 export const EmailBroadcastParameterProblemCodeSchema = {
@@ -9945,11 +9970,7 @@ export const EmailBroadcastSchema = {
         "Size of the plain-text body this broadcast sends, in bytes, or 0 when its content has no plain-text part. Measured, and absent, the same way as `html_bytes`.\n",
     },
     category: {
-      type: "string",
-      minLength: 1,
-      enum: ["marketing", "transactional"],
-      description:
-        "What kind of email this is, which decides how suppressions apply to it. A `marketing` broadcast is held back from every suppressed address. A `transactional` one still goes to addresses suppressed for a complaint or an unsubscribe, because those suppressions are about marketing mail.",
+      $ref: "#/components/schemas/EmailBroadcastCategory",
     },
     ip_pool_id: {
       type: "string",
@@ -9999,22 +10020,9 @@ export const EmailBroadcastSchema = {
       },
     },
     failure_reason: {
-      type: ["string", "null"],
       readOnly: true,
-      enum: [
-        "empty_audience",
-        "audience_unavailable",
-        "content_invalid",
-        "insufficient_funds",
-        "quota_exceeded",
-        "internal_error",
-        "workspace_suspended",
-        "pause_expired",
-        null,
-      ],
+      $ref: "#/components/schemas/EmailBroadcastFailureReason",
       example: null,
-      description:
-        "Why the broadcast failed. Set when `status` is `failed`, and `null` the rest of the time. A failed broadcast cannot be sent again; once the cause is fixed, create a new broadcast.\n\n- `empty_audience`: There was nobody to send to. Either the audience has no members, or every address in it is suppressed.\n- `audience_unavailable`: The audience no longer exists, so there was nothing to resolve.\n- `content_invalid`: The broadcast could not be set up to send. `failure_detail` explains what went wrong. It is one of these:\n  - The broadcast has no template, or the template it uses no longer exists. Choose an existing template for the new broadcast.\n  - The template has no published version, or its published version has no subject and no body. Publish the template, or add content and publish it.\n  - The template uses a loop or reads a value that a broadcast cannot provide. Remove it, or use a contact property instead, then publish the template again.\n  - The template requires a language, but the broadcast has not selected one. Set `template.language` on the new broadcast to one of the template's languages.\n  - The selected language is not available on the published template version. Choose one of that version's languages, or publish a version that includes the selected language.\n  - The sending domain is no longer verified. Verify the domain again.\n  - The configured IP pool has no usable IP address.\n  - We could not hand the prepared message to the delivery system. This is a problem on our side.\n- `insufficient_funds`: There was not enough in the workspace balance to pay for the send.\n- `quota_exceeded`: The send would have gone past your organization's daily or monthly email allowance, whichever runs out first. This can happen when the broadcast is being prepared, or partway through sending if the remaining recipients no longer fit. `failure_detail` gives you the count and the limit.\n- `internal_error`: Something went wrong on our side. If the recipient data could not be read, some recipients may already have received the email. Contact Bird support before sending again to avoid duplicates. For other errors, open a support ticket if the problem persists.\n- `workspace_suspended`: The workspace is suspended, so the broadcast stopped sending. Recipients not yet sent to are not sent to, even after reactivation. Contact Bird support to reactivate the workspace.\n- `pause_expired`: The broadcast stayed paused for 35 days and was not resumed. Recipients not yet sent to were not sent to.\n",
     },
     failure_detail: {
       type: ["string", "null"],
@@ -12129,6 +12137,7 @@ export const PreferenceOriginSchema = {
 } as const;
 
 export const PreferenceSchema = {
+  unevaluatedProperties: false,
   description:
     "One person's current stated preference for one channel: whether they have consented to or opted out of receiving messages at a handle, and how much traffic the statement covers. A key holds one current statement (a newer statement replaces it, an older one is refused), and the full history behind the current state is kept internally. `sender_scope` and `topic_id` are part of the key: a preference with both null applies to the selected email Brand, or channel-wide for other channels.\n",
   allOf: [
@@ -12277,6 +12286,7 @@ export const PreferenceSchema = {
 } as const;
 
 export const PreferenceListSchema = {
+  unevaluatedProperties: false,
   allOf: [
     {
       type: "object",
@@ -25484,6 +25494,7 @@ export const WhatsAppConversationReferralSchema = {
 
 export const ConversationLabelsSchema = {
   type: "array",
+  maxItems: 20,
   items: {
     type: "string",
     minLength: 1,
@@ -26474,7 +26485,7 @@ export const WhatsAppTemplateLanguageStatusSchema = {
     "submit_failed",
   ],
   description:
-    "Language review and health status:\n\n- `approved`: Passed review and can be sent.\n- `pending`: Awaiting Meta's verdict, with no estimate. This includes a submission Meta has not yet confirmed receiving. Bird cannot speed it up.\n- `rejected`: Failed review.\n- `paused` or `disabled`: Sending is suspended.\n- `in_appeal`: A decision is being appealed.\n- `pending_deletion`: Scheduled for deletion by Meta.\n- `limit_exceeded`: Sending is blocked by a limit.\n- `archived`: Reclaimed after 12 months without use; recoverable for 28 days.\n- `deleted`: Permanently deleted.\n- `submit_failed`: A submission or a deletion did not complete and will not be retried. `error.description` says why, and `error.meta_error_code` is set only where WhatsApp itself refused.\n\nThis is an open enum. Accept unrecognized values.\n",
+    "Language review and health status:\n\n- `approved`: Passed review and can be sent.\n- `pending`: Waiting for Meta's decision. A full day in review is normal. Bird updates the status automatically.\n- `rejected`: Failed review.\n- `paused` or `disabled`: Sending is suspended.\n- `in_appeal`: A decision is being appealed.\n- `pending_deletion`: Scheduled for deletion by Meta.\n- `limit_exceeded`: Sending is blocked by a limit.\n- `archived`: Reclaimed after 12 months without use; recoverable for 28 days.\n- `deleted`: Permanently deleted.\n- `submit_failed`: A submission or a deletion did not complete and will not be retried. `error.description` says why, and `error.meta_error_code` is set only where WhatsApp itself refused.\n\nThis is an open enum. Accept unrecognized values.\n",
 } as const;
 
 export const WhatsAppTemplateQualityScoreSchema = {
@@ -26617,6 +26628,15 @@ export const WhatsAppTemplateLanguageStateSchema = {
       description:
         "The next time you can edit this language, if Meta's one-edit-per-day limit on an approved language is currently spent. Null when an edit is allowed right now, though Meta also caps an approved language at ten edits per rolling 30 days: a null here does not guarantee an edit will succeed if you are close to that limit too.\n",
       example: "2026-07-27T16:40:00Z",
+    },
+    whatsapp_manager_url: {
+      type: ["string", "null"],
+      format: "uri",
+      readOnly: true,
+      description:
+        "Opens this language in WhatsApp Manager if you have access to the business portfolio. The link can stay the same across edits. It is null when no link is available, including for deleted languages and built-in templates.\n",
+      example:
+        "https://business.facebook.com/latest/whatsapp_manager/template_details/?asset_id=102290129340398&id=1143800821515747",
     },
     rejection: {
       allOf: [
@@ -28362,7 +28382,7 @@ export const WhatsAppTemplateLanguageSchema = {
       format: "uri",
       readOnly: true,
       description:
-        "Opens this language in Meta's WhatsApp Manager, for people with access to the business portfolio. Null until WhatsApp holds the language, which can take a minute after submitting, and null again once WhatsApp has deleted it. Always null for a built-in template's language.\n",
+        "Opens this language in WhatsApp Manager if you have access to the business portfolio. The link can stay the same across edits. It is null when no link is available, including for deleted languages and built-in templates.\n",
       example:
         "https://business.facebook.com/latest/whatsapp_manager/template_details/?asset_id=102290129340398&id=1143800821515747",
     },
@@ -43896,6 +43916,25 @@ export const EmailHealthSchema = {
   },
 } as const;
 
+export const DomainVendorSchema = {
+  type: "string",
+  minLength: 1,
+  readOnly: true,
+  enum: [
+    "other",
+    "cloudflare",
+    "route53",
+    "godaddy",
+    "namecheap",
+    "google",
+    "azure",
+    "digitalocean",
+    "squarespace",
+  ],
+  description:
+    "The DNS provider hosting this domain's nameservers, so you know which provider's dashboard to manage the required DNS records in. Returns `other` when the provider has not been detected or is not recognized.\n",
+} as const;
+
 export const DomainSettingsSchema = {
   type: "object",
   additionalProperties: false,
@@ -44203,22 +44242,8 @@ export const DomainSchema = {
       example: "mail.acme.com",
     },
     vendor: {
-      type: "string",
-      minLength: 1,
       readOnly: true,
-      description:
-        "The DNS provider hosting this domain's nameservers, so you know which provider's dashboard to manage the required DNS records in. Returns `other` when the provider has not been detected or is not recognized.\n",
-      enum: [
-        "other",
-        "cloudflare",
-        "route53",
-        "godaddy",
-        "namecheap",
-        "google",
-        "azure",
-        "digitalocean",
-        "squarespace",
-      ],
+      $ref: "#/components/schemas/DomainVendor",
     },
     status: {
       type: "string",
@@ -52230,6 +52255,7 @@ export const InboundEmailMessageSchema = {
     },
     thread_id: {
       type: ["string", "null"],
+      pattern: "^thr_[0-9a-hjkmnp-tv-z]{26}$",
       description:
         "Mailbox conversation this message belongs to, or `null` when it was not received by a mailbox or has since been deleted from it.",
     },
@@ -53386,16 +53412,7 @@ export const EmailThreadSchema = {
         "Whether every retained received message is read, including trash, spam and blocked messages. Outbound messages do not affect this state.",
     },
     labels: {
-      type: "array",
-      items: {
-        type: "string",
-        minLength: 1,
-        maxLength: 64,
-      },
-      maxItems: 20,
-      description:
-        "Custom labels applied to this conversation. Folder and read state are separate fields.",
-      example: ["urgent"],
+      $ref: "#/components/schemas/ConversationLabels",
     },
     created_at: {
       type: "string",
@@ -54145,6 +54162,18 @@ export const EmailThreadMessageReplyRequestSchema = {
       $ref: "#/components/schemas/EmailMessageCategory",
       default: "transactional",
     },
+    topic_id: {
+      oneOf: [
+        {
+          $ref: "#/components/schemas/EmailTopicID",
+        },
+        {
+          type: "null",
+        },
+      ],
+      description:
+        "Selects a marketing email topic for this send. Only allowed when `category` is `marketing`. Must reference an active topic in this workspace and requires an active Brand. The selected topic stays fixed for scheduled sends and retries.",
+    },
     attachments: {
       type: "array",
       items: {
@@ -54410,6 +54439,18 @@ export const EmailMailboxComposeRequestSchema = {
       $ref: "#/components/schemas/EmailMessageCategory",
       default: "transactional",
     },
+    topic_id: {
+      oneOf: [
+        {
+          $ref: "#/components/schemas/EmailTopicID",
+        },
+        {
+          type: "null",
+        },
+      ],
+      description:
+        "Selects a marketing email topic for this send. Only allowed when `category` is `marketing`. Must reference an active topic in this workspace and requires an active Brand. The selected topic stays fixed for scheduled sends and retries.",
+    },
     cancel_on_reply: {
       type: "boolean",
       default: false,
@@ -54422,6 +54463,13 @@ export const EmailMailboxComposeRequestSchema = {
     subject: "Your quote",
     text: "Hi, here is the quote you asked for.",
   },
+} as const;
+
+export const EmailSmtpConfigSortFieldSchema = {
+  type: "string",
+  description: "Field used to order SMTP configs.",
+  enum: ["created_at"],
+  default: "created_at",
 } as const;
 
 export const EmailSmtpConfigSchema = {
@@ -54449,9 +54497,7 @@ export const EmailSmtpConfigSchema = {
             "ID of the IP pool that SMTP sends with this key use, or `ipp_shared` for the shared pool. `null` when this key uses your organization's default pool.\n",
         },
         category: {
-          type: "string",
-          minLength: 1,
-          enum: ["marketing", "transactional"],
+          $ref: "#/components/schemas/EmailMessageCategory",
           description:
             "Content classification applied to messages submitted over SMTP with\nthis key. Controls suppression policy:\n\n- `marketing`: Blocks on all suppression reasons.\n- `transactional`: Allows delivery through complaint and unsubscribe suppressions.\n",
         },
@@ -72826,30 +72872,29 @@ export const WebhookEventWritableSchema = {
   },
 } as const;
 
+export const WorkspaceBaseWritableSchema = {
+  type: "object",
+  required: ["organization_id", "name", "notification_emails"],
+  properties: {
+    organization_id: {
+      $ref: "#/components/schemas/OrganizationID",
+    },
+    name: {
+      type: "string",
+      minLength: 1,
+      example: "Production",
+    },
+    notification_emails: {
+      $ref: "#/components/schemas/WorkspaceNotificationEmails",
+    },
+  },
+} as const;
+
 export const WorkspaceWritableSchema = {
+  unevaluatedProperties: false,
   allOf: [
     {
-      type: "object",
-      required: [
-        "organization_id",
-        "name",
-        "notification_emails",
-        "created_at",
-        "updated_at",
-      ],
-      properties: {
-        organization_id: {
-          $ref: "#/components/schemas/OrganizationID",
-        },
-        name: {
-          type: "string",
-          minLength: 1,
-          example: "Production",
-        },
-        notification_emails: {
-          $ref: "#/components/schemas/WorkspaceNotificationEmails",
-        },
-      },
+      $ref: "#/components/schemas/WorkspaceBaseWritable",
     },
   ],
 } as const;
@@ -74595,11 +74640,7 @@ export const EmailBroadcastWritableSchema = {
         "The template this broadcast sends, and the language it sends in. A broadcast sends the template's published version, and the exact version is fixed when the broadcast is prepared for sending, so publishing a new version afterwards does not change what this broadcast sends. Null on a draft that has not chosen a template yet.",
     },
     category: {
-      type: "string",
-      minLength: 1,
-      enum: ["marketing", "transactional"],
-      description:
-        "What kind of email this is, which decides how suppressions apply to it. A `marketing` broadcast is held back from every suppressed address. A `transactional` one still goes to addresses suppressed for a complaint or an unsubscribe, because those suppressions are about marketing mail.",
+      $ref: "#/components/schemas/EmailBroadcastCategory",
     },
     ip_pool_id: {
       type: "string",
@@ -75031,6 +75072,7 @@ export const AudienceListWritableSchema = {
 } as const;
 
 export const PreferenceListWritableSchema = {
+  unevaluatedProperties: false,
   allOf: [
     {
       type: "object",
@@ -83331,6 +83373,7 @@ export const InboundEmailMessageWritableSchema = {
     },
     thread_id: {
       type: ["string", "null"],
+      pattern: "^thr_[0-9a-hjkmnp-tv-z]{26}$",
       description:
         "Mailbox conversation this message belongs to, or `null` when it was not received by a mailbox or has since been deleted from it.",
     },
@@ -83733,16 +83776,7 @@ export const EmailThreadWritableSchema = {
         "Whether every retained received message is read, including trash, spam and blocked messages. Outbound messages do not affect this state.",
     },
     labels: {
-      type: "array",
-      items: {
-        type: "string",
-        minLength: 1,
-        maxLength: 64,
-      },
-      maxItems: 20,
-      description:
-        "Custom labels applied to this conversation. Folder and read state are separate fields.",
-      example: ["urgent"],
+      $ref: "#/components/schemas/ConversationLabels",
     },
     created_at: {
       type: "string",
@@ -84004,9 +84038,7 @@ export const EmailSmtpConfigWritableSchema = {
             "ID of the IP pool that SMTP sends with this key use, or `ipp_shared` for the shared pool. `null` when this key uses your organization's default pool.\n",
         },
         category: {
-          type: "string",
-          minLength: 1,
-          enum: ["marketing", "transactional"],
+          $ref: "#/components/schemas/EmailMessageCategory",
           description:
             "Content classification applied to messages submitted over SMTP with\nthis key. Controls suppression policy:\n\n- `marketing`: Blocks on all suppression reasons.\n- `transactional`: Allows delivery through complaint and unsubscribe suppressions.\n",
         },
